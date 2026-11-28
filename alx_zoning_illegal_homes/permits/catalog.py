@@ -34,8 +34,11 @@ def normalize_case(text: str | None) -> str | None:
     """Give a case number its one standard spelling, or None if it is not one we track.
 
     Spaces and "#" are dropped, letters are upper-cased, dash lookalikes count
-    as "-", and the number after the year loses extra leading zeros and is
-    padded to 5 digits ("SUP 2005-35" becomes "SUP2005-00035"). Old plain
+    as "-", a two-digit year gets all four digits, and the number after the
+    year loses extra leading zeros and is padded to 5 digits ("SUP 2005-35"
+    becomes "SUP2005-00035", and "SUP97-0029" becomes "SUP1997-00029"). The
+    archive files some cases under both year spellings, so this makes them
+    one case. Old plain
     numbers keep their letters ("SUP1232D", "BZA57"). Anything after the case
     number, such as "(amended)", is ignored.
     """
@@ -45,7 +48,7 @@ def normalize_case(text: str | None) -> str | None:
     match = _NEW_FORM.match(text)
     if match:
         kind, year, number, letter = match.groups()
-        return f"{kind}{year}-{(number.lstrip('0') or '0').zfill(5)}{letter}"
+        return f"{kind}{_full_year(year)}-{(number.lstrip('0') or '0').zfill(5)}{letter}"
     match = _PLAIN_FORM.match(text)
     if match:
         kind, number, letter = match.groups()
@@ -53,21 +56,37 @@ def normalize_case(text: str | None) -> str | None:
     return None
 
 
-def case_year(case: str) -> int | None:
-    """The year in a case number. Two-digit years over 50 are 19xx. None for old plain numbers."""
-    match = _YEAR_FORM.match(case)
-    if not match:
-        return None
-    year = match.group(2)
+def _full_year(year: str) -> int:
+    """A case number's year in four digits. Two-digit years over 50 are 19xx, the rest 20xx."""
     if len(year) == 4:
         return int(year)
     return 1900 + int(year) if int(year) > 50 else 2000 + int(year)
 
 
+def case_year(case: str) -> int | None:
+    """The year in a case number, in four digits. None for old plain numbers."""
+    match = _YEAR_FORM.match(case)
+    return _full_year(match.group(2)) if match else None
+
+
+def archive_spellings(case: str) -> list[str]:
+    """The ways the archive may write a case number: as given, and with a two-digit year.
+
+    The archive files some cases as "SUP97-00029" and others as
+    "SUP1997-00029", so a search for one case needs both.
+    """
+    match = _YEAR_FORM.match(case)
+    if not match or len(match.group(2)) != 4:
+        return [case]
+    kind, year, number, rest = match.groups()
+    return [case, f"{kind}{year[2:]}-{number}{rest}"]
+
+
 def load_catalog(path: Path = CATALOG_PATH) -> dict[str, dict]:
     """Read the catalog into a dict keyed by case number. A missing file is an empty catalog.
 
-    If a case appears on more than one line (for example after a hand edit),
+    If a case appears on more than one line (for example after a hand edit,
+    or because a line was saved under another spelling of its case number),
     the lines are merged: fields are filled in, the oldest ``first_seen`` and
     the newest ``last_seen`` win.
     """

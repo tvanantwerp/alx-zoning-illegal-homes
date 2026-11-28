@@ -271,3 +271,35 @@ def test_variances_are_not_gated_by_year_built():
     apply_permits(findings, [case("BZA2015-00003", ["variance:yard:left"], 2015)],
                   [CaseMatch("BZA2015-00003", "parcel")], year_built=1920)
     assert by_rule(findings, "yard:left").status == PERMIT_ON_FILE
+
+
+def landlocked_home():
+    """An R-5 home on a lot with neighbors all around and no street beside it."""
+    lot = box(0, 500, 80, 620)
+    neighbors = box(-80, 420, 160, 700).difference(lot)
+    return check(lot, box(20, 535, 60, 575), "R-5", neighbors=neighbors)[1]
+
+
+def test_permit_for_land_without_frontage_settles_the_frontage_row():
+    findings = landlocked_home()
+    assert by_rule(findings, "frontage").permit_tags == ("no_frontage",)
+    apply_permits(findings, [case("SUP1990-00007", ["no_frontage"], 1990)],
+                  [CaseMatch("SUP1990-00007", "parcel")], year_built=1991)
+    assert by_rule(findings, "frontage").status == PERMIT_ON_FILE
+
+
+def test_permit_for_land_without_frontage_needs_a_home_built_under_it():
+    findings = landlocked_home()
+    apply_permits(findings, [case("SUP1990-00007", ["no_frontage"], 1990)],
+                  [CaseMatch("SUP1990-00007", "parcel")], year_built=1950)
+    assert by_rule(findings, "frontage").status != PERMIT_ON_FILE
+
+
+def test_floor_area_permits_are_listed_but_settle_nothing():
+    lot = box(0, 0, 40, 100)
+    findings = check(lot, box(5, 30, 35, 70), "R-5", floor_area=4000,
+                     neighbors=between_neighbors(lot))[1]
+    assert by_rule(findings, "floor_area").status == FAILS
+    apply_permits(findings, [case("SUP2005-00050", ["extra_floor_area"], 2005)],
+                  [CaseMatch("SUP2005-00050", "parcel")], year_built=2006)
+    assert by_rule(findings, "floor_area").status == FAILS

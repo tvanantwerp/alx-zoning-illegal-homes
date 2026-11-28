@@ -46,7 +46,10 @@ PDF export
        PDF is still being built the page has no such call, so we ask again.
     3. Fetching that path gives the PDF.
 
-    The site caps exports at 300 pages and trims longer documents. Uploaded
+    The site caps exports at 300 pages and trims longer documents, so a
+    longer document is exported 300 pages at a time ("PageRange=301 - 600"
+    works the same way) and the pieces are joined. Each piece's page count
+    is checked, so a trimmed export is never saved. Uploaded
     files (``ElectronicFile.aspx``) are not exported this way; their viewer
     page links straight to the file at ``0/edoc/<id>/<name>``, which we
     download when the name ends in ".pdf".
@@ -59,7 +62,11 @@ Case numbers seen
     "CDD98-03" (coordinated development districts) also show up, often as
     the "Master Case #". "Master Case #" is sometimes missing its prefix
     ("2014-00123"). Searches for "VAR*", "V*", "VA*", "SIT*", "DSUP*",
-    "SPA*" and "SUP8*" found nothing.
+    "SPA*" and "SUP8*" found nothing. Some cases are filed under both a
+    two- and a four-digit year ("SUP97-00029" and "SUP1997-00029"); the
+    catalog keeps them as one case with the four-digit year. Searches match
+    the case number exactly, so a search for such a case asks for both
+    spellings, joined with "|".
 
 Parcel ID
     Usually "0" or missing. When filled in it is an 8-digit number such as
@@ -68,16 +75,20 @@ Parcel ID
 """
 import re
 import time
+from io import BytesIO
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urljoin, urlparse
 
 import requests
+from pypdf import PdfReader, PdfWriter
+from pypdf.errors import PyPdfError
 
 ARCHIVE = "https://imaging.alexandriava.gov/weblink7PZSUP/"
 USER_AGENT = "alx-zoning-illegal-homes permit collector"
 RESULTS_PER_PAGE = 20
+MAX_EXPORT_PAGES = 300
 COOKIE_WARNING = "Cookies are not enabled"
 NO_RESULTS = re.compile(r"Results\s*<em>\s*0\s*-\s*0\s*</em>\s*of\s+0\b")
 
@@ -99,12 +110,13 @@ class SearchPage:
     page_count: int
 
 
-def search_url(prefix: str) -> str:
-    """Address of a search for documents whose case number matches prefix.
+def search_url(*prefixes: str) -> str:
+    """Address of a search for documents whose case number matches any of prefixes.
 
-    The prefix may hold the archive's wildcard, as in "SUP*".
+    A prefix may hold the archive's wildcard, as in "SUP*". Several are
+    joined with the archive's "|" (or).
     """
-    command = '{[Land Development]:[Case/Permit #]="%s"}' % prefix
+    command = " | ".join('{[Land Development]:[Case/Permit #]="%s"}' % p for p in prefixes)
     return ARCHIVE + "Search.aspx?searchcommand=" + quote(command, safe="")
 
 
@@ -317,6 +329,24 @@ def parse_search_page(html: str) -> SearchPage:
     return SearchPage(documents, parser.page or 1, parser.page_count or 0)
 
 
+def _page_count(content: bytes) -> int | None:
+    """How many pages a PDF has, or None if it can't be read."""
+    try:
+        return len(PdfReader(BytesIO(content)).pages)
+    except PyPdfError:
+        return None
+
+
+def _join_pdfs(pieces: list[bytes]) -> bytes:
+    """One PDF holding every page of ``pieces``, in order."""
+    writer = PdfWriter()
+    for piece in pieces:
+        writer.append(BytesIO(piece))
+    out = BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
 def parse_document_fields(html: str) -> dict[str, str]:
     """Read a viewer page's template fields, keyed by the archive's labels."""
     return _parse_viewer(html).fields
@@ -377,8 +407,19 @@ class ArchiveClient:
 
         Pages after the first are reached by posting the last search page's
         form back. Asking for further pages of the same prefix reuses the
-        most recent reply's form, so each page costs one request.
+        most recent reply's form, so each page costs one request. If the
+        reply is a different page than the one asked for, the search starts
+        over in a new session and asks once more; the caller should still
+        check ``SearchPage.page``.
         """
+        reply = self._search_once(prefix, page)
+        if reply.page != page and reply.page_count:
+            self.session = self._new_session()
+            self._form = None
+            reply = self._search_once(prefix, page)
+        return reply
+
+    def _search_once(self, prefix: str, page: int) -> SearchPage:
         if self._form is None or self._form[0] != prefix:
             response = self._request("GET", search_url(prefix))
             self._remember_form(prefix, response)
@@ -407,26 +448,47 @@ class ArchiveClient:
         viewer_page = self._request("GET", document_url(doc_id))
         viewer = _parse_viewer(viewer_page.text)
         if viewer.file_link and viewer.file_link.lower().endswith(".pdf"):
-            pdf_url = urljoin(viewer_page.url, viewer.file_link)
+            content = self._request("GET", urljoin(viewer_page.url, viewer.file_link),
+                                    check_cookies=False).content
+            if not content.startswith(b"%PDF"):
+                return False
         elif viewer.pages:
-            pdf_url = self._build_pdf(doc_id, viewer.pages, polls)
-            if pdf_url is None:
+            content = self._export_pages(doc_id, viewer.pages, polls)
+            if content is None:
                 return False
         else:
-            return False
-        content = self._request("GET", pdf_url, check_cookies=False).content
-        if not content.startswith(b"%PDF"):
             return False
         partial = destination.with_name(destination.name + ".part")
         partial.write_bytes(content)
         partial.replace(destination)
         return True
 
-    def _build_pdf(self, doc_id: int, pages: int, polls: int) -> str | None:
-        """Ask the archive to build a PDF of every page and return its address."""
+    def _export_pages(self, doc_id: int, pages: int, polls: int) -> bytes | None:
+        """Export every page of a scanned document, at most ``MAX_EXPORT_PAGES`` at a time.
+
+        Returns the joined PDF, or None if any piece is missing, isn't a
+        PDF, or has the wrong number of pages.
+        """
+        pieces = []
+        for first in range(1, pages + 1, MAX_EXPORT_PAGES):
+            last = min(first + MAX_EXPORT_PAGES - 1, pages)
+            if pieces:
+                # The export works from the document the session last viewed.
+                self._request("GET", document_url(doc_id))
+            pdf_url = self._build_pdf(doc_id, first, last, polls)
+            if pdf_url is None:
+                return None
+            content = self._request("GET", pdf_url, check_cookies=False).content
+            if not content.startswith(b"%PDF") or _page_count(content) != last - first + 1:
+                return None
+            pieces.append(content)
+        return pieces[0] if len(pieces) == 1 else _join_pdfs(pieces)
+
+    def _build_pdf(self, doc_id: int, first: int, last: int, polls: int) -> str | None:
+        """Ask the archive to build a PDF of pages ``first`` to ``last`` and return its address."""
         start = _PdfStepParser()
         start.feed(self._request("GET", ARCHIVE + "GeneratePDF.aspx", params={
-            "Key": f"WLOpenDocumentPages{doc_id}", "PageRange": f"1 - {pages}"}).text)
+            "Key": f"WLOpenDocumentPages{doc_id}", "PageRange": f"{first} - {last}"}).text)
         if start.key is None:
             return None
         for _ in range(polls):

@@ -96,9 +96,9 @@ def test_outline_match_lists_every_overlapping_case():
     assert 1 not in m
 
 
-def test_outline_beats_address_for_the_same_case():
+def test_address_beats_outline_for_the_same_case():
     m = match_cases(lots, {"DSP2002-00029": case(addresses=["105 N UNION ST"])}, projects_with("DSP2002-00029"))
-    assert m[0] == [CaseMatch("DSP2002-00029", "outline")]
+    assert m[0] == [CaseMatch("DSP2002-00029", "address")]
 
 
 def test_address_match_with_old_street_name():
@@ -145,3 +145,21 @@ def test_lot_parcel_ids_take_both_forms():
     group = pd.DataFrame({"PID_RE": ["075.01-04-08", " 075.01-04-08", None, ""],
                           "ACCOUNTNO": [50618820.0, "0", None, "50618821"]})
     assert parcel_ids_of(group) == ["075.01-04-08", "50618820", "50618821"]
+
+
+def test_an_address_match_keeps_settling_lot_rules_when_an_outline_also_covers_the_lot():
+    from shapely.geometry import box
+
+    from alx_zoning_illegal_homes.mapper.permits import apply_permits
+    from alx_zoning_illegal_homes.mapper.rule_results import FAILS, PERMIT_ON_FILE
+    from tests.helpers import between_neighbors, check
+
+    m = match_cases(lots, {"SUP1990-00001": case(addresses=["105 N UNION ST"])},
+                    projects_with("SUP1990-00001"))
+    lot = box(0, 0, 40, 100)
+    findings = check(lot, box(8, 30, 32, 70), "R-5", neighbors=between_neighbors(lot))[1]
+    lot_area = next(row for row in findings.results if row.rule == "lot_area")
+    assert lot_area.status == FAILS
+    apply_permits(findings, [{"case": "SUP1990-00001", "year": 1990, "tags": ["undersized_lot"]}],
+                  m[0], year_built=1991)
+    assert lot_area.status == PERMIT_ON_FILE

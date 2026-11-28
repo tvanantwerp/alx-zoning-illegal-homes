@@ -3,17 +3,20 @@
 A case is matched to lots four ways, from most to least trusted:
 
 1. parcel: one of the case's parcel IDs is one of the lot's IDs;
-2. outline: a site plan outline from the development projects layer covers
-   the lot's inner point (every overlapping outline counts, not just the
-   smallest);
-3. address: one of the case's addresses, tidied by ``normalize_address``,
-   one of the addresses of the records stacked on the lot. An address
+2. address: one of the case's addresses, tidied by ``normalize_address``,
+   is one of the addresses of the records stacked on the lot. An address
    written without its direction ("108 ROSEMONT AVE") matches a lot's
    "108 W ROSEMONT AVE" only when no other direction of that address appears
    on any record of any lot;
+3. outline: a site plan outline from the development projects layer covers
+   the lot's inner point (every overlapping outline counts, not just the
+   smallest);
 4. point: one of the case's map points falls inside the lot.
 
-A lot keeps one match per case, made the most trusted way.
+A lot keeps one match per case, made the most trusted way. An address
+ranks above an outline because it names this one lot, while an outline can
+cover a whole development: an address match is enough to settle any rule an
+outline match can, and the rules for one lot besides.
 """
 import re
 from collections import defaultdict
@@ -26,7 +29,7 @@ from pyproj import Transformer
 from alx_zoning_illegal_homes.mapper.loader import FEET_CRS
 from alx_zoning_illegal_homes.permits.catalog import normalize_case
 
-HOW_ORDER = ("parcel", "outline", "address", "point")
+HOW_ORDER = ("parcel", "address", "outline", "point")
 
 STREET_TYPES = {
     "AV": "AVE", "AVE": "AVE", "AVENUE": "AVE",

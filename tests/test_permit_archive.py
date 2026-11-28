@@ -16,6 +16,25 @@ from alx_zoning_illegal_homes.permits.archive import (
 FIXTURES = Path(__file__).parent / "fixtures" / "permits"
 
 
+def blank_pdf(pages: int) -> bytes:
+    """A real PDF with this many blank pages."""
+    from io import BytesIO
+
+    from pypdf import PdfWriter
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=72, height=72)
+    out = BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def viewer_with_pages(pages: int) -> str:
+    """The saved viewer page for document 194633, but saying it has this many pages."""
+    return read_fixture("docview_194633.html").replace(
+        'PageNumberToolbarCount">3<', f'PageNumberToolbarCount">{pages}<')
+
+
 def read_fixture(name: str) -> str:
     return (FIXTURES / name).read_text(encoding="utf-8")
 
@@ -172,11 +191,11 @@ def test_export_pdf_follows_the_viewer_steps(tmp_path):
         read_fixture("docview_194633.html"),
         read_fixture("pdf_export_response.xml"),
         read_fixture("pdf_export_response.html"),
-        {"content": b"%PDF-1.6 fake"},
+        {"content": blank_pdf(3)},
     ])
     destination = tmp_path / "194633.pdf"
     assert ArchiveClient(session=session).export_pdf(194633, destination)
-    assert destination.read_bytes() == b"%PDF-1.6 fake"
+    assert destination.read_bytes() == blank_pdf(3)
     assert not destination.with_name("194633.pdf.part").exists()
     generate, transition, pdf = session.calls[1:]
     assert generate[2]["params"] == {"Key": "WLOpenDocumentPages194633", "PageRange": "1 - 3"}
@@ -204,3 +223,52 @@ def test_export_pdf_returns_false_when_no_pdf_comes_back(tmp_path):
     assert ArchiveClient(session=session).export_pdf(194633, destination) is False
     assert not destination.exists()
     assert not destination.with_name("194633.pdf.part").exists()
+
+
+def test_export_pdf_refuses_a_trimmed_export(tmp_path):
+    session = FakeSession([
+        read_fixture("docview_194633.html"),
+        read_fixture("pdf_export_response.xml"),
+        read_fixture("pdf_export_response.html"),
+        {"content": blank_pdf(2)},
+    ])
+    destination = tmp_path / "194633.pdf"
+    assert ArchiveClient(session=session).export_pdf(194633, destination) is False
+    assert not destination.exists()
+
+
+def test_export_pdf_asks_for_long_documents_300_pages_at_a_time(tmp_path):
+    from pypdf import PdfReader
+    piece = [read_fixture("pdf_export_response.xml"), read_fixture("pdf_export_response.html")]
+    session = FakeSession([
+        viewer_with_pages(650),
+        *piece, {"content": blank_pdf(300)},
+        viewer_with_pages(650), *piece, {"content": blank_pdf(300)},
+        viewer_with_pages(650), *piece, {"content": blank_pdf(50)},
+    ])
+    destination = tmp_path / "194633.pdf"
+    assert ArchiveClient(session=session).export_pdf(194633, destination)
+    ranges = [call[2]["params"]["PageRange"] for call in session.calls
+              if call[1].endswith("GeneratePDF.aspx")]
+    assert ranges == ["1 - 300", "301 - 600", "601 - 650"]
+    assert len(PdfReader(destination).pages) == 650
+
+
+def test_a_reply_for_the_wrong_page_starts_a_new_search(monkeypatch):
+    stale = FakeSession([read_fixture("search_sup_page1.html"),
+                         read_fixture("search_sup_page1.html")])
+    fresh = FakeSession([read_fixture("search_sup_page1.html"),
+                         read_fixture("search_sup_last.html")])
+    monkeypatch.setattr(archive.requests, "Session", lambda: fresh)
+    client = ArchiveClient(session=stale)
+    client.search("SUP*", page=1)
+    page = client.search("SUP*", page=812)
+    assert page.page == 812
+    assert [call[0] for call in fresh.calls] == ["GET", "POST"]
+
+
+def test_search_url_can_ask_for_several_spellings():
+    from urllib.parse import unquote
+    command = unquote(search_url("SUP1997-00029", "SUP97-00029").split("searchcommand=")[1])
+    assert command == ('{[Land Development]:[Case/Permit #]="SUP1997-00029"} | '
+                       '{[Land Development]:[Case/Permit #]="SUP97-00029"}')

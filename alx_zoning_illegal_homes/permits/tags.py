@@ -21,6 +21,9 @@ Tags that settle a building's size (``extra_height``, ``extra_floor_area``,
 ``tract`` and ``homes_near_eisenhower``) also need wording that names homes
 ("residential", "dwelling", "apartment" and so on). A request for "additional
 height" that never says what the building is for gives no tag.
+``extra_height`` also gives no tag when the wording names a part of the
+building, such as a penthouse, parapet or mechanical screen, since relief for
+that part doesn't raise the height limit for the building itself.
 
 Two tags only make sense in certain zones, but tags only see a case's text:
 
@@ -37,6 +40,10 @@ The home type, floor area and lot area rules exist in every zone, so the zone
 check can't happen here. It happens when a tag is applied to a lot's rule:
 ``tract`` only counts on lots in a CRMU zone, and ``homes_near_eisenhower``
 only on lots in the OCM(100) or OCH zones.
+
+A tag only settles a rule when the map's check of that rule says a permit
+with that tag could. ``extra_floor_area`` has no such check yet (see
+``mapper.permits``), so for now it only marks the case on the lot.
 
 Overrides, kept in ``overrides.json``, are hand-made corrections that win over
 the keywords. Each one needs a ``source`` note saying where it came from.
@@ -67,9 +74,14 @@ def _words(pattern: str) -> re.Pattern:
     return re.compile(pattern, re.IGNORECASE)
 
 
-def _all_of(*patterns: str) -> re.Pattern:
-    """A pattern that matches only text containing every one of ``patterns``, in any order."""
-    return re.compile("^" + "".join(f"(?=[\\s\\S]*?(?:{p}))" for p in patterns), re.IGNORECASE)
+def _all_of(*patterns: str, none_of: str | None = None) -> re.Pattern:
+    """A pattern that matches only text containing every one of ``patterns``, in any order.
+
+    With ``none_of``, text that also contains that pattern anywhere doesn't match.
+    """
+    exclude = f"(?![\\s\\S]*?(?:{none_of}))" if none_of else ""
+    return re.compile("^" + exclude + "".join(f"(?=[\\s\\S]*?(?:{p}))" for p in patterns),
+                      re.IGNORECASE)
 
 
 _HOMES = (r"\bresidential\b|\bdwellings?\b|\bapartments?\b|\bcondominiums?\b|\bhomes\b"
@@ -80,6 +92,12 @@ _SIDE_YARD = r"\bside\s+yards?\b"
 _MORE_HEIGHT = (r"\b(?:increased?|increasing|additional|extra|bonus)\s+"
                 r"(?:(?:in|of|the)\s+)*(?:building\s+|maximum\s+)?height\b"
                 r"|\bheight\s+(?:increase|modification|bonus|district)s?\b")
+# Parts of a building that can get their own height relief. A case about
+# one of these ("penthouse height modification") says nothing about the
+# height of the building itself.
+_BUILDING_PART = (r"\bpenthouses?\b|\bparapets?\b|\bmechanical\b|\brooftop\b|\broof\s+structures?\b"
+                  r"|\bcupolas?\b|\bspires?\b|\bchimneys?\b|\btowers?\b|\belevator\b|\bstair\b"
+                  r"|\bscreen(?:s|ing)?\b|\bantennas?\b")
 _MORE_FLOOR_AREA = (r"\b(?:increased?|increasing|additional|bonus)\s+"
                     r"(?:(?:in|of|the)\s+)*(?:f\.a\.r\b|(?-i:FAR\b)|floor\s+area\b)")
 
@@ -92,7 +110,7 @@ KEYWORDS: list[tuple[str, re.Pattern]] = [
                                      r"|\bprivate\s+streets?\b")),
     ("townhouse_row",         _all_of(r"\btown\s?(?:houses?|homes?)\b", _MORE_THAN_EIGHT)),
     ("homes_near_eisenhower", _all_of(r"\beisenhower\b", _HOMES)),
-    ("extra_height",          _all_of(_MORE_HEIGHT, _HOMES)),
+    ("extra_height",          _all_of(_MORE_HEIGHT, _HOMES, none_of=_BUILDING_PART)),
     ("extra_floor_area",      _all_of(_MORE_FLOOR_AREA, _HOMES)),
     ("tract",                 _all_of(r"\btract\b|\bDSUP\b(?!\s*#?\s*\d)|\bdevelopment\s+(?:special\s+use\s+permit|SUP)\b",
                                       _HOMES)),

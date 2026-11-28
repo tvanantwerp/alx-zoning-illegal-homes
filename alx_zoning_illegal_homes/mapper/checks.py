@@ -735,6 +735,9 @@ def _check_width_and_frontage(facts, findings, position):
         width_row.explanation = NO_STREET
         if need_frontage:
             frontage_row.explanation = NO_STREET
+            # Section 7-1007: land with no frontage on a public street meets
+            # the frontage rule if a special use permit is granted.
+            _permit_could_allow(frontage_row, ("no_frontage",))
         findings.notes.append(
             "Could not find a street next to this lot, so its width "
             "and street frontage were not checked."

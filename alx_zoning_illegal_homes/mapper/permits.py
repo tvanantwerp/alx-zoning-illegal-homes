@@ -28,6 +28,11 @@ was built must be known and no earlier than the year before the case's
 year, since a case is numbered by the year it was filed. With either year
 unknown it settles nothing, though the case is still listed on the lot.
 
+Not every tag has a row it can settle yet. No check gives a row the
+`extra_floor_area` tag, because how much floor space a special use permit
+can allow differs by zone and by what is built, and the map doesn't know
+those limits. A case with that tag is listed on the lot but settles nothing.
+
 A row past the permit's ceiling still fails, and its explanation says the
 case is on file. Either way, the sentences saying the map has no record of
 such a permit are dropped, since now it has one. With no cases, nothing
@@ -38,6 +43,7 @@ changes.
 import re
 
 from alx_zoning_illegal_homes.permits.archive import document_url, search_url
+from alx_zoning_illegal_homes.permits.catalog import archive_spellings
 from alx_zoning_illegal_homes.permits.match import HOW_ORDER, CaseMatch
 from alx_zoning_illegal_homes.permits.tags import TAG_RULE_IDS
 
@@ -177,6 +183,6 @@ def lot_permits(cases: list[dict], matches: list[CaseMatch], *results: list) -> 
         "grants": sorted(grants.get(case["case"], ())),
         "links": [{"name": document.get("name") or "", "url": document_url(document["id"])}
                   for document in case.get("documents") or ()],
-        "search_url": search_url(case["case"]),
+        "search_url": search_url(*archive_spellings(case["case"])),
     } for case in cases]
     return sorted(listed, key=lambda item: (-(item["year"] or 0), item["case"]))

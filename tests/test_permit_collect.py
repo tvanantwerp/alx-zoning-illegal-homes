@@ -6,20 +6,22 @@ import pytest
 from alx_zoning_illegal_homes.permits import catalog, collect as collect_module
 from alx_zoning_illegal_homes.permits.archive import ArchiveDocument, SearchPage
 from alx_zoning_illegal_homes.permits.collect import (
-    EmptyPageError, cases_from_documents, collect, crawl)
+    EmptyPageError, WrongPageError, cases_from_documents, collect, crawl)
 
 
 class FakeClient:
     """Stands in for ArchiveClient: serves made-up result pages and counts searches.
 
     `pages` gives how many result pages each prefix has; prefixes not listed
-    have no results. Asking for `fail_on_page` raises ConnectionError.
+    have no results. Asking for `fail_on_page` raises ConnectionError, and
+    `stuck_on_first` answers every request with page 1, as a failed postback might.
     """
 
-    def __init__(self, pages, fail_on_page=None, empty_page=None):
+    def __init__(self, pages, fail_on_page=None, empty_page=None, stuck_on_first=False):
         self.pages = pages
         self.fail_on_page = fail_on_page
         self.empty_page = empty_page
+        self.stuck_on_first = stuck_on_first
         self.calls = 0
         self.asked = []
 
@@ -33,6 +35,8 @@ class FakeClient:
             return SearchPage([], 1, 0)
         if page == self.empty_page:
             return SearchPage([], page, count)
+        if self.stuck_on_first:
+            page = 1
         kind = prefix.rstrip("*")
         documents = [ArchiveDocument(page * 100 + n, f"doc {page}-{n}", 1,
                                      {"Case/Permit #": f"{kind}2020-{page:05d}",
@@ -228,3 +232,10 @@ def test_a_network_error_on_one_document_does_not_stop_the_rest(tmp_path, capsys
     assert download_documents(client, cases, needed, tmp_path / "pdf") == 1
     assert client.asked == [1, 2]
     assert "SUP2020-00001 document 1" in capsys.readouterr().out
+
+
+def test_crawl_refuses_a_reply_for_the_wrong_page(tmp_path):
+    client = FakeClient(pages={"SUP*": 5}, stuck_on_first=True)
+    with pytest.raises(WrongPageError):
+        crawl(client, prefixes=("SUP*",), raw_dir=tmp_path)
+    assert not (tmp_path / "SUP" / "2.json").exists()

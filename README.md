@@ -317,7 +317,11 @@ which counts as passing. Side yards can't be settled yet, because the board's
 cases have no descriptions to read. Only a parcel or address match can settle
 a lot's own rules, and a map point never settles anything. A permit counts
 for a rule only when the case plainly covers it, and permits for a small lot
-or a lot with no street frontage count only for a home built under them.
+or a lot with no street frontage count only for a home built under them. A
+permit for more floor space is listed but doesn't settle the floor space
+rule, because how much a permit can allow depends on the zone. Height relief
+for a part of a building, such as a penthouse, doesn't count for the
+building's height.
 Hand-checked corrections are kept in
 `alx_zoning_illegal_homes/permits/overrides.json`.
 

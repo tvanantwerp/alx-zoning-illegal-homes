@@ -24,7 +24,7 @@ import requests
 
 from alx_zoning_illegal_homes.downloader.download import DATA_DIR
 from alx_zoning_illegal_homes.permits import catalog
-from alx_zoning_illegal_homes.permits.archive import ArchiveClient, ArchiveDocument
+from alx_zoning_illegal_homes.permits.archive import ArchiveClient, ArchiveDocument, SearchPage
 from alx_zoning_illegal_homes.permits.catalog import (
     case_kind, case_year, load_catalog, merge_case, normalize_case, save_catalog)
 from alx_zoning_illegal_homes.permits.layers import cases_from_projects, cases_from_sup_layer
@@ -49,6 +49,22 @@ def _clean(value) -> str:
 
 class EmptyPageError(RuntimeError):
     """A result page that should hold documents came back with none."""
+
+
+class WrongPageError(RuntimeError):
+    """The archive answered with a different result page than the one asked for."""
+
+
+def _fetch(client: ArchiveClient, prefix: str, page: int) -> SearchPage:
+    """Fetch one result page, refusing a reply that says it is some other page.
+
+    A postback that falls back to page 1 would otherwise be saved as page 2,
+    3 and so on, hiding the documents on those pages from every later run.
+    """
+    reply = client.search(prefix, page)
+    if reply.page_count and reply.page != page:
+        raise WrongPageError(f"Asked for {prefix} page {page} but the archive sent page {reply.page}")
+    return reply
 
 
 def cases_from_documents(documents: list[ArchiveDocument]) -> list[dict]:
@@ -134,13 +150,14 @@ def crawl(client: ArchiveClient, prefixes=PREFIXES, raw_dir: Path = RAW_DIR,
     on two pages.
 
     Raises EmptyPageError if a page that should hold documents comes back
-    empty, rather than saving it and trusting it on later runs.
+    empty, and WrongPageError if the archive sends a different page than
+    the one asked for, rather than saving it and trusting it on later runs.
     """
     documents: dict[int, ArchiveDocument] = {}
     for prefix in prefixes:
         folder = raw_dir / prefix.rstrip("*")
         refetch_from = _saved_last_page(folder)
-        first = client.search(prefix, 1)
+        first = _fetch(client, prefix, 1)
         if first.page_count and not first.documents:
             raise EmptyPageError(f"{prefix} page 1 came back with no documents")
         _save_page(folder / "1.json", first.documents)
@@ -151,7 +168,7 @@ def crawl(client: ArchiveClient, prefixes=PREFIXES, raw_dir: Path = RAW_DIR,
         for page in range(2, page_count + 1):
             saved = None if full or page >= refetch_from else _load_page(folder / f"{page}.json")
             if saved is None:
-                saved = client.search(prefix, page).documents
+                saved = _fetch(client, prefix, page).documents
                 if not saved:
                     raise EmptyPageError(
                         f"{prefix} page {page} of {page_count} came back with no documents")

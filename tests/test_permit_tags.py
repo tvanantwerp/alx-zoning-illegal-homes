@@ -92,9 +92,7 @@ def test_override_replaces_tags_and_needs_a_source():
                      "height district sup; parking reduction sup"),  # SUP96-00014
     ("extra_height", "construct a single family dwelling with increased height"),
     ("extra_height", "request for additional height for a multi-family residential building"),
-    ("extra_height", "home for elderly (131 unit 15 story highrise apartment building for 172-198 senior "
-                     "residents), underground parking, setback modification, penthouse height "
-                     "modification."),  # SUP95-00171
+    ("extra_height", "apartment building with setback modification and height modification"),
     ("extra_floor_area", "increase in floor area ratio for a residential building"),
     ("extra_floor_area", "request for for SUP w/ plot plan to increase the floor area ratio (FAR) and parking "
                          "reduction for an eight unit residential building"),  # SUP2005-00050
@@ -163,6 +161,10 @@ def test_wording_that_grants_a_tag(tag, text):
     ("tract", "TMP for reapproval of a development SUP for multi-family development"),  # SUP99-00011
     ("tract", "mixed use: retail (existing), office (existing), and proposed residential apartments with "
               "parking reduction."),  # SUP2002-00082
+    ("extra_height", "home for elderly (131 unit 15 story highrise apartment building for 172-198 senior "
+                     "residents), underground parking, setback modification, penthouse height "
+                     "modification."),  # SUP95-00171: only the penthouse
+    ("extra_height", "residential building with additional height for the rooftop mechanical screen"),
 ])
 def test_wording_that_does_not_grant_a_tag(tag, text):
     assert tag not in sup(text)
