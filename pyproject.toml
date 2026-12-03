@@ -28,6 +28,7 @@ dev = [
 
 [tool.uv]
 default-groups = "all"
+exclude-newer = "7 days"
 
 [tool.uv.build-backend]
 module-root = ""
