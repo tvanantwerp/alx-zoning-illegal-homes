@@ -33,6 +33,36 @@ Each drawing loads its own small file. `create-map` writes one per checked
 lot into `site/lots/`, next to `site/lots.geojson`. Both are generated and
 left out of git, so run `create-map` before serving the site.
 
+## Publishing and browser caching
+
+Every merge into `main` rebuilds the map from the city's latest data and
+publishes it to <https://zoning.alexandria.report> with GitHub Pages
+(`.github/workflows/publish-map.yml`). The Actions tab has a "Run workflow"
+button to rebuild by hand.
+
+GitHub Pages tells browsers to check every file again after 10 minutes, and a
+site can't change that. The lot data rarely changes, so the site keeps it in
+the browser itself:
+
+- `create-map` writes `site/data-version.js`, a short code made from the lot
+  data. It changes only when the data changes.
+- The page adds that code to the address of `lots.geojson` and of each lot's
+  file, such as `lots.geojson?v=3f9a1c2b7d0e`.
+- `site/sw.js`, a service worker, saves those files in the browser and reuses
+  them without asking the network. When a new code shows up, it downloads
+  fresh copies and deletes the old ones.
+
+The page and its scripts aren't kept this way, so code changes reach visitors
+within GitHub's 10 minutes. To make every visitor's browser throw away its
+saved lot data even though the data hasn't changed, change `CACHE_PREFIX` in
+`site/sw.js`. On one computer, clearing the site's data in the browser does the
+same.
+
+The map library (MapLibre) and the 3D library (three.js) are pinned to exact
+versions in `site/index.html`, so browsers can keep them for a year and a new
+release can't change the page without warning. To upgrade, change the version
+numbers there.
+
 ## What gets checked
 
 Every lot with a home is measured against the rules for its zone. That covers

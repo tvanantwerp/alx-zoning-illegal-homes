@@ -141,7 +141,9 @@ export function setUpLotDrawing({ isOrdinary, setOrdinary, onReport = () => {} }
 
     let data;
     try {
-      const response = await fetch(`lots/${encodeURIComponent(properties.id)}.json`);
+      // The data version from data-version.js lets sw.js keep the file until the data changes.
+      const version = globalThis.DATA_VERSION ? `?v=${globalThis.DATA_VERSION}` : "";
+      const response = await fetch(`lots/${encodeURIComponent(properties.id)}.json${version}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       data = await response.json();
     } catch {
