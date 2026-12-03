@@ -4,6 +4,7 @@ __pycache__
 .mypy_cache
 .DS_Store
 site/lots.geojson
+site/data-version.js
 site/lots/
 site/lots.tmp/
 .superpowers

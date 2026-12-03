@@ -27,6 +27,9 @@ jobs:
         run: uv sync --locked --no-default-groups
       - name: Build the map
         run: uv run --no-sync create-map
+        env:
+          # Show the build's messages as they happen, not all at the end.
+          PYTHONUNBUFFERED: "1"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

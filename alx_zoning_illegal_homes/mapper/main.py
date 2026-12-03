@@ -1,4 +1,5 @@
 """Build the map data: download layers, check every lot, write the results."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from alx_zoning_illegal_homes.mapper.lot_files import LOTS_DIR, replace_lot_file
 
 SITE_DIR = Path(__file__).resolve().parent.parent.parent / "site"
 OUTPUT = SITE_DIR / "lots.geojson"
+DATA_VERSION = SITE_DIR / "data-version.js"
 NEEDED_PERMITS = DATA_DIR / "permits" / "needed.json"
 
 # Short property names keep the file the browser downloads small.
@@ -198,6 +200,25 @@ def write_needed_permits(results, path: Path = NEEDED_PERMITS) -> int:
     return len(cases)
 
 
+def write_data_version(geojson: Path = OUTPUT, lots_dir: Path = LOTS_DIR,
+                       path: Path = DATA_VERSION) -> str:
+    """Write a short code for the page that changes only when the lot data changes.
+
+    The page adds the code to the address of every lot data file. The browser
+    keeps each file until the code changes (see site/sw.js), so a build that
+    changes the data makes browsers fetch fresh copies, and one that doesn't
+    leaves their saved copies alone. Returns the code.
+    """
+    digest = hashlib.sha256()
+    for file in [geojson, *sorted(lots_dir.glob("*.json"))]:
+        content = file.read_bytes()
+        digest.update(f"{file.name}\0{len(content)}\0".encode())
+        digest.update(content)
+    version = digest.hexdigest()[:12]
+    path.write_text(f'window.DATA_VERSION = "{version}";\n')
+    return version
+
+
 def main() -> None:
     """Command line entry point."""
     get_data()
@@ -206,6 +227,7 @@ def main() -> None:
     # The map links each lot to its file by id, so the files go in place first.
     count = replace_lot_files(results, facts)
     export(results)
+    version = write_data_version()
     needed = write_needed_permits(results)
     checked = results[results["status"].isin(["illegal", "ok"])]
     illegal = (checked["status"] == "illegal").sum()
@@ -217,6 +239,7 @@ def main() -> None:
           "of today's zoning rules.")
     print(f"Wrote {OUTPUT}")
     print(f"Wrote {count:,} lot files to {LOTS_DIR}")
+    print(f"The lot data's version is {version}")
     with_permits = (checked["permit_count"] > 0).sum()
     print(f"{with_permits:,} checked lots have city cases on file; "
           f"wrote {needed:,} case numbers to {NEEDED_PERMITS}")
