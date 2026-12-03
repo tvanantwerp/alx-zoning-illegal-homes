@@ -15,15 +15,17 @@ from . import checks, loader
 from .block_faces import BlockFaces
 from .permits import apply_permits, lot_permits
 from .places import near_a_station, near_eisenhower_avenue, station_points
-from .checks import (Home, LotFacts, Outbuilding, TownhouseDevelopment,
+from .checks import (BlockFaceLot, Home, LotFacts, Outbuilding, TownhouseDevelopment,
                      TownhouseRow, check_lot)
 from .lot_lines import (MAX_DIVIDED_GAP, MAX_STREET_DISTANCE, MIN_SHARED_WALL,
-                        WALL_GAP, Street, _wall_segments, classify, parallel_shared_walls)
+                        WALL_GAP, Street, _wall_segments, classify, lot_width,
+                        parallel_shared_walls)
 from .rule_results import under_special_approval
 from .rules import (ALL_TYPES, HOME_TYPE_NAMES, MAX_TOWNHOUSES_IN_ROW, PLANNED_DISTRICTS,
-                    braddock_gateway_fallback, duke_street_floor_area, height_map_limit,
-                    king_street_retail_rules, normalize_zone, office_high_rules,
-                    named_street_setbacks, planned_district_rules, potomac_yard_fallback,
+                    REZONINGS, SUBSTANDARD_LOTS, braddock_gateway_fallback,
+                    duke_street_floor_area, height_map_limit, king_street_retail_rules,
+                    normalize_zone, office_high_rules, named_street_setbacks,
+                    planned_district_rules, potomac_yard_fallback,
                     route_1_properties_fallback, rules_for, zoning_key)
 
 # A building counts as sitting on a second lot when this much of it does.
@@ -785,11 +787,14 @@ def _main_buildings(placed) -> dict:
 
 
 def _add_neighbors(facts: LotFacts, lot_id: int, block_faces: BlockFaces,
-                   fallback_rules) -> LotFacts:
-    """Fill in the neighbors along the street that the lot's front yard rule compares with.
+                   fallback_rules, block_face_lots) -> LotFacts:
+    """Fill in the neighbors along the street that the lot's rules compare it with.
 
-    Looked up only where the lot's rules, or the ordinary zone of its planned
-    district, call for them.
+    These are the neighbors the front yard rule compares setbacks with, and
+    the same-zone lots the rule for undersized lots (section 12-402(B))
+    compares lot size, width and frontage with. `block_face_lots(lot_id,
+    width_depth)` measures the latter. Each is looked up only where the
+    lot's rules, or the ordinary zone of its planned district, call for it.
     """
     every_rules = [facts.rules] + ([fallback_rules] if fallback_rules is not None else [])
     fronts = facts.lines.fronts
@@ -800,7 +805,27 @@ def _add_neighbors(facts: LotFacts, lot_id: int, block_faces: BlockFaces,
     if any(rules.front_yard_by_block_average for rules in every_rules):
         changes["block_side"] = {
             street: block_faces.block_side(lot_id, street) for street in fronts}
+    substandard = next((rules for rules in every_rules
+                        if rules.name in SUBSTANDARD_LOTS.zones), None)
+    if substandard is not None:
+        changes["block_face_lots"] = block_face_lots(
+            lot_id, substandard.width_depth_for(facts.home_type))
     return replace(facts, **changes) if changes else facts
+
+
+def _apply_rezonings(lots: gpd.GeoDataFrame) -> pd.Series:
+    """Put in the rezonings the city's zoning layer doesn't show yet.
+
+    Changes `lots["zoning_label"]` in place and returns, for each lot, the
+    `Rezoning` applied to it, or None.
+    """
+    applied = pd.Series([None] * len(lots), index=lots.index, dtype=object)
+    for rezoning in REZONINGS:
+        hit = (lots["parcel_ids"].map(lambda ids, pid=rezoning.parcel_id: pid in ids)
+               & lots["zoning_label"].eq(rezoning.layer_zone))
+        lots.loc[hit, "zoning_label"] = rezoning.to_zone
+        applied[hit] = [rezoning] * int(hit.sum())
+    return applied
 
 
 def _historic_shares(lot_shapes: gpd.GeoSeries, historic) -> pd.Series:
@@ -859,11 +884,7 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     parcel_zones = lots["zoning_label"].map(zoning_key)
     mapped_zones = _mapped_zone_labels(lots.geometry, loader.load_zoning())
     lots["zoning_label"] = mapped_zones.fillna(parcel_zones)
-    # The city's downloaded zoning layer still shows the previous zone here.
-    # Ordinance 5526 applies while the map is awaiting an update (section 1-300(A)(2)).
-    amended = (lots["address"].eq("1201 E ABINGDON DR")
-               & lots["zoning_label"].eq("OCM(50)"))
-    lots.loc[amended, "zoning_label"] = "CRMU/X"
+    rezoned = _apply_rezonings(lots)
     pairs = _match_buildings_to_lots(lots, buildings)
     placed = _place_buildings(lots, buildings, pairs)
 
@@ -988,8 +1009,12 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
         label = lot["zoning_label"]
         zone = normalize_zone(label)
         parcel_zone = parcel_zones.loc[lot_id]
-        if amended.loc[lot_id]:
-            record["notes"].append("The map applies CRMU/X to this lot per Ordinance 5526.")
+        if rezoned.loc[lot_id] is not None:
+            rezoning = rezoned.loc[lot_id]
+            record["notes"].append(
+                f"The city's zoning layer still shows {rezoning.layer_zone} here, but "
+                f"Ordinance {rezoning.ordinance} rezoned this lot to {rezoning.to_zone}, "
+                "so the map applies that.")
         elif pd.notna(mapped_zones.loc[lot_id]) and pd.notna(parcel_zone) and label != parcel_zone:
             record["notes"].append(
                 f"The parcel record lists {parcel_zone}. "
@@ -1098,8 +1123,27 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     # Front yards in most zones depend on the neighbors' buildings, so every
     # lot's edges are sorted out above before any lot is checked.
     block_faces = BlockFaces(lot_shapes, lines_for, _main_buildings(placed), lot_tree)
+    known_widths = {}
+
+    def block_face_lots(lot_id, width_depth):
+        """Measure the developed lots in the same zone on this lot's contextual block face."""
+        zone = lots["zoning_label"].iloc[lot_id]
+        others = {setback.lot_id for street in lines_for(lot_id).fronts
+                  for setback in block_faces.contextual(lot_id, street)}
+        found = []
+        for other in sorted(others):
+            if lots["zoning_label"].iloc[other] != zone:
+                continue
+            lines = lines_for(other)
+            key = (other, width_depth)
+            if key not in known_widths:
+                known_widths[key] = lot_width(lot_shapes[other], lines, width_depth)
+            found.append(BlockFaceLot(area=_lot_area(lots.iloc[other]),
+                                      width=known_widths[key], frontage=lines.frontage))
+        return found
+
     for lot_id, lot, record, facts, district, fallback_rules in waiting:
-        facts = _add_neighbors(facts, lot_id, block_faces, fallback_rules)
+        facts = _add_neighbors(facts, lot_id, block_faces, fallback_rules, block_face_lots)
         label, home_type = lot["zoning_label"], facts.home_type
         findings = check_lot(facts)
         findings.notes.extend(record["notes"])

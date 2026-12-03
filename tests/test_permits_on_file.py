@@ -219,19 +219,20 @@ def test_settled_variance_drops_the_site_plan_no_record_sentence():
                                "for this.")
 
 
-def test_undersized_lot_settled_drops_the_cant_count_sentence():
+def test_undersized_lot_settled_drops_the_no_record_sentence():
     from alx_zoning_illegal_homes.mapper.rule_results import RuleResult
     from alx_zoning_illegal_homes.mapper.checks import Findings
 
     row = RuleResult("lot_area", "Lot size", FAILS, explanation=(
-        "City Council can allow a home on a qualifying older undersized lot by special use "
-        "permit under sections 12-401 and 12-402. The map can't verify eligibility or count "
-        "that permit."), permit_tags=("undersized_lot",), permit_can_allow=True)
+        "This lot meets neither, so a new home here needs a special use permit from City "
+        "Council. The map has no record of such a permit for this lot."),
+        permit_tags=("undersized_lot",), permit_can_allow=True)
     findings = Findings(results=[row])
     apply_permits(findings, [case("SUP2001-00002", ["undersized_lot"])],
                   [CaseMatch("SUP2001-00002", "address")], year_built=2011)
-    assert "can't verify" not in row.explanation
-    assert row.explanation.endswith("12-402. City case SUP2001-00002 is on file for this.")
+    assert "no record" not in row.explanation
+    assert row.explanation.endswith(
+        "City Council. City case SUP2001-00002 is on file for this.")
 
 
 def undersized_row():

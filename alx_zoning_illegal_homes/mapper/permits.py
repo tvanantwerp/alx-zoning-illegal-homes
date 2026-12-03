@@ -98,7 +98,7 @@ def _surest(found):
 
 
 # Sentences in the checks' explanations that say the map can't see a permit.
-_NO_RECORD = ("has no record of", "can't verify eligibility or count that permit")
+_NO_RECORD = ("has no record of",)
 # A sentence ends at a period followed by a space and a capital letter, so a
 # number like "30.5 ft" doesn't split one.
 _SENTENCE_END = re.compile(r"(?<=\.)\s+(?=[A-Z])")
