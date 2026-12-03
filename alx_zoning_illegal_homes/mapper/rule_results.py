@@ -8,7 +8,8 @@ from dataclasses import dataclass, field, replace
 
 from .heights import FLAT, UNKNOWN, RoofHeight
 from .rules import (MAX_TOWNHOUSE_ROW_LENGTH, MAX_TOWNHOUSES_IN_ROW, OLDER_LOTS,
-                    HeightMapLimit, OlderHomeAllowance, PlannedDistrict, ZoneRules)
+                    SUBSTANDARD_LOTS, HeightMapLimit, OlderHomeAllowance, PlannedDistrict,
+                    ZoneRules)
 
 
 FAILS, PASSES, NOT_CHECKED, NO_RULE, NOT_REQUIRED = (
@@ -192,18 +193,78 @@ def _older_lot_rule(zone_label: str) -> str:
             "was split or redrawn since.")
 
 
-def older_lot_explanation(row: "RuleResult", zone_label: str) -> str:
-    """Explain a lot size, width or frontage row that the rule for older lots excuses."""
+def _lot_shortfall(row: "RuleResult", zone_label: str) -> str:
+    """Say how a lot size, width or frontage row compares with the zone's minimum."""
     measured, required = _show(row.measured, row.unit), _show(row.required, row.unit)
     if row.rule == "lot_area" and row.name == "Land per home":
-        shortfall = (f"About {measured} of land for each home; the {zone_label} asks "
-                     f"{required} for each home on a new lot.")
-    else:
-        what = {"lot_area": f"This lot is about {measured}",
-                "width": f"This lot is about {measured} wide",
-                "frontage": f"This lot has about {measured} of street frontage"}[row.rule]
-        shortfall = f"{what}; the {zone_label} asks {required} of a new lot."
-    return f"{shortfall} {_older_lot_rule(zone_label)}"
+        return (f"About {measured} of land for each home; the {zone_label} asks "
+                f"{required} for each home on a new lot.")
+    what = {"lot_area": f"This lot is about {measured}",
+            "width": f"This lot is about {measured} wide",
+            "frontage": f"This lot has about {measured} of street frontage"}[row.rule]
+    return f"{what}; the {zone_label} asks {required} of a new lot."
+
+
+def older_lot_explanation(row: "RuleResult", zone_label: str) -> str:
+    """Explain a lot size, width or frontage row that the rule for older lots excuses."""
+    return f"{_lot_shortfall(row, zone_label)} {_older_lot_rule(zone_label)}"
+
+
+def _substandard_lot_rule(zone_label: str) -> str:
+    """The rule for undersized lots in R-20 to R-2-5, in plain words."""
+    return (f"Section 12-402 lets an older lot in the {zone_label} that falls short of its "
+            "minimums hold a new home without a special permit only if it has at least "
+            f"{SUBSTANDARD_LOTS.share_of_minimum:.0%} of the minimum lot size, width and "
+            "street frontage, or at least the lot size, width and street frontage of "
+            f"{SUBSTANDARD_LOTS.share_of_block_face:.0%} of the developed lots in the same "
+            "zone on its block face (the lots beside it and across the street). The map "
+            "takes every lot as recorded before the zone's current minimums.")
+
+
+_AS_BIG_AS = {"lot_area": "as large as", "width": "as wide as",
+              "frontage": "with as much street frontage as"}
+
+
+def substandard_lot_explanation(row: "RuleResult", zone_label: str, outcome: str,
+                                share: tuple[int, int] | None) -> str:
+    """Explain a lot size, width or frontage row under the rule for undersized lots.
+
+    `outcome` is "minimum" or "block_face" when the lot passes by the 90% or
+    the block face test, "permit" when it meets neither and needs a special
+    use permit, and "unknown" when the map found no neighbors to compare
+    with. `share` is (lots matched or beaten, lots compared) for this row's
+    measure on the block face, or None.
+    """
+    parts = [_lot_shortfall(row, zone_label)]
+    if row.required:
+        parts.append(f"That is {row.measured / row.required:.0%} of the minimum.")
+    if share is not None:
+        matched, compared = share
+        lots = "lot" if compared == 1 else "lots"
+        parts.append(f"It is at least {_AS_BIG_AS[row.rule]} {matched} of the {compared} "
+                     f"developed {lots} in the same zone on its block face.")
+    parts.append(_substandard_lot_rule(zone_label))
+    parts.append({
+        "minimum": "This lot meets the first test.",
+        "block_face": "This lot meets the second test.",
+        "permit": ("This lot meets neither, so a new home here needs a special use permit "
+                   "from City Council. The map has no record of such a permit for this lot."),
+        "unknown": ("This lot falls short of the first test, and the map found no developed "
+                    "lots in the same zone on its block face to compare it with, so it "
+                    "can't tell whether the lot meets the second."),
+    }[outcome])
+    return " ".join(parts)
+
+
+def substandard_lot_note(zone_label: str, outcome: str) -> str:
+    """The lot's note when the rule for undersized lots lets it hold a home."""
+    why = ({"minimum": f"it has at least {SUBSTANDARD_LOTS.share_of_minimum:.0%} of each "
+                       "minimum",
+            "block_face": "it is at least as large, wide and long on the street as half "
+                          "the developed lots in the same zone on its block face"}[outcome])
+    return (f"This lot falls short of what the {zone_label} asks of new lots, but section "
+            f"12-402 lets it hold a home without a special permit because {why}. The home "
+            "is held to the zone's other rules.")
 
 
 def older_lot_limit_explanation(zone_label: str, what: str, usual: str | None) -> str:

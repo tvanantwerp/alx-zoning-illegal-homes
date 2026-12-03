@@ -870,7 +870,10 @@ def test_crmu_x_apartments_need_open_space_or_approved_amenities():
 
 
 def test_undersized_house_lot_explains_special_permit():
-    kinds, found = check(box(0, 0, 30, 90), box(5, 20, 25, 55), "R-8")
+    from alx_zoning_illegal_homes.mapper.checks import BlockFaceLot
+
+    kinds, found = check(box(0, 0, 30, 90), box(5, 20, 25, 55), "R-8",
+                         block_face_lots=[BlockFaceLot(8000, 65, 65)])
     assert "lot_size" in kinds
     for rule in ("lot_area", "width", "frontage"):
         result = rows(found)[rule]

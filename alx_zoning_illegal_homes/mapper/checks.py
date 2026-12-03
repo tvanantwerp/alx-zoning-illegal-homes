@@ -40,13 +40,14 @@ from .rule_results import (
     zone_height_source_explanation,
     older_lot_explanation, older_lot_limit_explanation,
     older_rules_explanation, open_space_about, side_count_explanation,
+    substandard_lot_explanation, substandard_lot_note,
     ROW_LENGTH_ABOUT, long_row_explanation, long_row_reason, row_length_summary,
     row_no_townhouses_explanation, row_set_by_plan_explanation,
     split_twin_explanation, split_twin_reason, unplaced_divided_explanation,
     yard_height_explanation)
 from .rules import (HOME_TYPE_NAMES, HOUSE_LIKE, MAX_TOWNHOUSE_ROW_LENGTH,
                     MAX_TOWNHOUSES_IN_ROW, OLDER_LOTS, HeightMapLimit, OlderHomeAllowance,
-                    UNDERSIZED_LOT_PERMIT_ZONES, ZoneRules, outbuilding_allowance)
+                    SUBSTANDARD_LOTS, ZoneRules, outbuilding_allowance)
 
 # Slack given to distance measurements, in feet. Covers measuring error and
 # the 30 inches that eaves and roof overhangs may reach into a yard, since
@@ -143,6 +144,20 @@ class Outbuilding:
     height: float | None = None
 
 
+@dataclass(frozen=True)
+class BlockFaceLot:
+    """A developed lot in the same zone on a lot's contextual block face.
+
+    The rule for undersized lots (section 12-402(B)) compares a lot's size,
+    width and street frontage with these. Width and frontage are None when
+    the map couldn't measure them.
+    """
+
+    area: float
+    width: float | None = None
+    frontage: float | None = None
+
+
 @dataclass
 class TownhouseRow:
     """The row of attached homes a lot's homes stand in, found by shared walls.
@@ -227,6 +242,10 @@ class LotFacts:
     # the block. Filled in only for zones whose front yard rule uses them.
     contextual_block_face: dict = field(default_factory=dict)
     block_side: dict = field(default_factory=dict)
+    # The developed lots in the same zone on the contextual block face, as
+    # `BlockFaceLot`s, along every street the lot faces. Filled in only in
+    # the zones whose rule for undersized lots compares with them.
+    block_face_lots: list = field(default_factory=list)
     # The row of attached homes this lot's homes stand in, or None when they
     # share a wall with no home on another lot.
     row: TownhouseRow | None = None
@@ -815,13 +834,9 @@ def _excuse_older_lot(facts, findings) -> bool:
              if row.rule in LOT_RULES and row.status == FAILS]
     if not short or kind not in HOUSE_LIKE or kind not in rules.allowed:
         return False
-    if rules.name in UNDERSIZED_LOT_PERMIT_ZONES:
-        for row in short:
-            row.explanation = (
-                "City Council can allow a home on a qualifying older undersized lot "
-                "by special use permit under sections 12-401 and 12-402. "
-                "The map can't verify eligibility or count that permit.")
-            _permit_could_allow(row, ("undersized_lot",))
+    if rules.name in SUBSTANDARD_LOTS.zones:
+        _judge_substandard_lot(facts, findings, short)
+        return False
     if rules.name not in OLDER_LOTS.zones:
         if rules.undersized_lot_note:
             findings.notes.append(rules.undersized_lot_note)
@@ -838,6 +853,74 @@ def _excuse_older_lot(facts, findings) -> bool:
         f"space rules, floor space up to {OLDER_LOTS.floor_area_ratio:.0%} of the lot, "
         f"and a height of {_feet(OLDER_LOTS.height)}.")
     return True
+
+
+def _lot_rule_margin(row: RuleResult) -> float:
+    return AREA_MARGIN if row.rule == "lot_area" else WIDTH_MARGIN
+
+
+def _block_face_share(facts, row: RuleResult) -> tuple[int, int] | None:
+    """Count the same-zone block face lots this lot is at least as big as, on one measure.
+
+    Returns (how many it matches or beats, how many have that measure), or
+    None when none do. Lot size compares whole lots, even where the row
+    shows land per home.
+    """
+    if row.rule == "lot_area":
+        own, theirs = facts.area, [lot.area for lot in facts.block_face_lots]
+    else:
+        own = row.measured
+        theirs = [getattr(lot, row.rule) for lot in facts.block_face_lots]
+    theirs = [value for value in theirs if value is not None]
+    if not theirs:
+        return None
+    margin = _lot_rule_margin(row)
+    return sum(own >= value * (1 - margin) for value in theirs), len(theirs)
+
+
+def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
+    """Apply the rule for undersized lots in R-20 to R-2-5 (section 12-402).
+
+    `short` are the lot size, width and frontage rows the lot fails. A lot
+    with at least 90% of every minimum, or at least the size, width and
+    frontage of half the developed same-zone lots on its block face, may
+    hold a home that meets the zone's other rules. Its short rows get the
+    older-lot status, which counts as passing. A lot that meets neither
+    needs a special use permit, so its rows keep failing. Where there are
+    no neighbors to compare with and the 90% test fails, the rows are left
+    unchecked.
+    """
+    rules, rule = facts.rules, SUBSTANDARD_LOTS
+    measured = [row for row in findings.results
+                if row.rule in LOT_RULES and row.status in (PASSES, FAILS)
+                and row.required and row.measured is not None]
+    near_minimum = all(
+        row.measured >= rule.share_of_minimum * row.required * (1 - _lot_rule_margin(row))
+        for row in measured)
+    shares = {row.rule: _block_face_share(facts, row) for row in measured}
+    matches = [share is not None and share[0] >= rule.share_of_block_face * share[1]
+               for share in shares.values()]
+    if near_minimum or all(matches):
+        outcome = "minimum" if near_minimum else "block_face"
+    elif any(share is not None and not match
+             for share, match in zip(shares.values(), matches)):
+        outcome = "permit"
+    else:
+        outcome = "unknown"
+    for row in short:
+        row.explanation = substandard_lot_explanation(
+            row, rules.label, outcome, shares.get(row.rule))
+        if outcome in ("minimum", "block_face"):
+            row.status = OLDER_LOT
+        elif outcome == "unknown":
+            row.status = NOT_CHECKED
+        else:
+            _permit_could_allow(row, ("undersized_lot",))
+    if outcome != "permit":
+        findings.reasons = [reason for reason in findings.reasons
+                            if reason.kind not in ("lot_size", "lot_width")]
+    if outcome in ("minimum", "block_face"):
+        findings.notes.append(substandard_lot_note(rules.label, outcome))
 
 
 def _add_older_lot_note(row: RuleResult, note: str) -> None:

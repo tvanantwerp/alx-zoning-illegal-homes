@@ -2,18 +2,22 @@
 from shapely.geometry import LineString, box
 from shapely.ops import unary_union
 
-from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
+from alx_zoning_illegal_homes.mapper.checks import BlockFaceLot, Home, LotFacts, check_lot
 from alx_zoning_illegal_homes.mapper.lot_lines import classify
 from alx_zoning_illegal_homes.mapper.rules import ZONES
 
 MAIN = ("MAIN", LineString([(-300, -25), (500, -25)]))
+# Unless a test says otherwise, a lot sits among much bigger lots, so an
+# undersized lot in R-20 to R-2-5 still fails the rule for undersized lots.
+BIG_BLOCK_FACE = (BlockFaceLot(area=1e6, width=1e3, frontage=1e3),)
 
 
 def check(lot, home, zone, home_type="single", neighbors=None, attached=None,
           height=20, floor_area=1000, units=1, rules=None, streets=(), all_buildings=None,
           sections=(), year_built=None, historic=False, near_eisenhower=False, stories=None,
           height_map=None, retail=None, row=None, outbuildings=(), street_setbacks=None,
-          townhouse_development=None, residential_abutters=None, alleys=None):
+          townhouse_development=None, residential_abutters=None, alleys=None,
+          block_face_lots=BIG_BLOCK_FACE):
     """Check one lot holding one home, fronting Main St to its south.
 
     Pass `rules` to use those instead of the zone's own, `streets` to add
@@ -27,6 +31,8 @@ def check(lot, home, zone, home_type="single", neighbors=None, attached=None,
     `row` is the TownhouseRow the home stands in. `outbuildings` are the
     lot's garages and sheds, as Outbuildings indexing into `all_buildings`.
     `street_setbacks` holds section 7-1006 setbacks keyed by street name.
+    `block_face_lots` are the same-zone neighbors the rule for undersized
+    lots compares with, as BlockFaceLots.
     """
     facts = LotFacts(
         shape=lot,
@@ -50,6 +56,7 @@ def check(lot, home, zone, home_type="single", neighbors=None, attached=None,
         outbuildings=list(outbuildings),
         street_setbacks=street_setbacks or {},
         alleys=alleys,
+        block_face_lots=list(block_face_lots),
     )
     findings = check_lot(facts)
     return {reason.kind for reason in findings.reasons}, findings

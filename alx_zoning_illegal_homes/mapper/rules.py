@@ -1,7 +1,7 @@
 """Alexandria, VA's zoning rules for homes, written as data.
 
-Numbers come from the Zoning Ordinance as amended through Ordinance 5614
-(January 24, 2026): Article III for the residential zones, and Articles IV
+Numbers come from the Zoning Ordinance as amended through Ordinance 5655
+(November 14, 2026): Article III for the residential zones, and Articles IV
 and V for homes in commercial, office and waterfront zones. Distances are in feet
 and areas in square feet.
 
@@ -138,9 +138,42 @@ def _older_houses(zone: str) -> dict:
     return {"single": allowance, "semi": allowance, "two_unit": allowance}
 
 
-# Sections 12-401, 12-402 and 12-405. Eligibility depends on lot and ownership
-# history the parcel map cannot confirm, so the standard lot measurements stay.
-UNDERSIZED_LOT_PERMIT_ZONES = frozenset({"R-20", "R-12", "R-8", "R-5", "R-2-5"})
+@dataclass(frozen=True)
+class SubstandardLotRule:
+    """The rule for undersized lots in the low-density house zones (section 12-400).
+
+    Ordinance 5655 (November 14, 2026) rewrote it. Section 12-401 calls a lot
+    in R-20, R-12, R-8, R-5 or R-2-5 "substandard" when it has less lot size,
+    width or frontage than its zone requires and was recorded before the
+    requirement changed. Section 12-402 lets such a lot hold a home that
+    meets the zone's other rules, without a special permit, if either:
+
+    (A) it has at least `share_of_minimum` (90%) of the required lot size,
+        width and frontage, or
+    (B) it has at least the lot size, width and frontage of
+        `share_of_block_face` (50%) of the developed lots on its contextual
+        block face, counting only lots in the same zone.
+
+    Any other substandard lot needs a special use permit from City Council
+    to hold a new home. Part (C) also lets an existing house be enlarged or
+    replaced by one up to a third bigger and no taller, but that is about
+    keeping an existing home, not building one new, so the map leaves it out.
+
+    The map can't tell when a lot was recorded, so it takes every lot as
+    recorded before its zone's current minimums. Nor can it tell the few lots
+    created through exceptions that section 12-401(B) leaves out.
+    """
+
+    zones: frozenset
+    share_of_minimum: float
+    share_of_block_face: float
+
+
+SUBSTANDARD_LOTS = SubstandardLotRule(
+    zones=frozenset({"R-20", "R-12", "R-8", "R-5", "R-2-5"}),
+    share_of_minimum=0.90,
+    share_of_block_face=0.50,
+)
 
 
 @dataclass(frozen=True)
@@ -1451,6 +1484,32 @@ HOME_TYPE_NAMES = {
     "townhouse": "townhouse",
     "multi": "apartment or condo building",
 }
+
+
+@dataclass(frozen=True)
+class Rezoning:
+    """A rezoning City Council passed that the city's zoning layer may not show yet.
+
+    Section 1-300(A)(2) makes the ordinance govern while the map awaits an
+    update. The map applies `to_zone` to the lot with parcel number
+    `parcel_id` only while the layer still shows `layer_zone` there, so the
+    fix retires itself once the city updates its layer.
+    """
+
+    ordinance: str
+    parcel_id: str
+    address: str
+    layer_zone: str
+    to_zone: str
+
+
+REZONINGS = (
+    Rezoning("5526", "044.04-05-01", "1201 E Abingdon Dr", "OCM(50)", "CRMU/X"),
+    # Both lots move from CDX to CRMU-X, though the layer shows 710 Madison as RB.
+    Rezoning("5621", "054.04-08-04", "732 N Washington St", "CDX", "CRMU/X"),
+    Rezoning("5621", "054.04-08-03", "710 Madison St", "RB", "CRMU/X"),
+    Rezoning("5645", "064.03-05-45", "1019 Cameron St", "CL", "CD"),
+)
 
 
 def zoning_key(label) -> str | None:

@@ -82,6 +82,21 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   the 45 ft many of these zones give townhouses. The section's title also
   names CRMU-M, but its text leaves CRMU-M out, so the map doesn't apply it
   there. Apartment buildings get no such excuse.
+
+  In R-20, R-12, R-8, R-5 and R-2-5, an older lot that falls short may
+  hold a home without a special permit if it has at least 90% of the zone's
+  minimum lot size, width and street frontage, or if it is at least as
+  large, as wide and as long on the street as half the developed lots in the
+  same zone on its contextual block face (section 12-402, rewritten by
+  Ordinance 5655 in November 2026). The map compares each measure
+  separately, using the same neighbors as the front yard rule along every
+  street the lot faces. Those rows also show as "older lot OK", but the
+  zone's own floor space and height limits stay. Any other short lot needs a
+  special use permit from City Council, so it fails. A lot that misses the
+  90% test and has no developed same-zone neighbors to compare with is left
+  unchecked. The section also lets an existing house be enlarged or
+  replaced by one up to a third bigger and no taller, but that keeps an
+  existing home rather than building a new one, so the map leaves it out.
 - **Land per home for CRMU-X townhouses.** The 1,452 sq ft minimum applies
   across the whole development, including shared land. The map uses verified
   site area and dwelling counts from the development approval where available.
@@ -245,8 +260,13 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
 
 The rules live as plain data in `alx_zoning_illegal_homes/mapper/rules.py`.
 They come from Articles III, IV and V of the Zoning Ordinance as amended
-through Ordinance 5614 (January 2026), which includes the 2023 "Zoning for
-Housing" changes.
+through Ordinance 5655 (November 2026), which includes the 2023 "Zoning for
+Housing" changes and the 2026 rewrite of the rule for undersized lots.
+
+The city's zoning layer can lag behind rezonings City Council has passed.
+Until it catches up, the map applies those rezonings itself; they are listed
+in `REZONINGS` in `rules.py`. Each entry stops applying once the layer shows
+the change.
 
 The test is always: *if the buildings vanished, could you legally put them
 back today?*
@@ -548,9 +568,11 @@ Other details that matter:
   road's far side can't be found near a lot, that street isn't measured
   from. Several planned districts the map doesn't check also set this rule
   aside.
-- Every lot is taken to have been recorded before December 16, 2023, so the
-  rule for older undersized lots applies to all of them. The parcel map shows
-  lots as they are today and can't tell a lot split or redrawn since then.
+- Every lot is taken to have been recorded before December 16, 2023, and
+  before its zone's current minimums, so the rules for older undersized lots
+  apply to all of them. The parcel map shows lots as they are today and
+  can't tell a lot split or redrawn since then, or one of the few lots
+  created through exceptions that the R-20 to R-2-5 rule leaves out.
 
 ## Data sources
 
