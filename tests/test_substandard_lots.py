@@ -42,7 +42,8 @@ def test_lot_as_big_as_half_its_block_face_may_hold_a_house():
     assert not {"lot_size", "lot_width"} & kinds
     found = rows(findings)
     assert found["lot_area"].status == OLDER_LOT
-    assert "at least as large as 2 of the 3 developed lots" in found["lot_area"].explanation
+    assert ("at least as large, as wide and as long on the street as 2 of the 3 developed "
+            "lots") in found["lot_area"].explanation
     assert "meets the second test" in found["width"].explanation
     # The zone's own floor space limit still applies; there is no older-lot cap here.
     assert found["floor_area"].required == 0.45 * 4000
@@ -54,6 +55,8 @@ def test_lot_smaller_than_most_of_its_block_face_needs_a_permit():
     row = rows(findings)["lot_area"]
     assert row.status == FAILS
     assert "special use permit" in row.explanation and row.permit_tags == ("undersized_lot",)
+    # An existing home may still be replaced without a permit, within limits.
+    assert "no taller" in row.explanation and "empty lot" in row.explanation
 
 
 def test_block_face_test_counts_every_measure():
@@ -63,11 +66,61 @@ def test_block_face_test_counts_every_measure():
     assert rows(findings)["width"].status == FAILS
 
 
-def test_lot_with_no_neighbors_to_compare_is_left_unchecked():
-    kinds, findings = small_lot([])
-    assert not {"lot_size", "lot_width"} & kinds
+def test_block_face_neighbor_counts_only_when_matched_on_all_three():
+    # Larger than the first neighbor but narrower; wider than the second but
+    # smaller. Neither neighbor is matched on all three measures.
+    kinds, findings = small_lot([BlockFaceLot(3900, 55, 35), BlockFaceLot(5000, 35, 35)])
+    assert "lot_size" in kinds
     row = rows(findings)["lot_area"]
-    assert row.status == NOT_CHECKED and "no developed lots" in row.explanation
+    assert row.status == FAILS and "as 0 of the 2 developed lots" in row.explanation
+
+
+def test_block_face_counts_every_developed_neighbor():
+    # One matched neighbor out of three, two of them unmeasured for width:
+    # those still count toward the total, and the map can't tell for them.
+    neighbors = [BlockFaceLot(3500, 35, 35), BlockFaceLot(3500, None, 35),
+                 BlockFaceLot(3500, None, 35)]
+    kinds, findings = small_lot(neighbors)
+    row = rows(findings)["lot_area"]
+    assert row.status == FAILS and "can't tell for 2 more" in row.explanation
+    assert "can't tell whether this lot meets either test" in row.explanation
+
+
+def test_ninety_percent_test_has_no_extra_slack():
+    # 4,400 sq ft and 44 ft wide in R-5: 88% of each minimum, under 90%.
+    lot = box(0, 0, 44, 100)
+    kinds, findings = check(lot, box(8, 30, 36, 60), "R-5", neighbors=between_neighbors(lot))
+    assert {"lot_size", "lot_width"} <= kinds
+    row = rows(findings)["width"]
+    assert row.status == FAILS and "88% of the minimum" in row.explanation
+    assert "meets the first test" not in row.explanation
+
+
+def test_missing_measurement_leaves_the_tests_undecided():
+    # 92% of R-5's lot size, but no street, so width and frontage are unknown.
+    lot = box(0, 0, 46, 100)
+    kinds, findings = check(lot, box(10, 30, 36, 60), "R-5",
+                            neighbors=box(-80, -200, 200, 0).union(between_neighbors(lot)))
+    found = rows(findings)
+    assert found["width"].status == NOT_CHECKED
+    assert found["lot_area"].status == FAILS and "lot_size" in kinds
+    assert "can't tell" in found["lot_area"].explanation
+
+
+def test_lot_with_no_neighbors_to_compare_keeps_its_shortfall():
+    kinds, findings = small_lot([])
+    assert {"lot_size", "lot_width"} <= kinds
+    row = rows(findings)["lot_area"]
+    assert row.status == FAILS and "no developed lots" in row.explanation
+    assert any("can't tell" in note for note in findings.notes)
+
+
+def test_small_apartment_building_gets_the_rule_too():
+    lot = box(0, 0, 46, 105)  # over 90% of R-5's lot size and width
+    kinds, findings = check(lot, box(10, 30, 36, 60), "R-5", home_type="multi", units=3,
+                            neighbors=between_neighbors(lot))
+    assert not {"lot_size", "lot_width"} & kinds
+    assert rows(findings)["lot_area"].status == OLDER_LOT
 
 
 def test_rezoning_applies_only_while_the_layer_shows_the_old_zone():

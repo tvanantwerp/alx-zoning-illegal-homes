@@ -84,19 +84,27 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   there. Apartment buildings get no such excuse.
 
   In R-20, R-12, R-8, R-5 and R-2-5, an older lot that falls short may
-  hold a home without a special permit if it has at least 90% of the zone's
-  minimum lot size, width and street frontage, or if it is at least as
-  large, as wide and as long on the street as half the developed lots in the
-  same zone on its contextual block face (section 12-402, rewritten by
-  Ordinance 5655 in November 2026). The map compares each measure
-  separately, using the same neighbors as the front yard rule along every
-  street the lot faces. Those rows also show as "older lot OK", but the
-  zone's own floor space and height limits stay. Any other short lot needs a
-  special use permit from City Council, so it fails. A lot that misses the
-  90% test and has no developed same-zone neighbors to compare with is left
-  unchecked. The section also lets an existing house be enlarged or
-  replaced by one up to a third bigger and no taller, but that keeps an
-  existing home rather than building a new one, so the map leaves it out.
+  hold any home the zone allows, buildings of up to four homes included,
+  without a special permit if it has at least 90% of the zone's minimum lot
+  size, width and street frontage, or if it is at least as large, as wide
+  and as long on the street as half the developed lots in the same zone on
+  its contextual block face (section 12-402, rewritten by Ordinance 5655 in
+  November 2026). A neighbor counts toward that half only when the lot
+  matches it on all three measures at once, and every developed same-zone
+  neighbor counts toward the total. The neighbors are the same ones the
+  front yard rule uses, along every street the lot faces. Those rows also
+  show as "older lot OK", but the zone's own floor space and height limits
+  stay.
+
+  A test counts as met only when every measurement it needs was taken and
+  clears the bar outright, with no slack for measuring error. Any other
+  short lot keeps failing. Where a measurement is missing or within the
+  margin for error, or there are no neighbors to compare with, the pop-up
+  says the map can't tell whether the rule excuses the lot, but the
+  shortfall still counts. The section also lets an existing home be
+  enlarged, or replaced by one up to a third bigger and no taller, without a
+  permit. That keeps an existing home rather than building one on an empty
+  lot, so the map doesn't count it, but the pop-up mentions it.
 - **Land per home for CRMU-X townhouses.** The 1,452 sq ft minimum applies
   across the whole development, including shared land. The map uses verified
   site area and dwelling counts from the development approval where available.

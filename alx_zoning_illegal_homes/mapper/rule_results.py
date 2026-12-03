@@ -4,6 +4,7 @@ The checks in `checks.py` write one `RuleResult` per rule alongside the
 plain-language reasons. A row is `fails` exactly when the check also wrote a
 reason, so the table and the reasons never disagree.
 """
+import math
 from dataclasses import dataclass, field, replace
 
 from .heights import FLAT, UNKNOWN, RoofHeight
@@ -221,50 +222,75 @@ def _substandard_lot_rule(zone_label: str) -> str:
             "takes every lot as recorded before the zone's current minimums.")
 
 
-_AS_BIG_AS = {"lot_area": "as large as", "width": "as wide as",
-              "frontage": "with as much street frontage as"}
+# What section 12-402(C) allows on a lot that meets neither test.
+_PERMIT_ROUTE = (
+    "A home on this lot as an empty lot, which is what the map asks about, needs a special "
+    "use permit from City Council. Without one, section 12-402(C) still lets an existing "
+    "home be enlarged by up to a third of its floor space, or torn down and replaced by "
+    "one no taller and with at most a third more floor space.")
+_NO_PERMIT = "The map has no record of such a permit for this lot."
+
+
+def _block_face_sentence(count: tuple[int, int, int]) -> str:
+    """Say how many same-zone neighbors this lot is at least as big as on all three measures."""
+    matched, unsure, total = count
+    lots = "lot" if total == 1 else "lots"
+    text = (f"It is at least as large, as wide and as long on the street as {matched} of "
+            f"the {total} developed {lots} in the same zone on its block face")
+    if unsure:
+        text += f"; the map can't tell for {unsure} more"
+    return text + "."
+
+
+def _percent_of(measured: float, required: float) -> str:
+    """A share of a minimum, rounded down so a lot just under 90% never reads as 90%."""
+    return f"{math.floor(measured / required * 100)}%"
 
 
 def substandard_lot_explanation(row: "RuleResult", zone_label: str, outcome: str,
-                                share: tuple[int, int] | None) -> str:
+                                count: tuple[int, int, int] | None) -> str:
     """Explain a lot size, width or frontage row under the rule for undersized lots.
 
     `outcome` is "minimum" or "block_face" when the lot passes by the 90% or
-    the block face test, "permit" when it meets neither and needs a special
-    use permit, and "unknown" when the map found no neighbors to compare
-    with. `share` is (lots matched or beaten, lots compared) for this row's
-    measure on the block face, or None.
+    the block face test, "permit" when it plainly meets neither, and
+    "unknown" when the map can't tell. `count` is (neighbors matched,
+    neighbors too close to call, all developed same-zone neighbors), or None
+    when the map found none.
     """
     parts = [_lot_shortfall(row, zone_label)]
-    if row.required:
-        parts.append(f"That is {row.measured / row.required:.0%} of the minimum.")
-    if share is not None:
-        matched, compared = share
-        lots = "lot" if compared == 1 else "lots"
-        parts.append(f"It is at least {_AS_BIG_AS[row.rule]} {matched} of the {compared} "
-                     f"developed {lots} in the same zone on its block face.")
+    if row.required and row.measured is not None:
+        parts.append(f"That is {_percent_of(row.measured, row.required)} of the minimum.")
+    if count is not None:
+        parts.append(_block_face_sentence(count))
     parts.append(_substandard_lot_rule(zone_label))
     parts.append({
         "minimum": "This lot meets the first test.",
         "block_face": "This lot meets the second test.",
-        "permit": ("This lot meets neither, so a new home here needs a special use permit "
-                   "from City Council. The map has no record of such a permit for this lot."),
-        "unknown": ("This lot falls short of the first test, and the map found no developed "
-                    "lots in the same zone on its block face to compare it with, so it "
-                    "can't tell whether the lot meets the second."),
+        "permit": f"This lot meets neither. {_PERMIT_ROUTE} {_NO_PERMIT}",
+        "unknown": ("The map can't tell whether this lot meets either test: a measurement "
+                    "is missing or too close to call, or there are no developed lots in the "
+                    "same zone on its block face to compare with. So the shortfall still "
+                    f"counts, though the lot may not need a permit. {_PERMIT_ROUTE} "
+                    f"{_NO_PERMIT}"),
     }[outcome])
     return " ".join(parts)
 
 
 def substandard_lot_note(zone_label: str, outcome: str) -> str:
-    """The lot's note when the rule for undersized lots lets it hold a home."""
+    """The lot's note on how the rule for undersized lots (section 12-402) treats it."""
+    short = f"This lot falls short of what the {zone_label} asks of new lots"
+    if outcome == "permit":
+        return (f"{short}, and it meets neither test in section 12-402 that would let it "
+                "hold a home without a special permit.")
+    if outcome == "unknown":
+        return (f"{short}. The map can't tell whether section 12-402 lets it hold a home "
+                "without a special permit, so it counts the shortfall.")
     why = ({"minimum": f"it has at least {SUBSTANDARD_LOTS.share_of_minimum:.0%} of each "
                        "minimum",
             "block_face": "it is at least as large, wide and long on the street as half "
                           "the developed lots in the same zone on its block face"}[outcome])
-    return (f"This lot falls short of what the {zone_label} asks of new lots, but section "
-            f"12-402 lets it hold a home without a special permit because {why}. The home "
-            "is held to the zone's other rules.")
+    return (f"{short}, but section 12-402 lets it hold a home without a special permit "
+            f"because {why}. The home is held to the zone's other rules.")
 
 
 def older_lot_limit_explanation(zone_label: str, what: str, usual: str | None) -> str:

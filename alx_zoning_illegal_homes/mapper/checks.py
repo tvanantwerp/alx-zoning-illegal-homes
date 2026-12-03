@@ -832,10 +832,14 @@ def _excuse_older_lot(facts, findings) -> bool:
     rules, kind = facts.rules, facts.home_type
     short = [row for row in findings.results
              if row.rule in LOT_RULES and row.status == FAILS]
-    if not short or kind not in HOUSE_LIKE or kind not in rules.allowed:
+    if not short or kind not in rules.allowed:
         return False
+    # Section 12-402 covers any home the zone allows, small apartment buildings included.
     if rules.name in SUBSTANDARD_LOTS.zones:
-        _judge_substandard_lot(facts, findings, short)
+        if kind != "multi" or facts.units <= rules.max_multi_units:
+            _judge_substandard_lot(facts, findings, short)
+        return False
+    if kind not in HOUSE_LIKE:
         return False
     if rules.name not in OLDER_LOTS.zones:
         if rules.undersized_lot_note:
@@ -859,23 +863,81 @@ def _lot_rule_margin(row: RuleResult) -> float:
     return AREA_MARGIN if row.rule == "lot_area" else WIDTH_MARGIN
 
 
-def _block_face_share(facts, row: RuleResult) -> tuple[int, int] | None:
-    """Count the same-zone block face lots this lot is at least as big as, on one measure.
+# Answers to one test of the rule for undersized lots: met, missed, or too
+# close to call (a measurement within the margin for error, or missing).
+YES, NO, UNSURE = "yes", "no", "unsure"
 
-    Returns (how many it matches or beats, how many have that measure), or
-    None when none do. Lot size compares whole lots, even where the row
-    shows land per home.
+
+def _at_least(own: float | None, other: float | None, margin: float) -> str:
+    """Whether `own` is at least `other`, leaving the margin for error undecided."""
+    if own is None or other is None:
+        return UNSURE
+    if own >= other:
+        return YES
+    return NO if own < other * (1 - margin) else UNSURE
+
+
+def _all_of(answers) -> str:
+    """Combine answers that must all be YES."""
+    answers = list(answers)
+    if NO in answers:
+        return NO
+    return YES if all(answer == YES for answer in answers) else UNSURE
+
+
+def _lot_dimensions(findings) -> list[RuleResult]:
+    """The lot size, width and frontage rows the zone sets a minimum for."""
+    return [row for row in findings.results
+            if row.rule in LOT_RULES and row.status not in (NO_RULE, NOT_REQUIRED)]
+
+
+def _own_measure(facts, row: RuleResult) -> float | None:
+    """This lot's measurement on a row, or None when the map couldn't take it.
+
+    Lot size compares whole lots, even where the row shows land per home.
     """
-    if row.rule == "lot_area":
-        own, theirs = facts.area, [lot.area for lot in facts.block_face_lots]
-    else:
-        own = row.measured
-        theirs = [getattr(lot, row.rule) for lot in facts.block_face_lots]
-    theirs = [value for value in theirs if value is not None]
-    if not theirs:
+    if row.status not in (PASSES, FAILS) or row.measured is None:
         return None
-    margin = _lot_rule_margin(row)
-    return sum(own >= value * (1 - margin) for value in theirs), len(theirs)
+    return facts.area if row.rule == "lot_area" else row.measured
+
+
+def _meets_share_of_minimum(rows: list[RuleResult]) -> str:
+    """Section 12-402(A): at least 90% of every minimum the zone sets."""
+    share = SUBSTANDARD_LOTS.share_of_minimum
+    return _all_of(
+        _at_least(row.measured if row.status in (PASSES, FAILS) else None,
+                  share * row.required if row.required else None, _lot_rule_margin(row))
+        for row in rows)
+
+
+def _block_face_count(facts, rows: list[RuleResult]) -> tuple[int, int, int]:
+    """Section 12-402(B): count the same-zone block face lots this lot matches.
+
+    A neighbor counts only when this lot is at least as large, as wide and
+    as long on the street as it, all three at once. Returns (neighbors
+    matched, neighbors too close to call, all developed same-zone
+    neighbors).
+    """
+    matched = unsure = 0
+    for lot in facts.block_face_lots:
+        answer = _all_of(
+            _at_least(_own_measure(facts, row),
+                      lot.area if row.rule == "lot_area" else getattr(lot, row.rule),
+                      _lot_rule_margin(row))
+            for row in rows)
+        matched += answer == YES
+        unsure += answer == UNSURE
+    return matched, unsure, len(facts.block_face_lots)
+
+
+def _meets_block_face(count: tuple[int, int, int]) -> str:
+    matched, unsure, total = count
+    needed = SUBSTANDARD_LOTS.share_of_block_face * total
+    if total and matched >= needed:
+        return YES
+    if total and matched + unsure < needed:
+        return NO
+    return UNSURE
 
 
 def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
@@ -886,41 +948,38 @@ def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
     frontage of half the developed same-zone lots on its block face, may
     hold a home that meets the zone's other rules. Its short rows get the
     older-lot status, which counts as passing. A lot that meets neither
-    needs a special use permit, so its rows keep failing. Where there are
-    no neighbors to compare with and the 90% test fails, the rows are left
-    unchecked.
+    needs a special use permit, so its rows keep failing.
+
+    A test is met only when every measurement it needs was taken and clears
+    the bar outright; a measurement within the margin for error, or one the
+    map couldn't take, leaves it undecided. When neither test is met and
+    either is undecided, the rows keep failing too, since the shortfall is
+    real, but say the map can't tell whether the rule excuses it.
     """
-    rules, rule = facts.rules, SUBSTANDARD_LOTS
-    measured = [row for row in findings.results
-                if row.rule in LOT_RULES and row.status in (PASSES, FAILS)
-                and row.required and row.measured is not None]
-    near_minimum = all(
-        row.measured >= rule.share_of_minimum * row.required * (1 - _lot_rule_margin(row))
-        for row in measured)
-    shares = {row.rule: _block_face_share(facts, row) for row in measured}
-    matches = [share is not None and share[0] >= rule.share_of_block_face * share[1]
-               for share in shares.values()]
-    if near_minimum or all(matches):
-        outcome = "minimum" if near_minimum else "block_face"
-    elif any(share is not None and not match
-             for share, match in zip(shares.values(), matches)):
+    rules = facts.rules
+    rows = _lot_dimensions(findings)
+    minimum = _meets_share_of_minimum(rows)
+    count = _block_face_count(facts, rows)
+    block_face = _meets_block_face(count)
+    if minimum == YES:
+        outcome = "minimum"
+    elif block_face == YES:
+        outcome = "block_face"
+    elif minimum == NO and block_face == NO:
         outcome = "permit"
     else:
         outcome = "unknown"
     for row in short:
         row.explanation = substandard_lot_explanation(
-            row, rules.label, outcome, shares.get(row.rule))
+            row, rules.label, outcome, count if count[2] else None)
         if outcome in ("minimum", "block_face"):
             row.status = OLDER_LOT
-        elif outcome == "unknown":
-            row.status = NOT_CHECKED
         else:
             _permit_could_allow(row, ("undersized_lot",))
-    if outcome != "permit":
+    if outcome in ("minimum", "block_face"):
         findings.reasons = [reason for reason in findings.reasons
                             if reason.kind not in ("lot_size", "lot_width")]
-    if outcome in ("minimum", "block_face"):
-        findings.notes.append(substandard_lot_note(rules.label, outcome))
+    findings.notes.append(substandard_lot_note(rules.label, outcome))
 
 
 def _add_older_lot_note(row: RuleResult, note: str) -> None:
