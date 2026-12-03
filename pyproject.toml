@@ -8,6 +8,7 @@ readme = "README.md"
 dependencies = [
     "geopandas>=1.2.0",
     "pyogrio>=0.13.0",
+    "pypdf>=7.1.1",
     "requests>=2.34.2",
     "shapely>=2.2.0",
 ]
@@ -17,6 +18,7 @@ Repository = "https://github.com/tvanantwerp/alx-zoning-illegal-homes"
 
 [project.scripts]
 create-map = "alx_zoning_illegal_homes.mapper.main:main"
+collect-permits = "alx_zoning_illegal_homes.permits.collect:main"
 
 [dependency-groups]
 dev = [
