@@ -4,7 +4,7 @@ from shapely.geometry import box
 
 from alx_zoning_illegal_homes.mapper.analyze import _apply_rezonings
 from alx_zoning_illegal_homes.mapper.checks import BlockFaceLot
-from alx_zoning_illegal_homes.mapper.rule_results import FAILS, NOT_CHECKED, OLDER_LOT
+from alx_zoning_illegal_homes.mapper.rule_results import CLOSE, FAILS, NOT_CHECKED, OLDER_LOT
 
 from .helpers import between_neighbors, check
 
@@ -131,3 +131,57 @@ def test_rezoning_applies_only_while_the_layer_shows_the_old_zone():
     applied = _apply_rezonings(lots)
     assert list(lots["zoning_label"]) == ["CD", "CD", "CL"]
     assert applied[0].ordinance == "5645" and applied[1] is None and applied[2] is None
+
+
+def test_close_lot_size_in_r_2_5_is_excused_by_the_ninety_percent_test():
+    lot = box(0, 0, 50, 98)   # 4,900 sq ft against R-2-5's 5,000: too close to call
+    kinds, findings = check(lot, box(10, 30, 40, 60), "R-2-5",
+                            neighbors=between_neighbors(lot))
+    row = rows(findings)["lot_area"]
+    assert row.status == OLDER_LOT
+    assert "meets the first test" in row.explanation
+    assert not {"lot_size", "lot_width"} & kinds and not findings.close_calls
+
+
+def test_close_lot_size_in_r_2_5_stays_close_when_the_rule_does_not_excuse_it():
+    # 4,900 sq ft is too close to call, but 40 ft wide is 80% of 50 ft, under
+    # the 90% the rule asks, and the neighbors are all bigger.
+    lot = box(0, 0, 40, 122.5)
+    kinds, findings = check(lot, box(8, 30, 32, 70), "R-2-5",
+                            neighbors=between_neighbors(lot))
+    found = rows(findings)
+    assert found["lot_area"].status == CLOSE
+    assert found["width"].status == FAILS
+    assert "lot_width" in kinds and "lot_size" not in kinds
+    assert [reason.kind for reason in findings.close_calls] == ["lot_size"]
+    assert "too close to call" in found["lot_area"].explanation
+
+
+def test_close_row_on_a_lot_the_rule_does_not_excuse_says_what_the_rule_asks():
+    # As above: lot size is too close to call and width clearly short.
+    lot = box(0, 0, 40, 122.5)
+    _, findings = check(lot, box(8, 30, 32, 70), "R-2-5", neighbors=between_neighbors(lot))
+    explanation = rows(findings)["lot_area"].explanation
+    assert explanation.startswith("About 4,900 sq ft, a little under the 5,000 sq ft minimum. "
+                                  "That's within the map's measuring error")
+    assert "Section 12-402 lets an older lot" in explanation
+    assert "This lot meets neither." in explanation
+
+
+def test_close_lot_note_says_the_lot_may_fall_short():
+    lot = box(0, 0, 48.7, 110)   # 48.7 ft wide against R-2-5's 50 ft: too close to call
+    _, findings = check(lot, box(10, 30, 38, 60), "R-2-5", neighbors=between_neighbors(lot))
+    assert rows(findings)["width"].status == OLDER_LOT
+    [note] = [note for note in findings.notes if "12-402" in note]
+    assert note.startswith("This lot may fall short of what the R-2-5 zone asks of new "
+                           "lots; that's within the map's measuring error, so it's too "
+                           "close to call. If it does, section 12-402 lets it")
+    assert "falls short" not in note
+
+
+def test_clearly_short_lot_note_says_the_lot_falls_short():
+    lot = box(0, 0, 46, 120)   # 46 ft wide is 92% of 50 ft: a clear shortfall the rule excuses
+    _, findings = check(lot, box(10, 30, 36, 60), "R-2-5", neighbors=between_neighbors(lot))
+    [note] = [note for note in findings.notes if "12-402" in note]
+    assert note.startswith("This lot falls short of what the R-2-5 zone asks of new lots, "
+                           "but section 12-402 lets it")

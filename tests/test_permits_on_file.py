@@ -3,9 +3,9 @@ import copy
 
 from shapely.geometry import box
 
-from alx_zoning_illegal_homes.mapper.checks import TownhouseRow
+from alx_zoning_illegal_homes.mapper.checks import Findings, Reason, TownhouseRow
 from alx_zoning_illegal_homes.mapper.permits import apply_permits
-from alx_zoning_illegal_homes.mapper.rule_results import FAILS, PERMIT_ON_FILE
+from alx_zoning_illegal_homes.mapper.rule_results import CLOSE, FAILS, PERMIT_ON_FILE, RuleResult
 from alx_zoning_illegal_homes.mapper.rules import height_map_limit
 from alx_zoning_illegal_homes.permits.match import CaseMatch
 
@@ -304,3 +304,63 @@ def test_floor_area_permits_are_listed_but_settle_nothing():
     apply_permits(findings, [case("SUP2005-00050", ["extra_floor_area"], 2005)],
                   [CaseMatch("SUP2005-00050", "parcel")], year_built=2006)
     assert by_rule(findings, "floor_area").status == FAILS
+
+
+def close_floor_space():
+    """Findings with one floor space row that is too close to call."""
+    sentence = "Floor space is over the limit. That's within the map's measuring error, so it's too close to call."
+    return Findings(
+        results=[RuleResult("floor_area", "Floor space", CLOSE, measured=2010, required=2000,
+                            unit="sq ft", explanation=sentence)],
+        close_calls=[Reason("floor_area", sentence)])
+
+
+def test_close_row_with_matching_permit_is_settled_and_its_close_call_goes():
+    findings = close_floor_space()
+    apply_permits(findings, [case("BZA2015-00003", ["variance:floor_area"])],
+                  [CaseMatch("BZA2015-00003", "parcel")])
+    row = by_rule(findings, "floor_area")
+    assert row.status == PERMIT_ON_FILE and row.permit["case"] == "BZA2015-00003"
+    assert findings.close_calls == []
+
+
+def test_close_row_with_unrelated_permit_stays_close():
+    findings = close_floor_space()
+    apply_permits(findings, [case("SUP2012-00002", ["extra_height"])],
+                  [CaseMatch("SUP2012-00002", "parcel")])
+    assert by_rule(findings, "floor_area").status == CLOSE
+    assert [call.kind for call in findings.close_calls] == ["floor_area"]
+
+
+def test_close_height_with_a_height_permit_on_file_is_settled():
+    # 33 ft under the 30'/50' height district is a little over the 30 ft limit.
+    findings = tall_apartments(33)
+    assert by_rule(findings, "height").status == CLOSE
+    apply_permits(findings, [case("SUP2012-00002", ["extra_height"], 2012)],
+                  [CaseMatch("SUP2012-00002", "parcel")])
+    assert by_rule(findings, "height").status == PERMIT_ON_FILE
+    assert not [call for call in findings.close_calls if call.kind == "height"]
+
+
+def test_close_lot_size_in_a_tract_zone_with_a_tract_permit_on_file_is_settled():
+    lot = box(0, 0, 50, 98)   # 4,900 sq ft, where CRMU-M asks 5,000 for a house
+    findings = check(lot, box(10, 30, 40, 60), "CRMU/M", neighbors=between_neighbors(lot))[1]
+    assert by_rule(findings, "lot_area").status == CLOSE
+    apply_permits(findings, [case("DSUP2005-00001", ["tract"], 2005)],
+                  [CaseMatch("DSUP2005-00001", "outline")])
+    assert by_rule(findings, "lot_area").status == PERMIT_ON_FILE
+    assert not [call for call in findings.close_calls if call.kind == "lot_size"]
+
+
+def test_close_undersized_lot_row_with_a_permit_on_file_is_settled():
+    # 4,900 sq ft is too close to call against R-2-5's 5,000, and 40 ft wide is
+    # clearly short of 50 ft, so the lot needs the undersized-lot permit.
+    lot = box(0, 0, 40, 122.5)
+    findings = check(lot, box(8, 30, 32, 70), "R-2-5", neighbors=between_neighbors(lot))[1]
+    assert by_rule(findings, "lot_area").status == CLOSE
+    apply_permits(findings, [case("SUP1990-00001", ["undersized_lot"], 1990)],
+                  [CaseMatch("SUP1990-00001", "parcel")], year_built=1991)
+    assert by_rule(findings, "lot_area").status == PERMIT_ON_FILE
+    assert by_rule(findings, "width").status == PERMIT_ON_FILE
+    assert not findings.close_calls
+    assert not [r for r in findings.reasons if r.kind in ("lot_size", "lot_width")]

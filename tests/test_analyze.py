@@ -265,3 +265,29 @@ def test_lot_permits_list_newest_first_with_what_each_settled():
     assert dsp["links"][0]["url"].endswith("DocView.aspx?id=6&dbid=0")
     assert sup["how"] == "outline" and sup["kind"] == "SUP" and sup["year"] == 2001
     assert "SUP2001-00001" in sup["search_url"]
+
+
+def test_lot_with_a_clear_break_and_a_close_call_is_illegal_and_keeps_the_close_call():
+    from alx_zoning_illegal_homes.mapper.analyze import lot_status, lot_verdict
+
+    from .helpers import between_neighbors, check
+    # R-8: 37% floor space is within the slack of 35%, and 46 ft clearly breaks 35 ft.
+    lot = box(0, 0, 80, 120)
+    _, findings = check(lot, box(20, 35, 60, 75), "R-8", neighbors=between_neighbors(lot),
+                        floor_area=lot.area * 0.37, height=46)
+    assert lot_status(findings) == "illegal"
+    verdict = lot_verdict(findings)
+    assert verdict["status"] == "illegal"
+    assert "height" in verdict["kinds"] and verdict["close_kinds"] == ["floor_area"]
+    assert len(verdict["close_reasons"]) == 1
+
+
+def test_lot_status_is_close_with_only_close_calls_and_ok_with_neither():
+    from alx_zoning_illegal_homes.mapper.analyze import lot_status
+
+    from .helpers import between_neighbors, check
+    lot = box(0, 0, 80, 120)
+    for ratio, status in [(0.37, "close"), (0.30, "ok")]:
+        _, findings = check(lot, box(20, 35, 60, 75), "R-8", neighbors=between_neighbors(lot),
+                            floor_area=lot.area * ratio)
+        assert lot_status(findings) == status

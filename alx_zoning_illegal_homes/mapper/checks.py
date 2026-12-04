@@ -20,16 +20,16 @@ from .lot_lines import (LotLines, StreetCenterline, front_for_yard, largest_poly
 from .rule_results import (
     CORNER_NO_REAR, CROSSES_LOT_LINE, FAILS, MAPPING_ERROR, NO_FLOOR_AREA, NO_HEIGHT,
     NO_OUTLINES, NO_REAR_FOUND, NO_RULE, NO_SIDE_LINE, NO_STREET, NOT_CHECKED, NOT_REQUIRED,
-    OLDER_LOT, PASSES, RULE_IDS,
-    SHARED_LOT, SHARED_WALL, TOO_SHALLOW, TWO_UNIT_LOT, YARD_BENEFIT_OF_DOUBT,
+    CLOSE, OLDER_LOT, PASSES, RULE_IDS,
+    SHARED_LOT, SHARED_WALL, TOO_SHALLOW, TWO_UNIT_LOT, YARD_EAVES_NOTE,
     FLOOR_AREA_MEASURED, HEIGHT_MEASURED, HEIGHT_NEAR_STREET_ABOUT,
     RuleResult,
     eisenhower_older_home_note, eisenhower_special_permit_explanation,
-    explain_margin, format_feet as _feet, front_yard_explanation, frontage_about,
+    WITHIN_ERROR, explain_close_calls, judge, format_feet as _feet, front_yard_explanation, frontage_about,
     height_explanation, height_map_explanation, height_near_street_explanation,
     height_near_street_waived_explanation, height_winner_explanation,
     named_street_setback_about, named_street_setback_explanation, named_street_setback_reason,
-    margin_explanation, no_front_yard_explanation, no_height_limit_explanation,
+    close_explanation, no_front_yard_explanation, no_height_limit_explanation,
     block_average_front_yard_explanation,
     contextual_front_yard_explanation, contextual_front_yard_reason,
     corner_no_rear_yard_explanation, corner_rear_yard_explanation,
@@ -73,7 +73,7 @@ MAX_FRONT_PORCH_HEIGHT = 16.0
 MAX_FRONT_PORCH_DEPTH = 10.0
 MIN_YARD_IN_FRONT_OF_PORCH = 10.0
 # Slack given to the distance from a building to the center of the street,
-# in feet: the roof overhangs and measuring error DISTANCE_MARGIN covers,
+# in feet: the roof overhangs and measuring error the distance slack covers,
 # plus a few feet for a street map centerline that follows the middle of
 # the pavement rather than the middle of the public street.
 CENTERLINE_MARGIN = 5.0
@@ -99,7 +99,7 @@ LOT_RULES = ("lot_area", "width", "frontage")
 YARD_NAMES = {"front": "Front yard", "left": "Left side yard",
               "right": "Right side yard", "rear": "Rear yard",
               "nearest": "Closest lot line"}
-_STATUS_RANK = {NO_RULE: 0, NOT_REQUIRED: 1, NOT_CHECKED: 2, PASSES: 3, FAILS: 4}
+_STATUS_RANK = {NO_RULE: 0, NOT_REQUIRED: 1, NOT_CHECKED: 2, PASSES: 3, CLOSE: 4, FAILS: 5}
 # Zones where floor space and land per home may be judged across a whole
 # development tract under a development special use permit (section
 # 1-400(B)(3)(c)), rather than lot by lot.
@@ -177,6 +177,7 @@ class TownhouseRow:
 
     @property
     def exceeds_permit_length(self):
+        """Whether the row is longer than even a special permit allows, past the eaves at each end."""
         return self.length > MAX_TOWNHOUSE_ROW_LENGTH + 2 * DISTANCE_MARGIN
 
     @property
@@ -271,6 +272,7 @@ class Findings:
     notes: list[str] = field(default_factory=list)
     measurements: dict = field(default_factory=dict)
     results: list[RuleResult] = field(default_factory=list)
+    close_calls: list[Reason] = field(default_factory=list)
 
 
 def _square_feet(value: float) -> str:
@@ -314,28 +316,29 @@ def check_lot(facts: LotFacts) -> Findings:
         if development_minimum is None:
             _check_lot_area(facts, findings, position)
         width = _check_width_and_frontage(facts, findings, position)
+        # The older-lot rule rests on the lot being short. A lot only too close to
+        # call may or may not be, so floor space and height are judged both ways.
+        only_close = (any(row.rule in LOT_RULES and row.status == CLOSE
+                          for row in findings.results)
+                      and not any(row.rule in LOT_RULES and row.status == FAILS
+                                  for row in findings.results))
         older_lot = _excuse_older_lot(facts, findings)
         _check_yards(facts, findings, width, position)
         _check_accessory_yards(facts, findings, width, position)
     _check_named_street_setbacks(facts, findings)
     _check_twin_wall(facts, findings)
     _check_accessory_sizes(facts, findings)
-    marginal = (not older_lot and facts.rules.name in OLDER_LOTS.zones
-                and facts.home_type in HOUSE_LIKE and facts.home_type in facts.rules.allowed
-                and any(row.rule in LOT_RULES and row.status == PASSES and row.required
-                        and row.measured is not None and row.measured < row.required
-                        for row in findings.results))
+    marginal = older_lot and only_close
+    if marginal:
+        older_lot = False
     for check_bulk in (_check_floor_area, _check_height):
+        listed = len(findings.reasons), len(findings.close_calls)
         check_bulk(facts, findings, older_lot)
         if marginal:
             alternative = Findings()
             check_bulk(facts, alternative, True)
-            row, other = findings.results[-1], alternative.results[-1]
-            if (row.status == FAILS) != (other.status == FAILS):
-                row.status = NOT_CHECKED
-                row.explanation = ("The lot falls below a minimum by less than the measurement "
-                                   "margin. The outcome depends on whether the older-lot limit applies.")
-                findings.reasons = [reason for reason in findings.reasons if reason.kind != row.rule]
+            _judge_under_either_limit(facts, findings, listed, findings.results[-1],
+                                      alternative.results[-1])
     _check_height_near_street(facts, findings)
     if facts.rules.residential_rear_stepback:
         _check_height_at_rear(facts, findings)
@@ -343,11 +346,74 @@ def check_lot(facts: LotFacts) -> Findings:
         _check_open_space(facts, findings)
     if development_minimum is not None:
         _check_townhouse_development(facts.townhouse_development, findings, development_minimum)
+    # Before the site plan note, which would otherwise leave a close row no room for its own.
+    explain_close_calls(findings.results)
     if facts.home_type in {"multi", "townhouse"}:
         _note_site_plan_relief(findings.results)
-    explain_margin(findings.results)
     findings.results.sort(key=lambda row: RULE_IDS.index(row.rule))
     return findings
+
+
+def _verdict_under_either_limit(first: str, second: str) -> str:
+    """The answer for a row judged under two limits when the map can't tell which applies.
+
+    `first` is the answer under one limit and `second` under the other.
+    When they agree, or either isn't a pass, a close call or a fail,
+    `first` stands. A clear break under one limit and a close call under
+    the other is too close to call, not a clear break. Any other mix (a
+    pass against a fail or a close call) can't be judged: not checked.
+    """
+    judged = (PASSES, CLOSE, FAILS)
+    if first == second or first not in judged or second not in judged:
+        return first
+    if {first, second} == {FAILS, CLOSE}:
+        return CLOSE
+    return NOT_CHECKED
+
+
+def _judge_under_either_limit(facts, findings, listed: tuple[int, int],
+                              row: RuleResult, other: RuleResult) -> None:
+    """Settle a floor space or height row on a lot that may or may not count as an older lot.
+
+    `row` was judged under the zone's own limit and `other` under the
+    older-lot limit. `listed` is how many reasons and close calls
+    `findings` held before `row` was judged, so only the ones `row` added
+    are replaced; outbuilding results of the same kind stay.
+
+    A clear break under one limit and a close call under the other is too
+    close to call, and the row and its close call say which limit it
+    clearly breaks. The new verdict is put ahead of what the row already
+    said, less the row's own close call sentence, which the verdict replaces.
+    """
+    verdict = _verdict_under_either_limit(row.status, other.status)
+    split = {row.status, other.status} == {FAILS, CLOSE}
+    if verdict == row.status and not split:
+        return
+    del findings.reasons[listed[0]:]
+    del findings.close_calls[listed[1]:]
+    said = row.explanation or ""
+    if row.status == CLOSE:
+        said = said.replace(close_explanation(row), "").strip()
+    row.status = verdict
+    if verdict == NOT_CHECKED:
+        row.explanation = " ".join(filter(None, [
+            "The lot falls below a minimum by less than the map's measuring error. The "
+            "outcome depends on whether the older-lot limit applies.", said]))
+        return
+    show = _feet if row.unit == "ft" else _square_feet
+    breaks, close = "breaks the rule", "is within the map's measuring error"
+    zone_breaks = other.status == CLOSE
+    row.explanation = " ".join(filter(None, [
+        "The lot falls below a minimum by less than the map's measuring error, so the "
+        f"older-lot limit may apply. Under the zone's own limit this "
+        f"{breaks if zone_breaks else close}; under the older-lot limit it "
+        f"{close if zone_breaks else breaks}.", said]))
+    _add_close_call(findings, row.rule, (
+        f"{row.name} is about {show(row.measured)}, "
+        f"{'over' if zone_breaks else 'a little over'} the {facts.rules.label}'s limit of "
+        f"{show(row.required)}. But this lot may fall short of the zone's minimums for new "
+        f"lots, and then the older-lot limit of {show(other.required)} would apply, which "
+        f"it is {'only a little' if zone_breaks else 'clearly'} over."))
 
 
 def _auxiliary_unit_count(facts: LotFacts) -> int | None:
@@ -389,14 +455,14 @@ def _check_auxiliary_dwellings(facts: LotFacts, findings: Findings, units: int) 
 
 
 def _note_site_plan_relief(results):
-    """Note that a site plan may relax a failed minimum under section 11-416.
+    """Note that a site plan may relax a minimum the lot fails or is too close to call on.
 
     Section 11-416(A)(1) lets a site plan relax minimum frontage, yards, open
     space and other minimums, but (A)(2) rules out maximums. Lot size is left
     out because (A)(2) also rules out density rules that mix the two.
     """
     for row in results:
-        if row.status != FAILS or row.limit == "max":
+        if row.status not in (FAILS, CLOSE) or row.limit == "max":
             continue
         if (row.rule in {"frontage", "width", "open_space"}
                 or (row.rule.startswith("yard:") and row.rule != "yard:street")):
@@ -565,7 +631,7 @@ def _check_home_type(facts, findings) -> OlderHomeAllowance | None:
 
 
 def _permit_could_allow(row: RuleResult, tags: tuple[str, ...], within: bool = True) -> None:
-    """Note that a city permit with one of `tags` could settle this failing row.
+    """Note that a city permit with one of `tags` could settle this failing or close row.
 
     `within` is False when the building goes past the most such a permit can
     allow, so a permit on file can't settle the row (see `mapper.permits`).
@@ -657,20 +723,29 @@ def _check_lot_area(facts, findings, position):
             rules.label, HOME_TYPE_NAMES[kind], "minimum lot size")
         return
     area = facts.area / facts.units if per_home else facts.area
-    row.status, row.measured, row.required = PASSES, area, required
-    if area < required * (1 - AREA_MARGIN):
-        row.status = FAILS
-        if rules.name in TRACT_ZONES:
-            _permit_could_allow(row, ("tract",))
-        what = "Land per home" if per_home else "Lot"
-        corner = " on a corner" if (position == "corner"
-                                    and required != rules.lot_area.get(kind)) else ""
+    row.measured, row.required = area, required
+    row.status = judge(area, required, AREA_MARGIN, "min", True)
+    what = "Land per home" if per_home else "Lot"
+    corner = " on a corner" if (position == "corner"
+                                and required != rules.lot_area.get(kind)) else ""
+    if row.status in (FAILS, CLOSE) and rules.name in TRACT_ZONES:
+        _permit_could_allow(row, ("tract",))
+    if row.status == FAILS:
         findings.reasons.append(Reason(
             "lot_size",
             f"{what} is too small: {_square_feet(area)}, but the "
             f"{rules.label} requires {_square_feet(required)}{corner}"
             f"{_for_whole_house(kind)}.",
         ))
+    elif row.status == CLOSE:
+        _add_close_call(findings, "lot_size",
+                        f"{what} is about {_square_feet(area)}; the {rules.label} requires "
+                        f"{_square_feet(required)}{corner}{_for_whole_house(kind)}.")
+
+
+def _add_close_call(findings, kind: str, sentence: str) -> None:
+    """List a measurement that is within the map's measuring error of a limit."""
+    findings.close_calls.append(Reason(kind, f"{sentence} {WITHIN_ERROR}"))
 
 
 def _check_townhouse_development(development, findings, required):
@@ -688,17 +763,18 @@ def _check_townhouse_development(development, findings, required):
     row.explanation = (f"The city's approval for {development.name} records "
                        f"{_square_feet(development.area)} of land for "
                        f"{development.homes} homes across the development.")
-    row.status = PASSES
-    if row.measured < required * (1 - AREA_MARGIN):
-        row.status = FAILS
+    row.status = judge(row.measured, required, AREA_MARGIN, "min", True)
+    if row.status == FAILS:
         findings.reasons.append(Reason(
             "lot_size", f"{development.name} has {_square_feet(row.measured)} of "
             f"land per home. The CRMU-X zone requires {_square_feet(required)} "
             "per home across the townhouse development."))
-    else:
-        margin = margin_explanation(row)
-        if margin:
-            row.explanation += f" {margin}"
+    elif row.status == CLOSE:
+        _add_close_call(findings, "lot_size",
+                        f"{development.name} has about {_square_feet(row.measured)} of "
+                        f"land per home. The CRMU-X zone requires {_square_feet(required)} "
+                        "per home across the townhouse development.")
+        row.explanation += f" {close_explanation(row)}"
 
 
 def _corner_width_line(lines: LotLines) -> LineString:
@@ -796,22 +872,32 @@ def _check_width_and_frontage(facts, findings, position):
     if need_frontage:
         frontage_row.status, frontage_row.required = PASSES, need_frontage
 
-    if need_width and width is not None and width < need_width * (1 - WIDTH_MARGIN):
-        width_row.status = FAILS
-        findings.reasons.append(Reason(
-            "lot_width",
-            f"Lot is too narrow: about {_feet(width)} wide, but the "
-            f"{rules.label} requires {_feet(need_width)}{where}.",
-        ))
+    if need_width and width is not None:
+        width_row.status = judge(width, need_width, WIDTH_MARGIN, "min", True)
+        if width_row.status == FAILS:
+            findings.reasons.append(Reason(
+                "lot_width",
+                f"Lot is too narrow: about {_feet(width)} wide, but the "
+                f"{rules.label} requires {_feet(need_width)}{where}.",
+            ))
+        elif width_row.status == CLOSE:
+            _add_close_call(findings, "lot_width",
+                            f"Lot is about {_feet(width)} wide; the {rules.label} "
+                            f"requires {_feet(need_width)}{where}.")
 
-    if need_frontage and lines.frontage < need_frontage * (1 - WIDTH_MARGIN):
-        frontage_row.status = FAILS
-        findings.reasons.append(Reason(
-            "lot_width",
-            f"Too little street frontage: about {_feet(lines.frontage)}, "
-            f"but the {rules.label} requires {_feet(need_frontage)}"
-            f"{where if kind == 'townhouse' else _for_whole_house(kind)}.",
-        ))
+    if need_frontage:
+        frontage_row.status = judge(lines.frontage, need_frontage, WIDTH_MARGIN, "min", True)
+        needs = where if kind == "townhouse" else _for_whole_house(kind)
+        if frontage_row.status == FAILS:
+            findings.reasons.append(Reason(
+                "lot_width",
+                f"Too little street frontage: about {_feet(lines.frontage)}, "
+                f"but the {rules.label} requires {_feet(need_frontage)}{needs}.",
+            ))
+        elif frontage_row.status == CLOSE:
+            _add_close_call(findings, "lot_width",
+                            f"Street frontage is about {_feet(lines.frontage)}; the "
+                            f"{rules.label} requires {_feet(need_frontage)}{needs}.")
     return width
 
 
@@ -831,7 +917,7 @@ def _excuse_older_lot(facts, findings) -> bool:
     """
     rules, kind = facts.rules, facts.home_type
     short = [row for row in findings.results
-             if row.rule in LOT_RULES and row.status == FAILS]
+             if row.rule in LOT_RULES and row.status in (FAILS, CLOSE)]
     if not short or kind not in rules.allowed:
         return False
     # Section 12-402 covers any home the zone allows, small apartment buildings included.
@@ -841,15 +927,24 @@ def _excuse_older_lot(facts, findings) -> bool:
         return False
     if kind not in HOUSE_LIKE:
         return False
+    clear = any(row.status == FAILS for row in short)
     if rules.name not in OLDER_LOTS.zones:
-        if rules.undersized_lot_note:
+        # The note says the lot falls short, which a close call doesn't settle.
+        if rules.undersized_lot_note and clear:
             findings.notes.append(rules.undersized_lot_note)
         return False
     for row in short:
         row.status = OLDER_LOT
         row.explanation = older_lot_explanation(row, rules.label)
-    findings.reasons = [reason for reason in findings.reasons
-                        if reason.kind not in ("lot_size", "lot_width")]
+    _drop_lot_findings(findings)
+    if not clear:
+        findings.notes.append(
+            f"This lot may fall short of what the {rules.label} asks of new lots; it is "
+            "within the map's measuring error, so it's too close to call. If it does, lots "
+            f"recorded before {OLDER_LOTS.recorded_before} may still hold a house, a "
+            "two-unit house or a townhouse, and floor space and height would be judged "
+            "by the older-lot limits instead of the zone's.")
+        return True
     findings.notes.append(
         f"This lot falls short of what the {rules.label} asks of new lots, but lots "
         f"recorded before {OLDER_LOTS.recorded_before} may still hold a house, a "
@@ -859,7 +954,16 @@ def _excuse_older_lot(facts, findings) -> bool:
     return True
 
 
+def _drop_lot_findings(findings) -> None:
+    """Forget the lot size and width reasons and close calls, once a rule excuses the shortfall."""
+    findings.reasons = [reason for reason in findings.reasons
+                        if reason.kind not in ("lot_size", "lot_width")]
+    findings.close_calls = [reason for reason in findings.close_calls
+                            if reason.kind not in ("lot_size", "lot_width")]
+
+
 def _lot_rule_margin(row: RuleResult) -> float:
+    """The slack for a lot size, width or frontage row, for the tests in `_at_least`."""
     return AREA_MARGIN if row.rule == "lot_area" else WIDTH_MARGIN
 
 
@@ -896,7 +1000,7 @@ def _own_measure(facts, row: RuleResult) -> float | None:
 
     Lot size compares whole lots, even where the row shows land per home.
     """
-    if row.status not in (PASSES, FAILS) or row.measured is None:
+    if row.status not in (PASSES, CLOSE, FAILS) or row.measured is None:
         return None
     return facts.area if row.rule == "lot_area" else row.measured
 
@@ -905,7 +1009,7 @@ def _meets_share_of_minimum(rows: list[RuleResult]) -> str:
     """Section 12-402(A): at least 90% of every minimum the zone sets."""
     share = SUBSTANDARD_LOTS.share_of_minimum
     return _all_of(
-        _at_least(row.measured if row.status in (PASSES, FAILS) else None,
+        _at_least(row.measured if row.status in (PASSES, CLOSE, FAILS) else None,
                   share * row.required if row.required else None, _lot_rule_margin(row))
         for row in rows)
 
@@ -943,12 +1047,13 @@ def _meets_block_face(count: tuple[int, int, int]) -> str:
 def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
     """Apply the rule for undersized lots in R-20 to R-2-5 (section 12-402).
 
-    `short` are the lot size, width and frontage rows the lot fails. A lot
-    with at least 90% of every minimum, or at least the size, width and
-    frontage of half the developed same-zone lots on its block face, may
-    hold a home that meets the zone's other rules. Its short rows get the
-    older-lot status, which counts as passing. A lot that meets neither
-    needs a special use permit, so its rows keep failing.
+    `short` are the lot size, width and frontage rows the lot fails or is
+    too close to call on. A lot with at least 90% of every minimum, or at
+    least the size, width and frontage of half the developed same-zone lots
+    on its block face, may hold a home that meets the zone's other rules.
+    Its short rows get the older-lot status, which counts as passing. A lot
+    that meets neither needs a special use permit, so its rows keep failing,
+    or stay too close to call, and say what the rule asks.
 
     A test is met only when every measurement it needs was taken and clears
     the bar outright; a measurement within the margin for error, or one the
@@ -969,26 +1074,27 @@ def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
         outcome = "permit"
     else:
         outcome = "unknown"
+    only_close = all(row.status == CLOSE for row in short)
     for row in short:
-        row.explanation = substandard_lot_explanation(
-            row, rules.label, outcome, count if count[2] else None)
         if outcome in ("minimum", "block_face"):
             row.status = OLDER_LOT
         else:
             _permit_could_allow(row, ("undersized_lot",))
+        row.explanation = " ".join(filter(None, [
+            close_explanation(row),
+            substandard_lot_explanation(row, rules.label, outcome, count if count[2] else None)]))
     if outcome in ("minimum", "block_face"):
-        findings.reasons = [reason for reason in findings.reasons
-                            if reason.kind not in ("lot_size", "lot_width")]
-    findings.notes.append(substandard_lot_note(rules.label, outcome))
+        _drop_lot_findings(findings)
+    findings.notes.append(substandard_lot_note(rules.label, outcome, close=only_close))
 
 
 def _add_older_lot_note(row: RuleResult, note: str) -> None:
     """Put the older-lot note ahead of whatever the row's tooltip already says.
 
     A row that passes only thanks to the margin also keeps that explanation,
-    which `explain_margin` would otherwise add later.
+    which `explain_close_calls` would otherwise add later.
     """
-    row.explanation = " ".join(filter(None, [note, row.explanation or margin_explanation(row)]))
+    row.explanation = " ".join(filter(None, [note, row.explanation or close_explanation(row)]))
 
 
 @dataclass
@@ -1253,6 +1359,7 @@ def _check_yards(facts, findings, width, position):
     lot = largest_polygon(facts.shape)
     homes, crossing = [], False
     for home in facts.homes:
+        # Eaves and measuring error can put an outline a little past its lot line.
         outside = home.shape.difference(lot.buffer(DISTANCE_MARGIN)).area
         if outside > MAX_SHARE_OUTSIDE_LOT * home.shape.area:
             crossing = True
@@ -1268,10 +1375,17 @@ def _check_yards(facts, findings, width, position):
         return
 
     worst = {}  # yard name -> (shortfall, text)
+    close_worst = {}  # the same, for yards short only by the map's measuring error
+
+    def keep(found, name, shortfall, text):
+        if name not in found or shortfall > found[name][0]:
+            found[name] = (shortfall, text)
 
     def record(name, shortfall, text):
-        if name not in worst or shortfall > worst[name][0]:
-            worst[name] = (shortfall, text)
+        keep(worst, name, shortfall, text)
+
+    def record_close(name, shortfall, text):
+        keep(close_worst, name, shortfall, text)
 
     rows = {}
     if crossing:
@@ -1307,28 +1421,35 @@ def _check_yards(facts, findings, width, position):
                 "not checked."
             )
 
-        _keep_worst(rows, _front_row(facts, record, gaps["front"], home))
-        for row in _side_rows(facts, record, gaps, shared, touching, parts, width, position):
+        _keep_worst(rows, _front_row(facts, record, record_close, gaps["front"], home))
+        for row in _side_rows(facts, record, record_close, gaps, shared, touching, parts,
+                              width, position):
             _keep_worst(rows, row)
-        _keep_worst(rows, _rear_row(facts, record, gaps.get("rear"), shared,
+        _keep_worst(rows, _rear_row(facts, record, record_close, gaps.get("rear"), shared,
                                     touching, parts))
 
     findings.results += rows.values()
     for _, text in worst.values():
         findings.reasons.append(Reason("yards", text))
+    # A yard that clearly breaks its rule for one home needs no close call for another.
+    for name, (_, text) in close_worst.items():
+        if name not in worst:
+            _add_close_call(findings, "yards", text)
 
 
-def _front_row(facts, record, gap, home):
+def _front_row(facts, record, record_close, gap, home):
     """Judge the front yard by whichever rule the zone sets for it.
 
     `gap` is the home's distance to the closest street the lot faces.
+    `record` takes a yard that breaks its rule, `record_close` one short of
+    it only by the map's measuring error.
     """
     rules = facts.rules
     if facts.home_type in rules.no_front_yard_for:
         return _yard_row(facts, "front", NOT_REQUIRED, gap,
                          explanation=no_front_yard_explanation(rules))
     if rules.contextual_front_yard is not None:
-        return _contextual_front_row(facts, record, gap, home)
+        return _contextual_front_row(facts, record, record_close, gap, home)
     if rules.front_yard_by_block_average:
         return _block_average_front_row(facts, home)
     if rules.front_at_lot_line_unless_approved:
@@ -1337,22 +1458,25 @@ def _front_row(facts, record, gap, home):
         return _yard_row(facts, "front", NOT_CHECKED, gap,
                          explanation=front_yard_explanation(rules))
     porch = None
-    if home.sections and gap.gap + DISTANCE_MARGIN < rules.front_yard:
+    if home.sections and gap.gap < rules.front_yard:
         fronts = [_front_with_porch(facts, home, front, rules.front_yard)
                   for front in _street_fronts(facts, home, {})]
         if any(front.porch_depth for front in fronts):
             governed = min(fronts, key=lambda front: front.gap.gap)
             gap = governed.gap
             porch = _front_porch_explanation(governed)
-    fails = gap.gap + DISTANCE_MARGIN < rules.front_yard
-    if fails:
+    status = judge(gap.gap, rules.front_yard, DISTANCE_MARGIN, "min")
+    if status == FAILS:
         record("front", rules.front_yard - gap.gap,
                f"Too close to the street: front yard is about "
                f"{_feet(gap.gap)}, but {_feet(rules.front_yard)} is required.")
-    row = _yard_row(facts, "front", FAILS if fails else PASSES, gap,
-                    rules.front_yard, detail="needs")
+    elif status == CLOSE:
+        record_close("front", rules.front_yard - gap.gap,
+                     f"Front yard is about {_feet(gap.gap)}; "
+                     f"{_feet(rules.front_yard)} is required.")
+    row = _yard_row(facts, "front", status, gap, rules.front_yard, detail="needs")
     if porch:
-        row.explanation = " ".join(filter(None, [porch, margin_explanation(row)]))
+        row.explanation = " ".join(filter(None, [porch, close_explanation(row)]))
     return row
 
 
@@ -1385,8 +1509,14 @@ def _street_fronts(facts, home, neighbors_by_street) -> list[StreetFront]:
 
 
 def _front_with_porch(facts, home, front, minimum):
-    """Use the wall behind a likely porch if the porch meets section 7-202(E)."""
-    if (not home.sections or front.gap.gap + DISTANCE_MARGIN >= minimum
+    """Use the wall behind a likely porch if the porch meets section 7-202(E).
+
+    The porch is looked for whenever the front yard is short at all, even by
+    less than the map's measuring error, so a porch that qualifies is set
+    aside before the yard is judged. The 10 ft the porch must leave in front
+    of it gets the usual slack for distances.
+    """
+    if (not home.sections or front.gap.gap >= minimum
             or front.gap.gap + DISTANCE_MARGIN < MIN_YARD_IN_FRONT_OF_PORCH):
         return front
     tall_roof = unary_union([shape for shape, height in home.sections
@@ -1432,7 +1562,7 @@ def _front_porch_explanation(front):
             "with the map's measuring margin applied to the yard.")
 
 
-def _contextual_front_row(facts, record, closest, home):
+def _contextual_front_row(facts, record, record_close, closest, home):
     """Judge the front yard against the neighbors along the same street.
 
     Most zones ask that the front yard "be between the range established by
@@ -1467,8 +1597,6 @@ def _contextual_front_row(facts, record, closest, home):
     def needs(front):
         return min(min(n.distance for n in front.neighbors), cap)
 
-    judged = [_front_with_porch(facts, home, front, needs(front)) for front in judged]
-
     # A street contributes its closest boundary or the one it falls beyond.
     # When all neighbors sit past the cap, the ordinance sets only a minimum.
     def limiting_bound(front):
@@ -1480,24 +1608,38 @@ def _contextual_front_row(facts, record, closest, home):
             return measured - lower, lower, "min"
         return upper - measured, upper, "max"
 
+    # The porch rule lets a porch reach into the front yard. It never counts
+    # against a home, so the porch is set aside only where that helps.
+    def with_porch(front):
+        porched = _front_with_porch(facts, home, front, needs(front))
+        return porched if limiting_bound(porched)[0] >= limiting_bound(front)[0] else front
+
+    judged = [with_porch(front) for front in judged]
+
     worst = min(judged, key=lambda front: limiting_bound(front)[0])
     clearance, required, limit = limiting_bound(worst)
     distances = [n.distance for n in worst.neighbors]
     homes_only = all(n.is_home for n in worst.neighbors)
-    fails = clearance < -DISTANCE_MARGIN
-    if fails and limit == "min":
-        record("front", -clearance, contextual_front_yard_reason(
-            worst.label, worst.gap.gap, distances, homes_only, rules.label, cap))
-    elif fails:
-        record("front", -clearance,
-               f"Too far back from {worst.label}: set back about {_feet(worst.gap.gap)}, "
-               f"but the deepest neighboring setback is {_feet(required)}.")
-    row = _yard_row(facts, "front", FAILS if fails else PASSES, worst.gap, required,
+    status = judge(worst.gap.gap, required, DISTANCE_MARGIN, limit)
+    if status != PASSES:
+        if limit == "min":
+            text = contextual_front_yard_reason(worst.label, worst.gap.gap, distances,
+                                                homes_only, rules.label, cap,
+                                                close=status == CLOSE)
+        elif status == FAILS:
+            text = (f"Too far back from {worst.label}: set back about "
+                    f"{_feet(worst.gap.gap)}, but the deepest neighboring setback is "
+                    f"{_feet(required)}.")
+        else:
+            text = (f"Set back about {_feet(worst.gap.gap)} from {worst.label}; "
+                    f"the deepest neighboring setback is {_feet(required)}.")
+        (record if status == FAILS else record_close)("front", -clearance, text)
+    row = _yard_row(facts, "front", status, worst.gap, required,
                     limit=limit, detail="needs" if limit == "min" else "at most")
     row.explanation = " ".join(filter(None, [
         contextual_front_yard_explanation(worst.label, worst.gap.gap, distances, homes_only,
                                           rules.label, cap, len(judged) > 1, alone),
-        _front_porch_explanation(worst), margin_explanation(row)]))
+        _front_porch_explanation(worst), close_explanation(row)]))
     return row
 
 
@@ -1553,8 +1695,9 @@ def _historic_front_row(facts, gap):
 
     There the front wall sits at the front lot line, or on another line the
     board of architectural review approves as fitting the district. A home
-    at the line passes. One set back from it may have that approval, which
-    the map has no record of, so it isn't judged.
+    at the line, give or take the map's measuring error, passes. One set
+    back further may have that approval, which the map has no record of, so
+    it isn't judged.
     """
     at_line = gap.gap <= DISTANCE_MARGIN
     return _yard_row(facts, "front", PASSES if at_line else NOT_CHECKED, gap,
@@ -1562,37 +1705,64 @@ def _historic_front_row(facts, gap):
                          facts.rules.label, gap.gap, at_line))
 
 
-def _side_rows(facts, record, gaps, shared, touching, parts, width, position):
+def _side_rows(facts, record, record_close, gaps, shared, touching, parts, width,
+               position):
     """Judge both side yards. Returns the left and right rows.
 
     `parts` is the home split by roof height, each part's roof estimated
     the ordinance's way, or empty when the home's height is unknown.
+    `record` takes a yard that breaks its rule, `record_close` one short of
+    it only by the map's measuring error.
+
+    Where the zone counts side yards by lot width, a side within the
+    measuring error of 5 ft may or may not count. If the home has enough
+    side yards only by counting those, the count is too close to call.
     """
     rules, lines = facts.rules, facts.lines
     if not rules.side_yards_by_lot_width:
-        return [_side_row(facts, record, key, gaps.get(key), shared, touching,
+        return [_side_row(facts, record, record_close, key, gaps.get(key), shared, touching,
                           parts, width, position) for key in (-1, 1)]
 
     measure = width if width is not None else lines.frontage
     # Give an uncertain measurement just above either threshold the lower count.
     needed = sum(measure > threshold * (1 + WIDTH_MARGIN) for threshold in (25, 35))
     # A shared wall is a side with no yard at all.
-    have = sum(gaps[key].gap + DISTANCE_MARGIN >= 5 for key in (-1, 1) if key in gaps)
-    short = not _corner_remainder_is_rear(facts) and have < needed
-    if short:
-        record("side", needed - have,
-               f"A lot this wide ({_feet(measure)}) needs "
-               f"{'two side yards' if needed == 2 else 'a side yard'} "
-               f"of at least 5 ft; this home has {have}.")
-    return [_counted_side_row(facts, key, gaps.get(key), shared, measure, needed, short)
+    yards = {key: judge(gaps[key].gap, 5, DISTANCE_MARGIN, "min") for key in (-1, 1) if key in gaps}
+    sure = sum(status == PASSES for status in yards.values())
+    maybe = [key for key, status in yards.items() if status == CLOSE]
+    if _corner_remainder_is_rear(facts) or sure >= needed:
+        count = PASSES
+    elif sure + len(maybe) >= needed:
+        count = CLOSE
+    else:
+        count = FAILS
+    wanted = (f"A lot this wide ({_feet(measure)}) needs "
+              f"{'two side yards' if needed == 2 else 'a side yard'} of at least 5 ft")
+    if count == FAILS:
+        have = sure + len(maybe)
+        record("side", needed - have, f"{wanted}; this home has {have}.")
+    elif count == CLOSE:
+        if len(maybe) == 1:
+            found = (f"this home's {_side_name(facts, maybe[0])} side yard is about "
+                     f"{_feet(gaps[maybe[0]].gap)}")
+        else:
+            found = ("this home's side yards are about "
+                     + " and ".join(_feet(gaps[key].gap) for key in maybe))
+        record_close("side", 5 - min(gaps[key].gap for key in maybe), f"{wanted}; {found}.")
+    return [_counted_side_row(facts, key, gaps.get(key), shared, measure, needed, count,
+                              yards.get(key))
             for key in (-1, 1)]
 
 
-def _counted_side_row(facts, key, gap, shared, measure, needed, short):
+def _counted_side_row(facts, key, gap, shared, measure, needed, count, status):
     """A side yard row where the zone counts side yards by lot width.
 
-    When the home has too few yards, every side without one fails, so the
-    rows always agree with the reason written for the lot.
+    `count` says whether the home has enough side yards (PASSES, CLOSE or
+    FAILS) and `status` how this side compares with 5 ft, or None when it
+    has no gap. When the home has too few yards, every side without one
+    fails, so the rows always agree with the reason written for the lot.
+    A side the count leans on that is within the measuring error of 5 ft
+    is too close to call.
     """
     role = _side_name(facts, key)
     if _corner_remainder_is_rear(facts):
@@ -1603,20 +1773,21 @@ def _counted_side_row(facts, key, gap, shared, measure, needed, short):
     text = side_count_explanation(facts.rules.label, measure, needed)
     if needed == 0:
         return _yard_row(facts, role, NOT_REQUIRED, gap, explanation=text)
-    has_yard = gap is not None and gap.gap + DISTANCE_MARGIN >= 5
-    if short and not has_yard:
+    if count == FAILS and status not in (PASSES, CLOSE):
         return _yard_row(facts, role, FAILS, gap, 5, detail="needs", explanation=text)
     if key in shared:
         return _yard_row(facts, role, NOT_REQUIRED, explanation=SHARED_WALL)
     if gap is None:
         return _yard_row(facts, role, NOT_CHECKED, explanation=NO_SIDE_LINE)
-    if has_yard and gap.gap < 5:
-        text += (f" This side is about {_feet(gap.gap)}, a little under 5 ft, and "
-                 f"counts as a side yard. {YARD_BENEFIT_OF_DOUBT}")
+    if status == CLOSE and count != PASSES:
+        row = _yard_row(facts, role, CLOSE, gap, 5, detail="needs")
+        row.explanation = f"{text} {close_explanation(row)}"
+        return row
     return _yard_row(facts, role, PASSES, gap, 5, detail="needs", explanation=text)
 
 
-def _side_row(facts, record, key, gap, shared, touching, parts, width, position):
+def _side_row(facts, record, record_close, key, gap, shared, touching, parts, width,
+              position):
     """A side yard row where the zone sets a side yard depth."""
     rules, kind = facts.rules, facts.home_type
     role = _side_name(facts, key)
@@ -1651,10 +1822,9 @@ def _side_row(facts, record, key, gap, shared, touching, parts, width, position)
     if gap is None:
         return _yard_row(facts, role, NOT_CHECKED, explanation=NO_SIDE_LINE)
     part_gaps = _part_gaps(gap, parts)
-    fails, required, detail, shown = _judge_yard(
-        record, "side", "Side", gap, part_gaps, rules.side_yard[kind])
-    row = _yard_row(facts, role, FAILS if fails else PASSES, shown, required,
-                    detail=detail)
+    status, required, detail, shown = _judge_yard(
+        record, record_close, "side", "Side", gap, part_gaps, rules.side_yard[kind])
+    row = _yard_row(facts, role, status, shown, required, detail=detail)
     _explain_yard_height(row, rules.side_yard[kind], shown, len(part_gaps) > 1)
     return row
 
@@ -1675,7 +1845,7 @@ def _split_twin_row(facts, record, role, wall_lines):
     return row
 
 
-def _rear_row(facts, record, gap, shared, touching, parts):
+def _rear_row(facts, record, record_close, gap, shared, touching, parts):
     """The rear yard row, crediting half of an alley behind the lot.
 
     On a corner lot this is checked only under the RM zone's corner lot
@@ -1706,7 +1876,8 @@ def _rear_row(facts, record, gap, shared, touching, parts):
         return _yard_row(facts, "rear", NO_RULE, gap, explanation=no_rule_explanation(
             rules.label, HOME_TYPE_NAMES[kind], "rear yard rule"))
     part_gaps = _part_gaps(gap, parts, facts.alleys, credit_alleys=True)
-    fails, required, detail, shown = _judge_yard(record, "rear", "Rear", gap, part_gaps, rear_yard)
+    status, required, detail, shown = _judge_yard(record, record_close, "rear", "Rear", gap,
+                                                  part_gaps, rear_yard)
     explanation = None
     if shown.alley_credit:
         credited = shown.gap + shown.alley_credit
@@ -1721,15 +1892,15 @@ def _rear_row(facts, record, gap, shared, touching, parts):
         explanation = (
             f"About {_feet(shown.gap)} to the back lot line. {source}, "
             f"for about {_feet(credited)} against the {_feet(required)} needed.")
-        if not fails and credited < required:
-            explanation += " " + YARD_BENEFIT_OF_DOUBT
-    row = _yard_row(facts, "rear", FAILS if fails else PASSES, shown, required,
+        if status == CLOSE:
+            explanation += f" {WITHIN_ERROR} {YARD_EAVES_NOTE}"
+    row = _yard_row(facts, "rear", status, shown, required,
                     detail=detail, explanation=explanation)
     _explain_yard_height(row, rear_yard, shown, len(part_gaps) > 1)
     if corner_rear:
         row.explanation = " ".join(filter(None, [
             corner_rear_yard_explanation(rules.label),
-            row.explanation or margin_explanation(row)]))
+            row.explanation or close_explanation(row)]))
     return row
 
 
@@ -1737,17 +1908,17 @@ def _explain_yard_height(row: RuleResult, yard, shown: YardGap, several: bool) -
     """Say which height sized this yard, when the home's height set its depth.
 
     Adds to the row's explanation, keeping whatever it already says (or the
-    note about the margin, which `explain_margin` would otherwise add later).
+    note about the margin, which `explain_close_calls` would otherwise add later).
     Rows judged against the fixed minimum are left alone.
     """
     if shown.roof is None or row.required is None or row.required <= yard.minimum:
         return
     row.explanation = " ".join(filter(None, [
-        row.explanation or margin_explanation(row),
+        row.explanation or close_explanation(row),
         yard_height_explanation(yard.per_foot_of_height, shown.roof, several)]))
 
 
-def _judge_yard(record, name, label, gap, part_gaps, yard):
+def _judge_yard(record, record_close, name, label, gap, part_gaps, yard):
     """Judge one yard, recording it when it is too small.
 
     The fixed minimum is measured from the closest part of the home (`gap`).
@@ -1755,43 +1926,60 @@ def _judge_yard(record, name, label, gap, part_gaps, yard):
     own distance and height, and the part that comes off worst decides.
     With no parts (the home's height is unknown) only the minimum is checked.
     The fixed minimum is a firm finding. The taller-building rule leans on
-    an estimated height, so its wording says so.
+    an estimated height, so its wording says so. A yard that breaks either
+    rule goes to `record`; one short only by the map's measuring error goes
+    to `record_close`.
 
-    Returns whether the yard fails, the depth it was judged against, a
-    short label for that depth ("needs", or "a home this tall needs" when
-    height sets it), and the gap to show: the closest one, or the deciding
-    part's when the setback ratio sets the depth.
+    Returns the yard's status (PASSES, CLOSE or FAILS), the depth it was
+    judged against, a short label for that depth ("needs", or "a home this
+    tall needs" when height sets it), and the gap to show: the closest one,
+    or the deciding part's when the setback ratio sets the depth.
     """
-    if gap.gap + DISTANCE_MARGIN < yard.minimum:
+    status = judge(gap.gap, yard.minimum, DISTANCE_MARGIN, "min")
+    if status == FAILS:
         record(name, yard.minimum - gap.gap + 1000,
                f"{label} yard is too small: about {_feet(gap.gap)}, but at least "
                f"{_feet(yard.minimum)} is required.")
-        return True, yard.minimum, "needs", gap
-    if not part_gaps:
-        return False, yard.minimum, "needs", gap
-    worst = max(part_gaps, key=lambda part: yard.required(part.height) - part.gap - part.alley_credit)
-    credited = worst.gap + worst.alley_credit
-    required = yard.required(worst.height)
-    if required <= yard.minimum:
-        return False, yard.minimum, "needs", gap
-    several = len(part_gaps) > 1
-    detail = (f"its {_feet(worst.height)} tall part needs" if several
-              else "a home this tall needs")
-    if credited + DISTANCE_MARGIN < required:
+        return FAILS, yard.minimum, "needs", gap
+    result = (status, yard.minimum, "needs", gap)
+    shortfall = yard.minimum - gap.gap
+    close_text = (f"{label} yard is about {_feet(gap.gap)}; at least "
+                  f"{_feet(yard.minimum)} is required.")
+    worst = max(part_gaps, default=None,
+                key=lambda part: yard.required(part.height) - part.gap - part.alley_credit)
+    if worst is not None and yard.required(worst.height) > yard.minimum:
+        credited = worst.gap + worst.alley_credit
+        required = yard.required(worst.height)
+        several = len(part_gaps) > 1
+        detail = (f"its {_feet(worst.height)} tall part needs" if several
+                  else "a home this tall needs")
+        by_height = judge(credited, required, DISTANCE_MARGIN, "min")
+        too_small = f"{label} yard is too small for the building's height:"
         if several:
-            text = (f"{label} yard is too small for the building's height: the part "
-                    f"of the home roughly {_feet(worst.height)} tall is about "
-                    f"{_feet(worst.gap)} from the lot line, but needs about "
-                    f"{_feet(required)}.")
+            where = (f"the part of the home roughly {_feet(worst.height)} tall is about "
+                     f"{_feet(worst.gap)} from the lot line")
+            if by_height == FAILS:
+                text = f"{too_small} {where}, but needs about {_feet(required)}."
+            else:
+                text = f"{label} yard: {where} and needs about {_feet(required)}."
         else:
-            text = (f"{label} yard is too small for the building's height: about "
-                    f"{_feet(worst.gap)}, but a building this tall (roughly "
-                    f"{_feet(worst.height)}) needs about {_feet(required)}.")
+            tall = f"a building this tall (roughly {_feet(worst.height)}) needs about"
+            if by_height == FAILS:
+                text = f"{too_small} about {_feet(worst.gap)}, but {tall} {_feet(required)}."
+            else:
+                text = f"{label} yard is about {_feet(worst.gap)}; {tall} {_feet(required)}."
         if worst.alley_credit:
             text += f" With half the alley behind, the yard counts for about {_feet(credited)}."
-        record(name, required - credited, text)
-        return True, required, detail, worst
-    return False, required, detail, worst
+        if by_height == FAILS:
+            record(name, required - credited, text)
+            return FAILS, required, detail, worst
+        # A close call on either rule outweighs a pass on the other.
+        if by_height == CLOSE or status == PASSES:
+            result = (by_height, required, detail, worst)
+            shortfall, close_text = required - credited, text
+    if result[0] == CLOSE:
+        record_close(name, shortfall, close_text)
+    return result
 
 
 def _check_yards_without_front(facts, findings, homes):
@@ -1827,41 +2015,84 @@ def _check_yards_without_front(facts, findings, homes):
         findings.results.append(_yard_row(facts, "nearest", NOT_CHECKED, nearest,
                                           explanation=MAPPING_ERROR))
         return
-    fails = gap + DISTANCE_MARGIN < needed
-    if fails:
+    status = judge(gap, needed, DISTANCE_MARGIN, "min")
+    if status == FAILS:
         findings.reasons.append(Reason(
             "yards",
             f"Too close to a lot line: about {_feet(gap)}, but at least "
             f"{_feet(needed)} is required.",
         ))
-    row = _yard_row(facts, "nearest", FAILS if fails else PASSES, nearest, detail="needs")
+    elif status == CLOSE:
+        _add_close_call(findings, "yards",
+                        f"The home is about {_feet(gap)} from a lot line; at least "
+                        f"{_feet(needed)} is required.")
+    row = _yard_row(facts, "nearest", status, nearest, detail="needs")
     row.required = needed
     findings.results.append(row)
 
 
+_EXCEPTION_ORDER = {PASSES: 0, NOT_CHECKED: 1, CLOSE: 2, FAILS: 3}
+
+
+def _worst_status(statuses) -> str:
+    """The worst of several results, counting an unchecked one as worse than a pass."""
+    return max(statuses, key=_EXCEPTION_ORDER.__getitem__, default=PASSES)
+
+
 def _accessory_yard_exception(facts, building, shed_area, other_garages,
-                              height, behind_house, nearest) -> tuple[str, str]:
-    """Check the possible shed and garage exceptions for an accessory in a yard."""
+                              height, behind, nearest) -> tuple[str, str]:
+    """Check the possible shed and garage exceptions for an accessory in a yard.
+
+    The shed path and the garage path each take the worst of their
+    conditions, and the exception's result is the better of the two paths.
+    `behind` is how well the outbuilding sits behind the home's rear wall,
+    as a `judge` result. Returns `(status, explanation)` with a status of
+    `PASSES`, `CLOSE`, `NOT_CHECKED` or `FAILS`.
+    """
     historic = facts.in_historic_district
     kind = facts.home_type
     shed_limit, shed_height = (65, 8) if historic else (100, 10)
     shed_allowed = kind in {"single", "semi", "two_unit"} or (historic and kind == "townhouse")
-    shed = shed_allowed and building.floor_area <= shed_limit and shed_area <= shed_limit
-    if shed and height is not None and height <= shed_height:
-        return PASSES, "The outbuilding fits the small shed limits in section 7-202(C)(2)."
+    unknown_height = "The city's height data is missing, so the exception couldn't be checked."
+    paths = []
+    if shed_allowed:
+        conditions = [judge(building.floor_area, shed_limit, FLOOR_AREA_MARGIN, "max", True),
+                      judge(shed_area, shed_limit, FLOOR_AREA_MARGIN, "max", True)]
+        if height is None:
+            conditions.append(NOT_CHECKED)
+        else:
+            conditions.append(judge(height, shed_height, HEIGHT_MARGIN, "max"))
+        status = _worst_status(conditions)
+        text = ("The outbuilding fits the small shed limits in section 7-202(C)(2)."
+                if status == PASSES else unknown_height if status == NOT_CHECKED else "")
+        paths.append((status, text))
     garage_limit = 500 if facts.area >= 8000 else 250 if facts.area >= 2500 else 0
     garage_height = 13.5 if facts.area >= 8000 else 11.5
-    garage = (not historic and kind in facts.rules.house_floor_area_allowance_for
-              and building.floor_area <= garage_limit and not other_garages
-              and behind_house and nearest >= 1)
-    if garage and (height is None or height <= garage_height):
-        if nearest < 3:
-            return NOT_CHECKED, ("A garage within 3 ft of the lot line needs an alley there "
-                                 "or a facing wall without doors or windows. The map can't see that.")
+    if not historic and kind in facts.rules.house_floor_area_allowance_for and not other_garages:
+        distance = judge(nearest, 1, DISTANCE_MARGIN, "min")
+        conditions = [judge(building.floor_area, garage_limit, FLOOR_AREA_MARGIN, "max", True),
+                      behind, distance]
         if height is not None:
-            return PASSES, "The outbuilding fits the measured garage limits in section 7-2501."
-    if height is None and (shed or garage):
-        return NOT_CHECKED, "The city's height data is missing, so the exception couldn't be checked."
+            conditions.append(judge(height, garage_height, HEIGHT_MARGIN, "max"))
+        status = _worst_status(conditions)
+        text = ""
+        if status != FAILS and distance == PASSES and nearest < 3:
+            status = _worst_status([status, NOT_CHECKED])
+            text = ("A garage within 3 ft of the lot line needs an alley there "
+                    "or a facing wall without doors or windows. The map can't see that.")
+        elif status == NOT_CHECKED or (status == PASSES and height is None):
+            status, text = NOT_CHECKED, unknown_height
+        elif status == PASSES:
+            text = "The outbuilding fits the measured garage limits in section 7-2501."
+        paths.append((status, text))
+    if paths:
+        best = min(paths, key=lambda path: _EXCEPTION_ORDER[path[0]])
+        if best[0] == CLOSE:
+            return CLOSE, ("The outbuilding is in a required yard, and it is close to the "
+                           "limits for sheds and freestanding garages in sections 7-202 and "
+                           f"7-2501. {WITHIN_ERROR}")
+        if best[0] != FAILS:
+            return best
     return FAILS, ("The outbuilding is in a required yard and falls outside the measured "
                    "size, location or setback limits for sheds and freestanding garages.")
 
@@ -1912,29 +2143,43 @@ def _check_accessory_yards(facts, findings, width, position):
         gap, _ = _yard_gaps(facts_without_attached, accessory)
         depths = shapely.get_coordinates(outline)[:, :2] @ inward
         row = RuleResult("yard:accessory", name, PASSES, about=about, buildings=[building.index])
+        forward = {judge(depths.min(), home_depths.min(), DISTANCE_MARGIN, "min"),
+                   judge(gap["front"].gap, front_minimum, DISTANCE_MARGIN, "min")}
         if outline.distance(homes) < TOUCHING_GAP:
             row.status = NOT_CHECKED
             row.explanation = "The outline touches the home, so the map can't tell if it is detached."
-        elif (depths.min() + DISTANCE_MARGIN < home_depths.min()
-              or gap["front"].gap + DISTANCE_MARGIN < front_minimum):
+        elif FAILS in forward:
             row.status = FAILS
             row.explanation = "The outbuilding is forward of the main building or in a required front yard."
             row.shapes["gap"] = gap["front"].nearest
         else:
-            sides = [side for side in _side_rows(facts_without_attached, ignore_reason, gap, {}, [],
-                                                 parts, width, position)
+            sides = [side for side in _side_rows(facts_without_attached, ignore_reason,
+                                                 ignore_reason, gap, {}, [], parts, width,
+                                                 position)
                      if side.rule not in no_side_yard]
-            rear = _rear_row(facts_without_attached, ignore_reason, gap.get("rear"), {}, [], parts)
-            short = [yard for yard in [*sides, rear] if yard.status == FAILS]
-            if short:
+            rear = _rear_row(facts_without_attached, ignore_reason, ignore_reason,
+                             gap.get("rear"), {}, [], parts)
+            yards = [*sides, rear]
+            short = [yard for yard in yards if yard.status == FAILS]
+            maybe = [yard for yard in yards if yard.status == CLOSE]
+            if short or maybe:
                 nearest = min((edge.gap for key, edge in gap.items() if key != "front"),
                               default=float("inf"))
+                behind = judge(depths.min(), home_depths.max(), DISTANCE_MARGIN, "min")
                 row.status, row.explanation = _accessory_yard_exception(
                     facts, building, shed_area, garage_count - (building not in small),
-                    height, depths.min() + DISTANCE_MARGIN >= home_depths.max(), nearest)
-                worst = max(short, key=lambda yard: yard.required - (yard.measured or 0))
+                    height, behind, nearest)
+                worst = max(short or maybe, key=lambda yard: yard.required - (yard.measured or 0))
                 row.shapes = worst.shapes
-                if row.status == FAILS and worst.measured is not None:
+                if not short and row.status != PASSES:
+                    # It may not be in the yard at all, so a failed exception is only a close call.
+                    row.status = CLOSE
+                    row.explanation = (
+                        "The outbuilding may be inside a required yard: it is about "
+                        f"{_feet(worst.measured)} from the lot line where the "
+                        f"{worst.name.lower()} needs {_feet(worst.required)}, and it doesn't "
+                        f"clearly fit the exceptions for sheds and freestanding garages. {WITHIN_ERROR}")
+                elif row.status == FAILS and worst.measured is not None:
                     row.measured, row.required, row.unit = worst.measured, worst.required, "ft"
                     row.explanation += (f" It is about {_feet(row.measured)} from the lot line "
                                         f"where the {worst.name.lower()} needs {_feet(row.required)}.")
@@ -1946,11 +2191,19 @@ def _check_accessory_yards(facts, findings, width, position):
                                           for yard in (side_yard, rear_yard)):
                     row.status = NOT_CHECKED
                     row.explanation = "The city has no height for this outbuilding. Its yard can depend on height."
+            if CLOSE in forward and row.status in (PASSES, CLOSE):
+                forward_note = ("The outbuilding may be forward of the main building or in a "
+                                "required front yard.")
+                row.explanation = (f"{forward_note} {WITHIN_ERROR}" if row.status == PASSES
+                                   else f"{forward_note} {row.explanation}")
+                row.status = CLOSE
         _keep_worst(results, row)
     row = results["yard:accessory"]
     findings.results.append(row)
     if row.status == FAILS:
         findings.reasons.append(Reason("yards", row.explanation))
+    elif row.status == CLOSE:
+        findings.close_calls.append(Reason("yards", row.explanation))
 
 
 def _home_indexes(facts) -> list[int]:
@@ -2061,8 +2314,8 @@ def _check_floor_area(facts, findings, older_lot=False):
     findings.measurements["floor_area_ratio"] = ratio
     row.status, row.measured, row.required = PASSES, floor_area, limit * facts.area
     row.buildings = _home_indexes(facts) + [building.index for building in outbuildings]
-    if ratio > limit * (1 + FLOOR_AREA_MARGIN):
-        row.status = FAILS
+    row.status = judge(ratio, limit, FLOOR_AREA_MARGIN, "max", True)
+    if row.status != PASSES:
         if facts.rules.name in TRACT_ZONES:
             _permit_could_allow(row, ("tract",))
         allows = (f"On an older lot that falls short of the {facts.rules.label}'s "
@@ -2070,17 +2323,19 @@ def _check_floor_area(facts, findings, older_lot=False):
                   else f"The {facts.rules.label} allows floor space")
         counting = (f", counting about {_square_feet(added)} in garages, sheds and other "
                     "outbuildings beyond what the zoning rules leave out" if added else "")
-        findings.reasons.append(Reason(
-            "floor_area",
-            f"Too much building for the lot: about {_square_feet(floor_area)} "
-            f"of floor space on a {_square_feet(facts.area)} lot{counting}. {allows} up to "
-            f"{limit:.0%} of the lot ({_square_feet(limit * facts.area)}).",
-        ))
+        numbers = (f"{_square_feet(floor_area)} of floor space on a {_square_feet(facts.area)} "
+                   f"lot{counting}. {allows} up to {limit:.0%} of the lot "
+                   f"({_square_feet(limit * facts.area)}).")
+        if row.status == FAILS:
+            findings.reasons.append(Reason("floor_area",
+                                           f"Too much building for the lot: about {numbers}"))
+        else:
+            _add_close_call(findings, "floor_area", f"About {numbers}")
     found = outbuildings_explanation(
         facts.rules.label, [(building.label, building.floor_area) for building in outbuildings],
         allowance, added, house_allowance=house_allowance) if outbuildings else None
     if note or found:
-        row.explanation = " ".join(filter(None, [note, found, margin_explanation(row)]))
+        row.explanation = " ".join(filter(None, [note, found, close_explanation(row)]))
 
 
 def _home_height(facts: LotFacts, home: Home) -> BuildingHeight | None:
@@ -2142,17 +2397,17 @@ def _check_accessory_sizes(facts, findings):
 
     limits = (
         ("accessory_height", "Accessory building height", "ft",
-         principal.height if principal else None, heights, HEIGHT_MARGIN, "height",
+         principal.height if principal else None, heights, (HEIGHT_MARGIN, False), "height",
          "A detached garage or shed may be no taller than the principal building."),
         ("accessory_area", "Accessory building floor space", "sq ft",
          principal_area / 3 if principal_area else None,
          [(part, part.floor_area) for part in accessories],
-         (principal_area or 0) / 3 * FLOOR_AREA_MARGIN, "floor_area",
+         (FLOOR_AREA_MARGIN, True), "floor_area",
          "Each detached garage or shed may have at most one-third of the principal "
          "building's gross floor space. Gross floor space is estimated from roof "
          "outlines and story counts."),
     )
-    for rule, name, unit, limit, measures, margin, kind, about in limits:
+    for rule, name, unit, limit, measures, (slack, relative), kind, about in limits:
         row = RuleResult(rule, name, NOT_CHECKED, required=limit, unit=unit, limit="max", about=about)
         findings.results.append(row)
         if limit is None or not measures:
@@ -2161,12 +2416,17 @@ def _check_accessory_sizes(facts, findings):
             continue
         part, measured = max(measures, key=lambda measure: measure[1])
         row.measured, row.buildings = measured, [part.index]
-        if measured > limit + margin:
+        status = judge(measured, limit, slack, "max", relative)
+        show = _feet if unit == "ft" else _square_feet
+        if status == FAILS:
             row.status = FAILS
-            show = _feet if unit == "ft" else _square_feet
             findings.reasons.append(Reason(
                 kind, f"{name} is about {show(measured)}, above the {show(limit)} "
                 "limit set by the principal building."))
+        elif status == CLOSE:
+            row.status = CLOSE
+            _add_close_call(findings, kind, f"{name} is about {show(measured)}, a little above "
+                            f"the {show(limit)} limit set by the principal building.")
         elif len(measures) == len(accessories):
             row.status = PASSES
         else:
@@ -2248,7 +2508,10 @@ def _check_height(facts, findings, older_lot=False):
 
     That is the zone's limit (or the older-lot limit when `older_lot`) and
     the height district map's limit, whichever is lower. The row shows the
-    home that comes closest to, or goes furthest over, its limit.
+    home that comes closest to, or goes furthest over, its limit. When a
+    home's height is unknown, or a plan the map doesn't have may set a
+    lower limit, a pass becomes "not checked"; a close call or a break
+    stands, since what was measured already shows it.
     """
     rules, kind = facts.rules, facts.home_type
     usual = rules.max_height.get(kind)
@@ -2300,29 +2563,35 @@ def _check_height(facts, findings, older_lot=False):
     shrunk = height < estimate.peak
     if shrunk:
         row.detail = f"roof peak {_feet(estimate.peak)}"
-    if height > limit + HEIGHT_MARGIN:
-        row.status = FAILS
-        measured = (f"about {_feet(height)} measured the ordinance's way (roof peak about "
-                    f"{_feet(estimate.peak)})" if shrunk else f"about {_feet(height)}")
-        findings.reasons.append(Reason("height", f"Too tall: {measured}, but {deciding.allows}."))
-        _note_height_permit(row, candidates)
+    row.status = judge(height, limit, HEIGHT_MARGIN, "max")
+    measured = (f" measured the ordinance's way (roof peak about {_feet(estimate.peak)})"
+                if shrunk else "")
+    if row.status == FAILS:
+        findings.reasons.append(Reason(
+            "height", f"Too tall: about {_feet(height)}{measured}, but {deciding.allows}."))
     if row.status == PASSES and (missing_plan or missing_height):
         row.status = NOT_CHECKED
     others = [(other.source, other.feet) for other in limits if other is not deciding]
     higher = rules.pitched_roof_height.get(kind)
     roof_rule = None
     if higher and usual and not older_lot:
-        fails_usual = height > usual + HEIGHT_MARGIN and limit > usual
+        under_usual = judge(height, usual, HEIGHT_MARGIN, "max") if limit > usual else None
         whole_roof = next(found.shape for home, found in known if home is tallest)
         if whole_roof == "unknown":
             roof_rule = (f"The roof shape is unknown. The height limit is {_feet(usual)}, "
                          f"or {_feet(higher)} for a qualifying pitched roof.")
-            if fails_usual and row.status == PASSES:
-                row.status = NOT_CHECKED
+            if under_usual:
+                # A flat roof would be held to the usual limit, so both limits are weighed.
+                row.status = _verdict_under_either_limit(row.status, under_usual)
         else:
             roof_rule = pitched_roof_height_explanation(
                 rules.label, usual, higher, whole_roof == FLAT,
-                height if fails_usual else None)
+                height if under_usual == FAILS else None)
+    if row.status in (FAILS, CLOSE):
+        _note_height_permit(row, candidates)
+    if row.status == CLOSE:
+        _add_close_call(findings, "height",
+                        f"About {_feet(height)} tall{measured}; {deciding.allows}.")
     row.explanation = " ".join(filter(None, [
         note,
         "Some building heights are unknown." if missing_height else None,
@@ -2331,19 +2600,22 @@ def _check_height(facts, findings, older_lot=False):
         roof_rule,
         height_map_explanation(area, facts.lines.fronts) if on_map else None,
         height_explanation(estimate),
-        margin_explanation(row)]))
+        close_explanation(row)]))
 
 
 def _note_height_permit(row: RuleResult, candidates: list) -> None:
-    """Note on a failing height row whether a special permit could allow the height.
+    """Note on a failing or too-close-to-call height row whether a special permit could allow it.
 
-    Only when every limit the homes go over is one a permit can raise. The
-    row is within the permit's reach when no home goes over the most the
-    permit can allow. `candidates` are the (home, height, limits, map area)
-    the height check weighed.
+    Only when every limit the homes go over is one a permit can raise. A
+    failing row counts the limits a home clearly breaks; a row too close to
+    call counts every limit a home is over at all. The row is within the
+    permit's reach when no home goes over the most the permit can allow.
+    `candidates` are the (home, height, limits, map area) the height check
+    weighed.
     """
+    slack = HEIGHT_MARGIN if row.status == FAILS else 0.0
     over = [(estimate.height, limit) for _, estimate, limits, _ in candidates
-            for limit in limits if estimate.height > limit.feet + HEIGHT_MARGIN]
+            for limit in limits if estimate.height > limit.feet + slack]
     if over and all(limit.permit_feet for _, limit in over):
         _permit_could_allow(row, ("extra_height",), within=all(
             height <= limit.permit_feet + HEIGHT_MARGIN for height, limit in over))
@@ -2481,25 +2753,31 @@ def _check_named_street_setbacks(facts, findings):
         return
     worst = max(gaps, key=lambda gap: gap.short)
     rule = worst.rule
-    margin = CENTERLINE_MARGIN if rule.from_centerline else DISTANCE_MARGIN
-    fails = worst.distance + margin < rule.distance
+    if rule.from_centerline:
+        status = judge(worst.distance, rule.distance, CENTERLINE_MARGIN, "min")
+    else:
+        status = judge(worst.distance, rule.distance, DISTANCE_MARGIN, "min")
     row = RuleResult(
-        "yard:street", f"Setback from {worst.label}", FAILS if fails else PASSES,
+        "yard:street", f"Setback from {worst.label}", status,
         measured=worst.distance, required=rule.distance, unit="ft", detail="needs",
         about=named_street_setback_about(worst.label, rule.stretch, rule.section),
         shapes={"gap": worst.line})
     row.buildings = [worst.building] if worst.building >= 0 else []
-    if fails:
+    if status == FAILS:
         findings.reasons.append(Reason("yards", named_street_setback_reason(
             worst.label, worst.distance, rule.distance, rule.from_centerline,
             rule.stretch, rule.section, worst.what)))
+    elif status == CLOSE:
+        _add_close_call(findings, "yards", named_street_setback_reason(
+            worst.label, worst.distance, rule.distance, rule.from_centerline,
+            rule.stretch, rule.section, worst.what, close=True))
     elif unmeasured:
         row.status = NOT_CHECKED
     row.explanation = " ".join(filter(None, [
         named_street_setback_explanation(worst.label, worst.distance, rule.distance,
                                          rule.from_centerline, worst.what),
         unplaced_divided_explanation(list(unmeasured)) if unmeasured else None,
-        margin_explanation(row)]))
+        close_explanation(row)]))
     findings.results.append(row)
 
 
@@ -2511,7 +2789,9 @@ def _check_height_near_street(facts, findings):
     at its own height, measured the ordinance's way, so an upper floor that
     steps back passes on its own. It is measured against every street the
     lot faces, not just its main one. The row shows the part that comes
-    closest to, or goes furthest over, what it may be.
+    closest to, or goes furthest over, what it may be. When a home's height
+    is unknown or a street's center couldn't be placed, a pass becomes "not
+    checked"; a close call or a break stands.
     """
     row = RuleResult("height_near_street", "Height near the street", NOT_CHECKED, unit="ft",
                      limit="max", about=HEIGHT_NEAR_STREET_ABOUT)
@@ -2540,24 +2820,24 @@ def _check_height_near_street(facts, findings):
     row.shapes = {"gap": worst.line, "part": worst.roof.outline}
     row.buildings = [i for i, outline in enumerate(facts.all_buildings)
                      if outline.equals(worst.home.shape)][:1]
-    if worst.roof.height > STREET_HEIGHT_RATIO * (worst.distance + CENTERLINE_MARGIN):
-        row.status = FAILS
-        which = (f"the part of the home about {_feet(worst.roof.height)} tall is" if several
-                 else f"the home, about {_feet(worst.roof.height)} tall, is")
-        findings.reasons.append(Reason(
-            "height",
-            f"Too tall this close to the street: {which} about {_feet(worst.distance)} from "
-            f"the center of {label}; at most {_feet(worst.allowed)} is allowed there.",
-        ))
+    row.status = judge(worst.roof.height, worst.allowed, STREET_HEIGHT_RATIO * CENTERLINE_MARGIN, "max")
+    which = (f"the part of the home about {_feet(worst.roof.height)} tall is" if several
+             else f"the home, about {_feet(worst.roof.height)} tall, is")
+    where = (f"{which} about {_feet(worst.distance)} from the center of {label}; at most "
+             f"{_feet(worst.allowed)} is allowed there.")
+    if row.status == FAILS:
+        findings.reasons.append(Reason("height", f"Too tall this close to the street: {where}"))
     missing_height = _missing_home_height(facts, known)
     if row.status == PASSES and (unplaced or missing_height):
         row.status = NOT_CHECKED
+    if row.status == CLOSE:
+        _add_close_call(findings, "height", where[0].upper() + where[1:])
     row.explanation = " ".join(filter(None, [
         "Some building heights are unknown." if missing_height else None,
         height_near_street_explanation(worst.roof, worst.distance, worst.allowed, label,
                                        worst.street.far is not None, several),
         unplaced_note,
-        margin_explanation(row)]))
+        close_explanation(row)]))
 
 
 def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:
@@ -2617,16 +2897,19 @@ def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:
         f"The sloping limit there is {_feet(limit)}.")
     if incomplete:
         row.explanation += " The city has no roof height for some parts of the home."
-    if over > HEIGHT_MARGIN:
+    status = judge(peak, limit, HEIGHT_MARGIN, "max")
+    if status == FAILS:
         row.status = FAILS
-        findings.reasons.append(Reason(
-            "height", f"Too tall near a residential rear lot line: a roof part about "
-            f"{_feet(distance)} from the line is {_feet(peak)} tall, where the "
-            f"height limit is {_feet(limit)}."))
-    elif not incomplete:
-        row.status = PASSES
-        if explanation := margin_explanation(row):
-            row.explanation += f" {explanation}"
+        findings.reasons.append(Reason("height", (
+            f"Too tall near a residential rear lot line: a roof part about {_feet(distance)} "
+            f"from the line is {_feet(peak)} tall, where the height limit is {_feet(limit)}.")))
+    elif status == CLOSE or not incomplete:
+        row.status = status
+        if status == CLOSE:
+            _add_close_call(findings, "height", (
+                f"A roof part about {_feet(distance)} from the residential rear lot line is "
+                f"{_feet(peak)} tall, where the height limit is {_feet(limit)}."))
+            row.explanation += f" {close_explanation(row)}"
 
 
 def _polygons(shape):
@@ -2705,7 +2988,8 @@ def _check_open_space(facts, findings):
     covered = unary_union(facts.all_buildings).intersection(facts.shape)
     share = covered.area / facts.shape.area
     findings.measurements["coverage"] = share
-    too_much = bool(rules.max_coverage) and share > rules.max_coverage + COVERAGE_MARGIN
+    coverage_status = (judge(share, rules.max_coverage, COVERAGE_MARGIN, "max")
+                       if rules.max_coverage else PASSES)
     # A floor in sq ft is turned into a share of this lot, so one number and
     # one margin cover both parts of the rule.
     need_open = max(rules.min_open_space or 0.0,
@@ -2716,17 +3000,22 @@ def _check_open_space(facts, findings):
         open_area, credit = open_and_usable_area(facts, covered)
         open_share = (open_area + credit) / facts.shape.area
         findings.measurements["open_space"] = open_share
-    too_little = (not too_much and need_open > 0
-                  and open_share < need_open - COVERAGE_MARGIN)
+    open_status = (judge(open_share, need_open, COVERAGE_MARGIN, "min")
+                   if need_open > 0 else PASSES)
+    too_much = coverage_status == FAILS
+    too_little = not too_much and open_status == FAILS
     if too_little:
         row = open_row
-    elif too_much:
+    elif too_much or coverage_status == CLOSE:
         row = cover_row
+    elif open_status == CLOSE:
+        row = open_row
     if row is cover_row:
         row.measured, row.required = share, rules.max_coverage
     else:
         row.measured, row.required, row.limit = open_share, need_open, "min"
-    row.status = FAILS if (too_much or too_little) else PASSES
+    row.status = (FAILS if (too_much or too_little)
+                  else coverage_status if row is cover_row else open_status)
     row.buildings = list(range(len(facts.all_buildings)))
     findings.results.append(row)
     stall_credit = kind in rules.parking_space_credit_for
@@ -2738,25 +3027,32 @@ def _check_open_space(facts, findings):
             row.status = NOT_CHECKED
             row.explanation = ("The paving map does not distinguish individual stalls. "
                                "One space can count if the lot provides at least two.")
-            return
-    if too_much:
-        findings.reasons.append(Reason(
-            "open_space",
-            f"Buildings cover too much of the lot: about {share:.0%}, but "
-            f"the {rules.label} allows {rules.max_coverage:.0%}.",
-        ))
-    elif too_little and need_open > (rules.min_open_space or 0.0):
-        findings.reasons.append(Reason(
-            "open_space",
-            f"Not enough open space: only about {open_area:,.0f} sq ft of the lot is "
-            f"left open {OPEN_SPACE_LEFT_OUT}, but the {rules.label} requires at least "
-            f"{rules.min_open_space_area:,.0f} sq ft.",
-        ))
-    elif too_little:
-        findings.reasons.append(Reason(
-            "open_space",
-            f"Not enough open space: only about {open_share:.0%} of the lot is left "
-            f"open {OPEN_SPACE_LEFT_OUT}, but {need_open:.0%} must be left open."
-            + (f" That counts {credit:,.0f} sq ft of parking, as the {rules.label} allows."
-               if credit else ""),
-        ))
+
+    def finding(coverage: bool, failing: bool) -> str:
+        """The reason, or the close call, for coverage or for open space."""
+        if coverage:
+            return (f"Buildings cover too much of the lot: about {share:.0%}, but "
+                    f"the {rules.label} allows {rules.max_coverage:.0%}." if failing else
+                    f"Buildings cover about {share:.0%} of the lot; the {rules.label} allows "
+                    f"{rules.max_coverage:.0%}.")
+        counted = ""
+        if need_open > (rules.min_open_space or 0.0):
+            left = f"{open_area:,.0f} sq ft of the lot is left open {OPEN_SPACE_LEFT_OUT}"
+            needed = f"the {rules.label} requires at least {rules.min_open_space_area:,.0f} sq ft."
+        else:
+            left = f"{open_share:.0%} of the lot is left open {OPEN_SPACE_LEFT_OUT}"
+            needed = f"{need_open:.0%} must be left open."
+            if credit:
+                counted = (f" That counts {credit:,.0f} sq ft of parking, as the "
+                           f"{rules.label} allows.")
+        return (f"Not enough open space: only about {left}, but {needed}" if failing
+                else f"About {left}; {needed}") + counted
+
+    if row.status == FAILS:
+        findings.reasons.append(Reason("open_space", finding(row is cover_row, True)))
+    elif row.status == CLOSE:
+        _add_close_call(findings, "open_space", finding(row is cover_row, False))
+        row.explanation = " ".join(filter(None, [row.explanation, close_explanation(row)]))
+    # Only one of the two measures gets a row, so the other's close call is added here.
+    if (open_status if row is cover_row else coverage_status) == CLOSE:
+        _add_close_call(findings, "open_space", finding(row is not cover_row, False))

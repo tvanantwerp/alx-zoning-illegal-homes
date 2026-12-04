@@ -4,6 +4,8 @@ from shapely.geometry import box
 from alx_zoning_illegal_homes.mapper.rules import (NamedStreetSetback, named_street_setbacks,
                                                    planned_district_rules)
 
+from alx_zoning_illegal_homes.mapper.rule_results import WITHIN_ERROR
+
 from .helpers import between_neighbors, check
 
 LOT = box(0, 0, 60, 160)  # Main St's centerline runs 25 ft in front of the lot
@@ -41,10 +43,21 @@ def test_home_far_enough_back_passes():
     assert _street_row(findings).status == "passes"
 
 
-def test_the_margin_gives_the_benefit_of_the_doubt():
-    _, findings = _check(32, FROM_CENTER)  # 57 ft, within the 5 ft centerline margin
+def test_within_the_centerline_margin_is_too_close_to_call():
+    kinds, findings = _check(32, FROM_CENTER)  # 57 ft, within the 5 ft centerline margin
     row = _street_row(findings)
-    assert row.status == "passes" and "a little under" in row.explanation
+    assert row.status == "close" and "yards" not in kinds
+    assert "a little under" in row.explanation and "too close to call" in row.explanation
+
+
+def test_four_feet_short_of_a_centerline_setback_is_close_and_listed():
+    kinds, findings = _check(31, FROM_CENTER)  # 56 ft, 4 ft short of 60
+    row = _street_row(findings)
+    assert row.status == "close" and "yards" not in kinds
+    assert [r.text for r in findings.close_calls if r.kind == "yards"] == [
+        "The home is about 56 ft from the center of the street; buildings on Main from "
+        "Diagonal Road to Quaker Lane must stand at least 60 ft back from it "
+        f"(section 7-1006(B)). {WITHIN_ERROR}"]
 
 
 def test_mount_vernon_avenue_is_measured_from_the_lot_line():

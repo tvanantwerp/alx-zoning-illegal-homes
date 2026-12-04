@@ -8,7 +8,8 @@ from shapely.ops import unary_union
 from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
 from alx_zoning_illegal_homes.mapper.lot_lines import classify
 from alx_zoning_illegal_homes.mapper.rule_results import (
-    RULE_IDS, FAILS, NO_RULE, NOT_CHECKED, NOT_REQUIRED, PASSES, reason_kind, under_special_approval)
+    CLOSE, RULE_IDS, FAILS, NO_RULE, NOT_CHECKED, NOT_REQUIRED, PASSES, RuleResult,
+    close_explanation, judge, reason_kind, under_special_approval)
 from alx_zoning_illegal_homes.mapper.rules import ZONES, planned_district_rules
 
 from alx_zoning_illegal_homes.mapper.rules import rules_for
@@ -250,21 +251,21 @@ def test_rm_corner_townhouse_with_a_tall_home_needs_a_deeper_yard():
 
 
 def test_rm_corner_townhouse_counts_half_an_alley_toward_the_setback_ratio():
-    # 14 ft to the back line clears the 16 ft minimum (with the margin) but
-    # not the 18 ft the home's height needs, unless half the alley behind counts.
-    rear = rows(rm_corner(46, height=40, stories=3)[1])["yard:rear"]
+    # 16 ft to the back line meets the 16 ft minimum but not the 19 ft the
+    # home's height needs (about 38 ft tall), unless half the alley behind counts.
+    rear = rows(rm_corner(44, height=44, stories=3)[1])["yard:rear"]
     assert rear.status == FAILS and "alley" not in rear.detail
     for behind in (True, False):
         # The alley's own parcel can make the back line shared.
         alley = box(0, 60, 40, 68)
-        rear = rows(rm_corner(46, behind=behind, height=40, stories=3, alleys=alley)[1])["yard:rear"]
+        rear = rows(rm_corner(44, behind=behind, height=44, stories=3, alleys=alley)[1])["yard:rear"]
         assert rear.status == PASSES and "alley" in rear.detail
         assert "adds 4.0 ft" in rear.explanation and "may run low" in rear.explanation
 
 
 def test_open_land_behind_without_mapped_paving_gets_the_typical_alley_credit():
     # An unpaved or untraced alley: open land behind, no paving polygon.
-    rear = rows(rm_corner(46, behind=False, height=40, stories=3)[1])["yard:rear"]
+    rear = rows(rm_corner(44, behind=False, height=44, stories=3)[1])["yard:rear"]
     assert rear.status == PASSES and "alley" in rear.detail
     assert "traces no alley paving" in rear.explanation
 
@@ -277,13 +278,14 @@ def test_rear_alley_credit_cannot_cover_the_fixed_minimum():
 
 
 def test_rear_yard_uses_the_actual_alley_width():
-    # The 14 ft rear yard can pass the 18 ft ratio with a 6 ft alley,
-    # but an alley only 2 ft wide adds too little.
+    # The 14 ft rear yard comes within the measuring error of the 18 ft
+    # ratio with a 6 ft alley, but an alley only 2 ft wide adds too little.
     rear = rows(rm_corner(46, height=40, stories=3, alleys=box(0, 60, 40, 62))[1])["yard:rear"]
     assert rear.status == FAILS and rear.required == 18
     assert "adds 1.0 ft" in rear.explanation
     rear = rows(rm_corner(46, height=40, stories=3, alleys=box(0, 60, 40, 66))[1])["yard:rear"]
-    assert rear.status == PASSES and "adds 3.0 ft" in rear.explanation
+    assert rear.status == CLOSE and "adds 3.0 ft" in rear.explanation
+    assert "for about 17.0 ft against the 18.0 ft needed. That's within" in rear.explanation
 
 
 def test_rm_corner_townhouse_walled_in_at_the_back_is_not_judged():
@@ -709,26 +711,53 @@ def test_special_approval_explains_other_rows_without_a_rule():
             assert new.explanation.endswith(district.plan_summary)
 
 
-def test_height_passing_within_the_margin_says_so():
-    limit = ZONES["R-8"].max_height["single"]
-    # Three stories reach nearly to the top, so the roof is taken as flat.
-    _, f = check(BIG_LOT, box(20, 35, 60, 75), "R-8", height=limit + 3, stories=3)
-    row = rows(f)["height"]
-    assert row.status == PASSES
-    assert f"About {limit + 3:.0f} ft, a little over the {limit:.0f} ft limit." in row.explanation
-    assert "benefit of the doubt" in row.explanation
+@pytest.mark.parametrize("measured,limit,slack,kind,relative,expected", [
+    (7.0, 7.0, 2.5, "min", False, "passes"),
+    (6.0, 7.0, 2.5, "min", False, "close"),
+    (4.5, 7.0, 2.5, "min", False, "close"),     # exactly at the slack: still close
+    (4.4, 7.0, 2.5, "min", False, "fails"),
+    (7.999999999999999, 8.0, 2.5, "min", False, "passes"),   # geometry rounding
+    (33.0, 30.0, 5.0, "max", False, "close"),
+    (35.1, 30.0, 5.0, "max", False, "fails"),
+    (0.52, 0.5, 0.10, "max", True, "close"),     # floor space ratio 0.52 vs 0.50 (+10%)
+    (0.56, 0.5, 0.10, "max", True, "fails"),
+])
+def test_judge_gives_three_answers(measured, limit, slack, kind, relative, expected):
+    assert judge(measured, limit, slack, kind, relative) == expected
 
 
-def test_clearly_passing_row_gets_no_margin_explanation():
+def test_close_explanation_says_too_close_to_call():
+    row = RuleResult("yard:left", "Left side yard", CLOSE, measured=6, required=7, unit="ft")
+    text = close_explanation(row)
+    assert "too close to call" in text and "6.0 ft" in text and "7.0 ft" in text
+    assert "benefit of the doubt" not in text
+    assert close_explanation(RuleResult("height", "Height", PASSES, measured=33, required=30,
+                                        unit="ft", limit="max")) is None
+
+
+def test_close_explanation_for_a_maximum_says_over_the_limit():
+    row = RuleResult("height", "Height", CLOSE, measured=33, required=30, unit="ft",
+                     limit="max")
+    text = close_explanation(row)
+    assert "a little over the 30 ft limit" in text and "too close to call" in text
+    assert "eaves" not in text
+
+
+def test_close_explanation_for_a_yard_mentions_eaves():
+    row = RuleResult("yard:left", "Left side yard", CLOSE, measured=6, required=7, unit="ft")
+    assert "eaves may reach up to 30 inches" in close_explanation(row)
+
+
+def test_clearly_passing_row_gets_no_close_explanation():
     _, f = check(BIG_LOT, box(20, 35, 60, 75), "R-8", height=20, stories=2)
     row = rows(f)["height"]
-    assert row.status == PASSES and "benefit of the doubt" not in row.explanation
+    assert row.status == PASSES and "too close to call" not in (row.explanation or "")
 
 
-def test_failing_row_gets_no_margin_explanation():
+def test_failing_row_gets_no_close_explanation():
     _, f = check(BIG_LOT, box(20, 35, 60, 75), "R-8", height=60)
     row = rows(f)["height"]
-    assert row.status == FAILS and "benefit of the doubt" not in row.explanation
+    assert row.status == FAILS and "too close to call" not in (row.explanation or "")
 
 
 def test_pitched_roof_height_row_gives_peak_and_measured_height():
@@ -776,14 +805,14 @@ def test_height_row_explains_when_it_leaves_out_likely_rooftop_equipment():
     assert "rooftop structures" in row.explanation
 
 
-def test_side_yard_short_by_a_roof_overhang_passes_and_says_why():
+def test_side_yard_short_by_a_roof_overhang_is_too_close_to_call():
     # R-5 needs a 7 ft side yard. A wall right at 7 ft with a 30 inch overhang
     # is drawn about 4.5 ft from the line.
     row = rows(check(YARD_LOT, box(4.5, 35, 44.5, 75), "R-5",
                      neighbors=between_neighbors(YARD_LOT))[1])["yard:left"]
-    assert row.status == PASSES and row.required == 7
+    assert row.status == CLOSE and row.required == 7
     assert row.explanation.startswith("About 4.5 ft, a little under the 7.0 ft minimum.")
-    assert "roof overhangs" in row.explanation
+    assert "too close to call" in row.explanation and "eaves" in row.explanation
 
 
 def test_side_yard_short_by_more_than_an_overhang_fails():
@@ -792,19 +821,21 @@ def test_side_yard_short_by_more_than_an_overhang_fails():
     assert row.status == FAILS
 
 
-def test_counted_side_yard_within_the_margin_mentions_overhangs():
+def test_counted_side_yard_within_the_margin_is_too_close_to_call():
     r = rows(check(RM_LOT, box(2.6, 20, 29, 60), "RM", neighbors=between_neighbors(RM_LOT))[1])
-    assert r["yard:left"].status == r["yard:right"].status == PASSES
-    assert "roof overhangs" in r["yard:left"].explanation
-    assert "roof overhangs" not in r["yard:right"].explanation
+    assert r["yard:left"].status == CLOSE and r["yard:right"].status == PASSES
+    assert "too close to call" in r["yard:left"].explanation
+    assert "eaves" in r["yard:left"].explanation
+    assert "too close to call" not in r["yard:right"].explanation
 
 
-def test_lot_size_within_the_margin_uses_square_feet():
-    lot = box(0, 0, 80, 98)   # 7,840 sq ft against R-8's 8,000
-    _, f = check(lot, box(20, 35, 60, 75), "R-8", neighbors=between_neighbors(lot))
+def test_lot_size_within_the_margin_is_too_close_to_call():
+    lot = box(0, 0, 50, 98)   # 4,900 sq ft against CG's 5,000
+    _, f = check(lot, box(10, 30, 40, 70), "CG", neighbors=between_neighbors(lot))
     row = rows(f)["lot_area"]
-    assert row.status == PASSES
-    assert row.explanation.startswith("About 7,840 sq ft, a little under the 8,000 sq ft minimum.")
+    assert row.status == CLOSE
+    assert row.explanation.startswith("About 4,900 sq ft, a little under the 5,000 sq ft minimum.")
+    assert "too close to call" in row.explanation
 
 
 def test_width_measured_at_the_street_is_drawn_along_the_front_line():
@@ -858,7 +889,8 @@ def test_cd_counts_one_of_two_parking_spaces_as_open():
     facts = open_space_facts("CD", "single", lot, home, paved=paving, parking=paving)
     assert rows(check_lot(facts))["open_space"].status == NOT_CHECKED
     facts.parking_spaces = stalls
-    assert rows(check_lot(facts))["open_space"].status == PASSES
+    # With the credit the lot is about 33% open against 35%: within the slack.
+    assert rows(check_lot(facts))["open_space"].status == CLOSE
     facts.parking_spaces = []
     assert rows(check_lot(facts))["open_space"].status == FAILS
 
@@ -887,3 +919,13 @@ def test_waterfront_home_type_explains_ground_floor_restriction():
     assert result.status == PASSES
     assert "ground floor" in result.explanation
     assert "June 28, 1988" in result.explanation
+
+
+def test_special_approval_leaves_close_rows_alone():
+    """Only rows with no rule or no check are rewritten, so a lot's close calls still match its rows."""
+    district, plan, _ = planned_district_rules("CDD#9")
+    lot = box(0, 0, 20, 90)
+    _, f = check(lot, box(0, 20, 20, 60), "R-8", home_type="townhouse", rules=plan)
+    rows = [replace(x, status=CLOSE) if x.rule == "height" else x for x in f.results]
+    out = under_special_approval(rows, district)
+    assert [x.rule for x in out if x.status == CLOSE] == ["height"]

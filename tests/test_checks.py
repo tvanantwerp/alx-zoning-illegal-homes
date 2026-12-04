@@ -1,12 +1,19 @@
 """Rule checks on made-up lots where the right answer is obvious."""
+import ast
+import re
+from pathlib import Path
+
 import pytest
 from shapely.geometry import box
 from shapely.ops import unary_union
 
+from alx_zoning_illegal_homes.mapper import checks
+from alx_zoning_illegal_homes.mapper.checks import _keep_worst
+from alx_zoning_illegal_homes.mapper.rule_results import WITHIN_ERROR, RuleResult
 from alx_zoning_illegal_homes.mapper.rules import (
-    normalize_zone, planned_district_rules, rules_for)
+    ZONES, normalize_zone, planned_district_rules, rules_for)
 
-from .helpers import between_neighbors, check
+from .helpers import MAIN, between_neighbors, check
 
 
 @pytest.mark.parametrize("zone", [
@@ -789,12 +796,81 @@ def test_older_undersized_lot_may_hold_a_house():
 
 
 def test_marginal_older_lot_fails_only_above_both_floor_space_caps():
+    # 1,950 sq ft in RB, which asks 1,980: too close to call, so the older-lot
+    # excuse may or may not apply, and floor space is judged both ways.
     lot, home = box(0, 0, 50, 39), box(10, 10, 40, 30)
     for floor_area, status in [(2400, "not_checked"), (3500, "fails")]:
         kinds, findings = check(lot, home, "RB", floor_area=floor_area)
-        assert _rows(findings)["lot_area"].status == "passes"
+        assert _rows(findings)["lot_area"].status == "older_lot"
         assert _rows(findings)["floor_area"].status == status
         assert ("floor_area" in kinds) == (status == "fails")
+
+
+def test_lot_area_just_short_is_too_close_to_call():
+    # CG asks 5,000 sq ft and 50 ft; 3% slack puts the clear-break line at 4,850.
+    lot = box(0, 0, 50, 98)   # 4,900 sq ft
+    kinds, findings = check(lot, box(10, 30, 40, 70), "CG", neighbors=between_neighbors(lot))
+    row = _rows(findings)["lot_area"]
+    assert row.status == "close"
+    assert "lot_size" not in kinds
+    assert [(r.kind, r.text) for r in findings.close_calls] == [(
+        "lot_size", "Lot is about 4,900 sq ft; the CG zone requires 5,000 sq ft. "
+                    "That's within the map's measuring error, so it's too close to call.")]
+    assert not findings.notes
+
+
+def test_lot_area_clearly_short_still_fails_and_is_not_a_close_call():
+    lot = box(0, 0, 50, 96)   # 4,800 sq ft, under the 4,850 line
+    kinds, findings = check(lot, box(10, 30, 40, 70), "CG", neighbors=between_neighbors(lot))
+    assert _rows(findings)["lot_area"].status == "fails"
+    assert "lot_size" in kinds and not findings.close_calls
+
+
+def test_lot_width_just_short_is_close_and_listed():
+    # 48 ft wide with 50 ft required; 5% slack puts the clear-break line at 47.5.
+    lot = box(0, 0, 48, 105)
+    kinds, findings = check(lot, box(8, 30, 40, 70), "CG", neighbors=between_neighbors(lot))
+    rows = _rows(findings)
+    assert rows["width"].status == rows["frontage"].status == "close"
+    assert rows["lot_area"].status == "passes"
+    assert "lot_width" not in kinds
+    assert [(r.kind, r.text) for r in findings.close_calls] == [
+        ("lot_width", "Lot is about 48 ft wide; the CG zone requires 50 ft. "
+                      "That's within the map's measuring error, so it's too close to call."),
+        ("lot_width", "Street frontage is about 48 ft; the CG zone requires 50 ft. "
+                      "That's within the map's measuring error, so it's too close to call.")]
+
+
+def test_close_lot_in_an_older_lot_zone_is_excused_and_not_listed():
+    lot = box(0, 0, 50, 39)   # 1,950 sq ft in RB, which asks 1,980
+    kinds, findings = check(lot, box(10, 10, 40, 30), "RB", floor_area=1000)
+    row = _rows(findings)["lot_area"]
+    assert row.status == "older_lot"
+    assert "December 16, 2023" in row.explanation
+    assert "lot_size" not in kinds and not findings.close_calls
+    [note] = findings.notes
+    assert "may fall short" in note and "too close to call" in note
+    assert "150%" not in note and "falls short of what" not in note
+
+
+def test_close_lot_in_a_zone_with_an_undersized_lot_note_gets_no_note():
+    # CRMU-M's note says the lot falls short, so it waits for a clear shortfall.
+    lot = box(0, 0, 50, 98)   # 4,900 sq ft against 5,000
+    _, findings = check(lot, box(10, 30, 40, 70), "CRMU/M", neighbors=between_neighbors(lot))
+    assert _rows(findings)["lot_area"].status == "close"
+    assert not findings.notes
+    lot = box(0, 0, 50, 90)
+    _, findings = check(lot, box(10, 30, 40, 70), "CRMU/M", neighbors=between_neighbors(lot))
+    assert _rows(findings)["lot_area"].status == "fails"
+    assert any("falls short" in note for note in findings.notes)
+
+
+def test_close_lot_in_an_older_lot_zone_with_a_clear_shortfall_is_judged_by_the_older_limit():
+    # Width is clearly short, so the older-lot limits apply: no "not checked".
+    lot = box(0, 0, 30, 60)
+    _, findings = check(lot, box(8, 20, 22, 45), "RB",
+                        neighbors=between_neighbors(lot), floor_area=2520)
+    assert _rows(findings)["floor_area"].status == "passes"
 
 
 def test_older_lot_floor_space_is_capped_at_one_and_a_half():
@@ -864,6 +940,20 @@ def test_stories_only_cd_height_leaves_roof_qualification_open():
     _, row, _ = _roomy_height(zone="CD", height=None, stories=4.5)
     assert row.measured == 45 and row.required == 45
     assert row.status == "not_checked" and "roof shape is unknown" in row.explanation
+
+
+@pytest.mark.parametrize("stories,status", [
+    (3.2, "passes"), (3.8, "not_checked"), (4.8, "close")])
+def test_unknown_roof_judges_the_height_under_both_limits(stories, status):
+    # With no roof shape, CD may allow 35 ft (flat) or 45 ft (pitched). 32 ft passes
+    # both. 38 ft passes 45 ft but is too close to call under 35 ft, so the map can't
+    # say. 48 ft is too close to call under 45 ft and clearly breaks 35 ft, so it is
+    # too close to call, not a clear break.
+    kinds, row, findings = _roomy_height(zone="CD", height=None, stories=stories)
+    assert row.status == status
+    assert "height" not in kinds
+    assert ("height" in {call.kind for call in findings.close_calls}) == (status == "close")
+    assert "roof shape is unknown" in row.explanation
 
 
 def test_rmf_apartments_use_their_own_bulk_rules():
@@ -1184,3 +1274,411 @@ def test_site_plan_note_covers_failed_minimums_but_not_maximums():
     _note_site_plan_relief(rows.values())
     noted = {key for key, row in rows.items() if "11-416" in (row.explanation or "")}
     assert noted == {"width", "too_close"}
+
+
+def test_close_outranks_pass_and_fail_outranks_close():
+    rows = {}
+    for status in ("passes", "close", "passes"):
+        _keep_worst(rows, RuleResult("yard:left", "Left side yard", status))
+    assert rows["yard:left"].status == "close"
+    _keep_worst(rows, RuleResult("yard:left", "Left side yard", "fails"))
+    assert rows["yard:left"].status == "fails"
+
+
+def _yard_close_calls(findings):
+    return [reason.text for reason in findings.close_calls if reason.kind == "yards"]
+
+
+@pytest.mark.parametrize("gap,status", [(6, "close"), (4, "fails"), (7.5, "passes")])
+def test_fixed_side_yard_is_close_within_the_slack(gap, status):
+    # R-5 needs a 7 ft side yard, and distances get 2.5 ft of slack.
+    lot = box(0, 0, 80, 120)
+    kinds, findings = check(lot, box(gap, 35, gap + 40, 75), "R-5",
+                            neighbors=between_neighbors(lot))
+    assert _rows(findings)["yard:left"].status == status
+    assert ("yards" in kinds) == (status == "fails")
+    if status == "close":
+        assert _yard_close_calls(findings) == [
+            f"Side yard is about 6.0 ft; at least 7.0 ft is required. {WITHIN_ERROR}"]
+    else:
+        assert _yard_close_calls(findings) == []
+
+
+def test_rear_yard_just_short_of_the_height_ratio_is_close():
+    # R-8 asks 1 ft of rear yard per foot of height. This pitched roof
+    # counts as 26 ft tall, and the home stands 24 ft from the rear line.
+    lot = box(0, 0, 80, 120)
+    kinds, findings = check(lot, box(20, 35, 60, 96), "R-8", neighbors=between_neighbors(lot),
+                            height=30, stories=2)
+    row = _rear_row(findings)
+    assert row.status == "close" and "yards" not in kinds
+    assert row.measured == pytest.approx(24) and row.required == pytest.approx(26)
+    assert "too close to call" in row.explanation
+    assert _yard_close_calls(findings) == [
+        "Rear yard is about 24 ft; a building this tall (roughly 26 ft) needs about 26 ft. "
+        f"{WITHIN_ERROR}"]
+
+
+@pytest.mark.parametrize("left,status", [(3, "close"), (6, "passes"), (1, "fails")])
+def test_counted_side_yard_met_only_by_a_maybe_yard_is_close(left, status):
+    # The RM zone asks a 30 ft lot for one 5 ft side yard. A 3 ft side is
+    # within the slack of 5 ft, so it may count. The right side is 1 ft.
+    lot = box(0, 0, 30, 100)
+    kinds, findings = check(lot, box(left, 20, 29, 60), "RM", neighbors=between_neighbors(lot))
+    rows = _rows(findings)
+    assert rows["yard:left"].status == status
+    assert ("yards" in kinds) == (status == "fails")
+    if status == "close":
+        assert rows["yard:right"].status == "passes"
+        assert "too close to call" in rows["yard:left"].explanation
+        assert "too close to call" not in rows["yard:right"].explanation
+        assert _yard_close_calls(findings) == [
+            "A lot this wide (30 ft) needs a side yard of at least 5 ft; this home's "
+            f"left side yard is about 3.0 ft. {WITHIN_ERROR}"]
+    else:
+        assert _yard_close_calls(findings) == []
+
+
+def test_two_homes_with_a_close_and_a_failing_side_yard_fail_without_a_close_call():
+    from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
+    from alx_zoning_illegal_homes.mapper.lot_lines import classify
+    from .helpers import MAIN
+    lot = box(0, 0, 80, 160)
+    homes = [box(6, 30, 40, 60), box(3, 90, 40, 120)]  # 6 ft and 3 ft from the left line
+    facts = LotFacts(shape=lot, area=lot.area, rules=rules_for("R-5", False),
+                     home_type="single",
+                     homes=[Home(shape=home, height=20, floor_area=1000) for home in homes],
+                     lines=classify(lot, between_neighbors(lot), [MAIN], "MAIN"),
+                     all_buildings=homes)
+    findings = check_lot(facts)
+    assert _rows(findings)["yard:left"].status == "fails"
+    assert any(reason.text.startswith("Side yard is too small: about 3.0 ft")
+               for reason in findings.reasons)
+    assert not any(text.startswith("Side yard") for text in _yard_close_calls(findings))
+
+
+def test_no_street_nearest_line_just_short_is_close():
+    from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
+    from alx_zoning_illegal_homes.mapper.lot_lines import classify
+    lot = box(0, 0, 80, 120)
+    home = box(7, 35, 47, 75)  # R-8's smaller fixed minimum is 8 ft
+    facts = LotFacts(shape=lot, area=lot.area, rules=rules_for("R-8", False),
+                     home_type="single",
+                     homes=[Home(shape=home, height=20, floor_area=1000)],
+                     lines=classify(lot, None, [], None), all_buildings=[home])
+    findings = check_lot(facts)
+    row = _rows(findings)["yard:nearest"]
+    assert row.status == "close" and row.required == 8
+    assert not [reason for reason in findings.reasons if reason.kind == "yards"]
+    assert _yard_close_calls(findings) == [
+        f"The home is about 7.0 ft from a lot line; at least 8.0 ft is required. {WITHIN_ERROR}"]
+
+
+@pytest.mark.parametrize("ratio,status", [(0.37, "close"), (0.385, "close"), (0.40, "fails")])
+def test_floor_space_over_the_limit_is_close_within_the_slack(ratio, status):
+    # R-8 allows 35% of the lot; the 10% slack puts the clear-break line at 38.5%.
+    lot = box(0, 0, 80, 120)
+    kinds, findings = check(lot, box(20, 35, 60, 75), "R-8", neighbors=between_neighbors(lot),
+                            floor_area=lot.area * ratio)
+    row = _rows(findings)["floor_area"]
+    assert row.status == status
+    assert ("floor_area" in kinds) == (status == "fails")
+    assert [call.kind for call in findings.close_calls] == (
+        ["floor_area"] if status == "close" else [])
+    if status == "close":
+        assert row.explanation.count("too close to call") == 1
+        [call] = findings.close_calls
+        assert call.text == (
+            f"About {lot.area * ratio:,.0f} sq ft of floor space on a 9,600 sq ft lot. The "
+            f"R-8 zone allows floor space up to 35% of the lot (3,360 sq ft). {WITHIN_ERROR}")
+    else:
+        [reason] = [reason for reason in findings.reasons if reason.kind == "floor_area"]
+        assert reason.text.startswith("Too much building for the lot: about ")
+
+
+def test_close_floor_space_in_a_tract_zone_can_be_allowed_by_a_permit():
+    lot = box(0, 0, 100, 150)
+    # CRMU-L allows 100% of the lot; 105% is within the slack.
+    _, findings = check(lot, box(30, 40, 70, 100), "CRMU/L", home_type="multi", units=10,
+                        floor_area=lot.area * 1.05, neighbors=between_neighbors(lot))
+    row = _rows(findings)["floor_area"]
+    assert row.status == "close"
+    assert row.permit_tags == ("tract",) and row.permit_can_allow
+
+
+@pytest.mark.parametrize("height,status", [(38, "close"), (46, "fails")])
+def test_height_over_the_limit_is_close_within_the_slack(height, status):
+    lot = box(0, 0, 80, 120)
+    kinds, findings = check(lot, box(20, 35, 60, 75), "R-8", neighbors=between_neighbors(lot),
+                            height=height)
+    row = _rows(findings)["height"]
+    assert row.status == status
+    assert ("height" in kinds) == (status == "fails")
+    assert [call.text for call in findings.close_calls if call.kind == "height"] == (
+        [f"About 32 ft tall measured the ordinance's way (roof peak about 38 ft); the R-8 "
+         f"zone allows 30 ft. {WITHIN_ERROR}"]
+        if status == "close" else [])
+
+
+def test_close_height_stays_close_beside_a_home_with_no_height():
+    # The measured home is about 32 ft (a 38 ft roof peak) against R-8's 30 ft; the
+    # second home has no height at all.
+    lot = box(0, 0, 80, 120)
+    home, other = box(20, 35, 60, 75), box(20, 85, 40, 100)
+    facts = checks.LotFacts(
+        shape=lot, area=lot.area, rules=ZONES["R-8"], home_type="single",
+        homes=[checks.Home(shape=home, height=38, floor_area=1000),
+               checks.Home(shape=other, floor_area=300)],
+        lines=checks.lot_lines.classify(lot, between_neighbors(lot), [MAIN], "MAIN"),
+        all_buildings=[home, other])
+    findings = checks.check_lot(facts)
+    row = _rows(findings)["height"]
+    assert row.status == "close"
+    assert "Some building heights are unknown." in row.explanation
+    assert [call.kind for call in findings.close_calls] == ["height"]
+
+
+@pytest.mark.parametrize("coverage,status", [(3200, "close"), (4000, "fails")])
+def test_coverage_over_the_maximum_is_close_within_the_slack(coverage, status):
+    # RT allows buildings to cover 30% of the lot, with 3 points of slack.
+    lot = box(0, 0, 100, 100)
+    home = box(10, 10, 10 + coverage / 40, 50)
+    kinds, findings = check(lot, home, "RT", home_type="townhouse")
+    row = _rows(findings)["coverage"]
+    assert row.status == status
+    assert ("open_space" in kinds) == (status == "fails")
+    assert [call.text for call in findings.close_calls if call.kind == "open_space"] == (
+        [f"Buildings cover about 32% of the lot; the RT zone allows 30%. {WITHIN_ERROR}"]
+        if status == "close" else [])
+
+
+@pytest.mark.parametrize("width,status", [(67, "close"), (75, "fails")])
+def test_open_space_under_the_minimum_is_close_within_the_slack(width, status):
+    # RA needs 35% open; 2 points under is within the 3-point slack.
+    lot = box(0, 0, 100, 100)
+    kinds, findings = check(lot, box(0, 0, width, 100), "RA")
+    row = _rows(findings)["open_space"]
+    assert row.status == status
+    assert ("open_space" in kinds) == (status == "fails")
+    assert [call.text for call in findings.close_calls if call.kind == "open_space"] == (
+        [f"About 33% of the lot is left open {checks.OPEN_SPACE_LEFT_OUT}; 35% must be "
+         f"left open. {WITHIN_ERROR}"] if status == "close" else [])
+
+
+@pytest.mark.parametrize("top,min_open,shown,close_call", [
+    # 32% covered is a little over RT's 30%; 68% open is clearly under 75%.
+    (50, 0.75, "open_space",
+     f"Buildings cover about 32% of the lot; the RT zone allows 30%. {WITHIN_ERROR}"),
+    # 40% covered is clearly over 30%; 60% open is a little under 62%.
+    (60, 0.62, "coverage",
+     f"About 60% of the lot is left open {checks.OPEN_SPACE_LEFT_OUT}; 62% must be left "
+     f"open. {WITHIN_ERROR}"),
+])
+def test_close_coverage_or_open_space_keeps_its_close_call_when_the_other_fails(
+        top, min_open, shown, close_call):
+    from dataclasses import replace
+    lot = box(0, 0, 100, 100)
+    rules = replace(ZONES["RT"], min_open_space=min_open)
+    kinds, findings = check(lot, box(10, 10, 90, top), "RT", home_type="townhouse",
+                            rules=rules)
+    rows = _rows(findings)
+    assert rows[shown].status == "fails" and "open_space" in kinds
+    assert [call.text for call in findings.close_calls if call.kind == "open_space"] == [
+        close_call]
+
+
+def test_close_yard_on_a_townhouse_lot_gets_the_site_plan_note():
+    # RS asks a 20 ft front yard; 18.5 ft is within the slack.
+    lot = box(0, 0, 60, 120)
+    _, findings = check(lot, box(10, 18.5, 50, 60), "RS", home_type="townhouse",
+                        neighbors=between_neighbors(lot))
+    row = _rows(findings)["yard:front"]
+    assert row.status == "close"
+    assert row.explanation.startswith("About 18.5 ft, a little under the 20 ft minimum. "
+                                      f"{WITHIN_ERROR}")
+    assert row.explanation.endswith("An approved site plan may relax this minimum under "
+                                    "section 11-416. The map has no record of any change to "
+                                    "the requirement.")
+
+
+def test_close_open_space_in_square_feet_states_the_numbers_without_saying_not_enough():
+    # RM asks for at least 300 sq ft of open space, more than 35% of this 800 sq ft
+    # lot; about 285 sq ft is left open.
+    lot = box(0, 0, 20, 40)
+    _, findings = check(lot, box(0, 0, 20, 25.75), "RM", neighbors=between_neighbors(lot))
+    assert _rows(findings)["open_space"].status == "close"
+    [call] = [call for call in findings.close_calls if call.kind == "open_space"]
+    assert call.text.startswith("About ") and "sq ft of the lot is left open" in call.text
+    assert "Not enough" not in call.text and call.text.endswith(WITHIN_ERROR)
+
+
+def test_marginal_older_lot_floor_space_close_under_one_limit_is_not_checked():
+    # 1,950 sq ft in RB (asks 1,980) is too close to call, so floor space is judged
+    # under RB's 0.75 and the older-lot 1.5. 1.4 times the lot fails the first and
+    # passes the second; 0.8 times is only close under the first and passes the second;
+    # 0.7 times passes both.
+    lot, home = box(0, 0, 50, 39), box(10, 10, 40, 30)
+    for floor_area, status in [(1950 * 1.4, "not_checked"), (1950 * 0.8, "not_checked"),
+                               (1950 * 0.7, "passes")]:
+        kinds, findings = check(lot, home, "RB", floor_area=floor_area)
+        row = _rows(findings)["floor_area"]
+        assert row.status == status
+        assert "floor_area" not in kinds
+        assert not [call for call in findings.close_calls if call.kind == "floor_area"]
+
+
+def test_marginal_older_lot_clear_break_under_one_limit_and_close_under_the_other_is_close():
+    # As above, 1.6 times the lot clearly breaks RB's 0.75 and is only a little over
+    # the older-lot 1.5. A home measured at about 37 ft (a 44 ft roof peak) clearly
+    # breaks RB's 30 ft and is only a little over the older-lot 35 ft. Neither is a
+    # clear break, since the older-lot limits may apply.
+    lot, home = box(0, 0, 50, 39), box(10, 10, 40, 30)
+    kinds, findings = check(lot, home, "RB", floor_area=1950 * 1.6, height=44)
+    rows = _rows(findings)
+    assert rows["floor_area"].status == "close" and rows["height"].status == "close"
+    assert not {"floor_area", "height"} & kinds
+    calls = {call.kind: call.text for call in findings.close_calls}
+    assert calls["height"] == (
+        "Height is about 37 ft, over the RB zone's limit of 30 ft. But this lot may fall "
+        "short of the zone's minimums for new lots, and then the older-lot limit of 35 ft "
+        f"would apply, which it is only a little over. {WITHIN_ERROR}")
+    assert calls["floor_area"].startswith("Floor space is about 3,120 sq ft, over the RB ")
+    for rule in ("floor_area", "height"):
+        assert ("Under the zone's own limit this breaks the rule; under the older-lot limit "
+                "it is within the map's measuring error.") in rows[rule].explanation
+
+
+@pytest.mark.parametrize("peak,status", [(44, "close"), (38, "not_checked")])
+def test_marginal_older_lot_height_keeps_what_the_row_already_said(peak, status):
+    # On RB's lot too close to call, a 44 ft roof peak is close under either
+    # limit, and a 38 ft one is close under RB's and passes the older-lot one.
+    lot, home = box(0, 0, 50, 39), box(10, 10, 40, 30)
+    _, findings = check(lot, home, "RB", height=peak)
+    row = _rows(findings)["height"]
+    assert row.status == status
+    assert row.explanation.startswith("The lot falls below a minimum by less than the map's "
+                                      "measuring error")
+    assert f"Roof peak about {peak} ft" in row.explanation
+    if status == "not_checked":
+        assert WITHIN_ERROR not in row.explanation
+
+
+def test_marginal_older_lot_close_under_the_zone_and_a_clear_break_under_the_older_lot():
+    # An RA townhouse on a lot too close to call (1,950 sq ft, where 1,980 is asked).
+    # Measured at 47 ft (a 54.5 ft roof peak), it is a little over RA's 45 ft and
+    # clearly over the older-lot 35 ft.
+    lot, home = box(0, 0, 50, 39), box(10, 10, 40, 30)
+    kinds, findings = check(lot, home, "RA", home_type="townhouse", height=54.5)
+    row = _rows(findings)["height"]
+    assert row.status == "close" and "height" not in kinds
+    calls = [call.text for call in findings.close_calls if call.kind == "height"]
+    assert calls == [
+        "Height is about 47 ft, a little over the RA zone's limit of 45 ft. But this lot may "
+        "fall short of the zone's minimums for new lots, and then the older-lot limit of "
+        f"35 ft would apply, which it is clearly over. {WITHIN_ERROR}"]
+    assert ("Under the zone's own limit this is within the map's measuring error; under the "
+            "older-lot limit it breaks the rule.") in row.explanation
+
+
+@pytest.mark.parametrize("first,second,combined", [
+    ("passes", "passes", "passes"),
+    ("fails", "close", "close"),
+    ("close", "fails", "close"),
+    ("fails", "passes", "not_checked"),
+    ("passes", "fails", "not_checked"),
+    ("close", "passes", "not_checked"),
+    ("passes", "close", "not_checked"),
+    ("not_checked", "passes", "not_checked"),
+    ("passes", "not_checked", "passes"),
+    ("no_rule", "fails", "no_rule"),
+])
+def test_verdict_under_either_limit(first, second, combined):
+    assert checks._verdict_under_either_limit(first, second) == combined
+
+
+@pytest.mark.parametrize("shed_height,status,kind_list", [
+    (40, "close", "close_calls"), (48, "fails", "reasons")])
+def test_undecided_limit_keeps_outbuilding_height_results(shed_height, status, kind_list):
+    # The home, measured at about 32 ft (a 38 ft roof peak), is a little over RB's
+    # 30 ft and under the older-lot 35 ft, so the height row can't be judged. The
+    # garage's own height result against the home (section 2-123.1) has nothing to do
+    # with that and must stay listed.
+    lot, home, shed = box(0, 0, 50, 39), box(10, 10, 40, 30), box(42, 31, 49, 38)
+    _, findings = check(lot, home, "RB", height=38, all_buildings=[home, shed],
+                        outbuildings=[checks.Outbuilding(1, 49, "garage or shed", shed_height)])
+    rows = _rows(findings)
+    assert rows["height"].status == "not_checked"
+    assert rows["accessory_height"].status == status
+    listed = getattr(findings, kind_list)
+    assert [entry.text for entry in listed if entry.kind == "height"] == [
+        entry.text for entry in listed if entry.text.startswith("Accessory building height")]
+    assert any(entry.text.startswith("Accessory building height") for entry in listed)
+    assert "measuring error" in rows["height"].explanation
+
+
+# Functions in checks.py that use a measuring slack without calling judge(): how
+# many times each uses it, and why. Most of these only pick which rule or
+# measurement applies. Two can settle a row's answer, but only by setting it to
+# "not checked", never to a pass, a break or a close call: _historic_front_row
+# for a home set back from the line, and _check_open_space when parking stalls
+# the map can't see might make up a shortfall.
+SLACK_OUTSIDE_JUDGE = {
+    "exceeds_permit_length": (1, "Decides whether a townhouse row is too long for any "
+                                 "special permit, which only limits what a permit on file "
+                                 "can settle."),
+    "_lot_rule_margin": (2, "Hands the slack to the yes, no or unsure tests of the rule for "
+                            "undersized lots, which leave a measurement within it undecided."),
+    "_lot_line_alley_credit": (1, "Finds the alley paving a lot line runs along."),
+    "_check_yards": (1, "Decides whether a building outline crosses the lot line, in which "
+                        "case its yards aren't checked at all."),
+    "_front_with_porch": (1, "Decides whether a low roof at the front leaves the 10 ft a "
+                             "porch must, so whether the porch rule applies; the yard is "
+                             "judged later."),
+    "_block_average_front_row": (1, "Counts which neighbors are set back from the street, to "
+                                    "estimate the building line; the row is never judged."),
+    "_historic_front_row": (1, "Lets a home within the slack of the front lot line pass as "
+                               "at the line; a home set back further is not checked."),
+    "_side_rows": (1, "Picks how many side yards a lot of this width needs, giving a width "
+                      "just over a threshold the lower count."),
+    "_check_accessory_sizes": (2, "Pairs each limit with its slack; judge() gets them below."),
+    "_note_height_permit": (2, "Decides which height limits a special permit would have to "
+                               "raise, for the permit note."),
+    "_check_open_space": (1, "Turns a failing open space row into not checked when parking "
+                             "stalls the map can't see could make up the shortfall."),
+}
+
+
+def _slack_outside_judge(source: str) -> dict[str, list[int]]:
+    """Each use of a *_MARGIN constant outside a judge() call, by the innermost function around it.
+
+    Returns the function names, each with the lines it uses slack on. A use
+    outside any function is listed under "(module level)".
+    """
+    tree = ast.parse(source)
+    judged = {id(node) for call in ast.walk(tree)
+              if isinstance(call, ast.Call) and getattr(call.func, "id", None) == "judge"
+              for node in ast.walk(call)}
+    functions = [node for node in ast.walk(tree)
+                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    found = {}
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
+                and re.fullmatch(r"[A-Z_]*MARGIN", node.id) and id(node) not in judged):
+            around = [f for f in functions if f.lineno <= node.lineno <= f.end_lineno]
+            name = max(around, key=lambda f: f.lineno).name if around else "(module level)"
+            found.setdefault(name, []).append(node.lineno)
+    return found
+
+
+def test_every_use_of_slack_is_a_judgment_or_says_why_not():
+    """Each *_MARGIN in checks.py goes to judge(), or its function is listed with a reason."""
+    found = _slack_outside_judge(Path(checks.__file__).read_text())
+    unlisted = {name: lines for name, lines in found.items() if name not in SLACK_OUTSIDE_JUDGE}
+    assert not unlisted, f"slack used outside judge() with no reason listed: {unlisted}"
+    stale = set(SLACK_OUTSIDE_JUDGE) - set(found)
+    assert not stale, f"listed as using slack outside judge(), but no longer do: {stale}"
+    changed = {name: (SLACK_OUTSIDE_JUDGE[name][0], len(lines))
+               for name, lines in found.items() if len(lines) != SLACK_OUTSIDE_JUDGE[name][0]}
+    assert not changed, (
+        f"the number of slack uses outside judge() changed (listed, found): {changed}. "
+        "Update the count in SLACK_OUTSIDE_JUDGE and check its reason still holds.")

@@ -65,6 +65,18 @@ numbers there.
 
 ## What gets checked
 
+Every rule gives one of three answers: it is met, it is broken, or it is
+**too close to call**. Too close to call means the measurement is past the
+limit, but by no more than the map's slack for measuring error (listed under
+"Limits"). When the map lacks the data to judge a rule, it says "not
+checked". That is neither a pass nor a break, and it doesn't change the
+lot's answer. A lot is "illegal" when anything clearly breaks. It is "too
+close to call" when nothing clearly breaks but something is close. Otherwise
+it is "no problem found" (every rule was met or not checked). The map draws
+close lots in violet and puts a line under the headline count saying how
+many more are too close to call. Where a permit is on file, it settles a
+close call the same way it settles a break.
+
 Every lot with a home is measured against the rules for its zone. That covers
 the residential zones (R-20, R-12, R-8, R-5, R-2-5, RA, RB, RCX, RC, RD, RM,
 RMF, RS, RT) and homes in the commercial, office and waterfront zones (CL, CC, CSL,
@@ -94,13 +106,16 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   neighbor counts toward the total. The neighbors are the same ones the
   front yard rule uses, along every street the lot faces. Those rows also
   show as "older lot OK", but the zone's own floor space and height limits
-  stay.
+  stay. When an older lot is excused only because a lot rule is close, floor
+  space and height are judged under both the older and the current limits.
+  If one clearly breaks and the other is close, the answer is too close to
+  call. If one passes and the other doesn't, the answer is "not checked".
 
   A test counts as met only when every measurement it needs was taken and
   clears the bar outright, with no slack for measuring error. Any other
   short lot keeps failing. Where a measurement is missing or within the
-  margin for error, or there are no neighbors to compare with, the pop-up
-  says the map can't tell whether the rule excuses the lot, but the
+  slack for measuring error, or there are no neighbors to compare with, the
+  pop-up says the map can't tell whether the rule excuses the lot, but the
   shortfall still counts. The section also lets an existing home be
   enlarged, or replaced by one up to a third bigger and no taller, without a
   permit. That keeps an existing home rather than building one on an empty
@@ -163,9 +178,12 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   alley, 5 ft.
   Detached garages and sheds have a separate row for their own setbacks.
   The map estimates whether they qualify for the small shed or rear garage
-  exception from their floor space, heights and placement. It leaves
-  garages within 1 to 3 ft of a lot line unchecked when the exception
-  depends on doors, windows or an alley.
+  exception from their floor space, heights and placement. They get the
+  usual slack: 2.5 ft on the 1 ft setback and on placement, 10% on the 250,
+  500, 100 and 65 sq ft limits, and 5 ft on height. A garage drawn touching
+  a lot line is too close to call, not a clear break. A garage 1 to 3 ft
+  from a lot line stays "not checked" when the exception depends on doors,
+  windows or an alley, because the map can't see those.
 - **Floor space** compared with lot size. In the KR and OCH zones the limit
   is looser within 1,000 ft of a Metro station. Where a floor space limit
   applies, the map counts garages, sheds and other outbuildings. Outside
@@ -445,24 +463,29 @@ Other details that matter:
 
 - "Illegal" means *could not be permitted as new construction*. The ordinance
   lets these older buildings stay, and be rebuilt as they were.
-- Measurements come from public map data, not surveys. Every check leaves a
-  margin, but any single finding can be wrong. Yard findings are the least
-  certain: building outlines are traced from roofs, and lot lines and
-  buildings come from different sources. Yards get 2.5 ft of slack, which
-  covers measuring error and the 30 inches that eaves and roof overhangs may
-  reach into a yard. It applies to every home, even ones with little or no
-  overhang. A home drawn touching or crossing a
-  lot line is assumed to be a mapping error and its yards are skipped.
+- Measurements come from public map data, not surveys, so any single finding
+  can be wrong. To allow for that, every check has some slack. A measurement
+  past the limit by no more than the slack is "too close to call", not a
+  clear break. Only a measurement past the slack counts as a break. Yard
+  findings are the least certain: building outlines are traced from roofs,
+  and lot lines and buildings come from different sources. Yards get 2.5 ft
+  of slack, which covers measuring error and the 30 inches that eaves and
+  roof overhangs may reach into a yard. It applies to every home, even ones
+  with little or no overhang. A home drawn touching or crossing a lot line is
+  assumed to be a mapping error and its yards are skipped.
 - Other measurements also get some slack:
+  - **Distances from a street's center:** 5 ft, because the city's lines
+    trace the middle of the pavement.
   - **Building height:** 5 ft for uncertainty in the city's 3D data and in
     estimating where a sloped roof's eaves are.
   - **Floor space:** 10% because assessment records and the ordinance count
     different kinds of space.
-  - **Lot width:** 5% for differences between mapped lot edges and a survey.
-  - **Lot size and open space:** 3% for uncertainty in drawing lot boundaries,
-    building outlines and paving.
-  - **Building coverage:** 3% of the limit for uncertainty in the mapped lot
-    and roof outlines.
+  - **Lot width and street frontage:** 5% for differences between mapped lot
+    edges and a survey.
+  - **Lot size:** 3% for uncertainty in drawing lot boundaries.
+  - **Building coverage and open space:** 3 percentage points for
+    uncertainty in the mapped lot, roof outlines and paving.
+  - **Garages and sheds:** the same slack as above: 2.5 ft, 10% and 5 ft.
 - Front yards set by the neighbors are measured from building outlines
   traced from roofs, so a porch roof or overhang counts as part of the
   building, for a home and its neighbors alike. A home with a deep porch

@@ -1,10 +1,10 @@
 """Letting a city permit on file settle a rule row that fails for want of it.
 
-The checks in `checks.py` mark each row that fails, or can't be judged, only
-because the map can't see a permit the ordinance allows on that lot: the row
-gets the permit tags that could settle it (`RuleResult.permit_tags`), and
-`RuleResult.permit_can_allow` when the building is within the most such a
-permit can allow. `apply_permits` then looks at the lot's matched cases.
+The checks in `checks.py` mark each row that fails, is too close to call, or
+can't be judged, only because the map can't see a permit the ordinance allows
+on that lot: the row gets the permit tags that could settle it
+(`RuleResult.permit_tags`), and `RuleResult.permit_can_allow` when the
+building is within the most such a permit can allow. `apply_permits` then looks at the lot's matched cases.
 
 A case settles a row, turning it to `PERMIT_ON_FILE`, when one of its tags
 covers the row's rule (`TAG_RULE_IDS`) and either:
@@ -48,7 +48,7 @@ from alx_zoning_illegal_homes.permits.match import HOW_ORDER, CaseMatch
 from alx_zoning_illegal_homes.permits.tags import TAG_RULE_IDS
 
 from .checks import Findings
-from .rule_results import FAILS, NOT_CHECKED, PERMIT_ON_FILE, RuleResult, reason_kind
+from .rule_results import CLOSE, FAILS, NOT_CHECKED, PERMIT_ON_FILE, RuleResult, reason_kind
 
 DEVELOPMENT_WIDE = frozenset({
     "tract", "townhouse_row", "homes_near_eisenhower", "extra_height", "extra_floor_area"})
@@ -121,8 +121,8 @@ def apply_permits(findings: Findings, cases: list[dict], matches: list[CaseMatch
     "tags"; `matches` say how each was matched to the lot. `year_built` is
     the year the lot's oldest home was built, if known; without it, permits
     for building a new home settle nothing. Settled rows get
-    `PERMIT_ON_FILE` and `permit`, and the failing reasons go once no row
-    of their kind still fails.
+    `PERMIT_ON_FILE` and `permit`, and the failing reasons and close calls
+    go once no row of their kind still fails or is too close to call.
     """
     how_by_case: dict[str, str] = {}
     for match in matches:
@@ -131,7 +131,7 @@ def apply_permits(findings: Findings, cases: list[dict], matches: list[CaseMatch
             how_by_case[match.case] = match.how
     settled_kinds = set()
     for row in findings.results:
-        if row.status not in (FAILS, NOT_CHECKED):
+        if row.status not in (FAILS, CLOSE, NOT_CHECKED):
             continue
         found = _covering(row, cases, how_by_case, year_built)
         settling = [item for item in found if item[2]]
@@ -150,6 +150,11 @@ def apply_permits(findings: Findings, cases: list[dict], matches: list[CaseMatch
     gone = settled_kinds - still_failing
     if gone:
         findings.reasons = [reason for reason in findings.reasons if reason.kind not in gone]
+    still_close = {reason_kind(row.rule) for row in findings.results if row.status == CLOSE}
+    gone_close = settled_kinds - still_close
+    if gone_close:
+        findings.close_calls = [call for call in findings.close_calls
+                                if call.kind not in gone_close]
 
 
 def _description(case: dict) -> str:

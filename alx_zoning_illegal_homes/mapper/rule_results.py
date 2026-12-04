@@ -15,6 +15,8 @@ from .rules import (MAX_TOWNHOUSE_ROW_LENGTH, MAX_TOWNHOUSES_IN_ROW, OLDER_LOTS,
 
 FAILS, PASSES, NOT_CHECKED, NO_RULE, NOT_REQUIRED = (
     "fails", "passes", "not_checked", "no_rule", "not_required")
+# Past the limit, but by no more than the map's slack for measuring error.
+CLOSE = "close"
 # A lot rule this older lot falls short of, but which the rule for older
 # lots excuses. Counts as passing; the row keeps the shortfall on show.
 OLDER_LOT = "older_lot"
@@ -96,13 +98,9 @@ ROOF_OPEN_SPACE = (
     "Many zones also let a landscaped roof or other outdoor space above the ground "
     "count, if the city's planning director agrees. The map can't see those, so an "
     "apartment building may have more open space than it shows.")
-BENEFIT_OF_DOUBT = ("Measurements from the city's map and records aren't exact, so "
-                    "the map gives it the benefit of the doubt.")
-YARD_BENEFIT_OF_DOUBT = (
-    "The city's building outlines are traced from roof edges, and the zoning rules "
-    "let eaves and roof overhangs reach up to 30 inches into a yard, so the walls "
-    "may well be far enough back. With that and some room for measuring error, "
-    "the map gives it the benefit of the doubt.")
+YARD_EAVES_NOTE = (
+    "The city's building outlines are traced from roof edges, and eaves may reach up "
+    "to 30 inches into a yard, so the walls may be far enough back.")
 
 # Rows the approved site plan of a planned district sets, along with every yard row.
 SITE_PLAN_RULES = ("lot_area", "frontage", "width")
@@ -126,8 +124,8 @@ class RuleResult:
     shapes: dict = field(default_factory=dict)   # name -> shapely geometry, lot coordinates
     buildings: list[int] = field(default_factory=list)  # indexes into LotFacts.all_buildings
     # The permit tags (see permits/tags.py) the ordinance lets settle this row on
-    # this lot. Set only where the row fails, or can't be judged, for want of a
-    # permit the map can't see.
+    # this lot. Set only where the row fails, is too close to call, or can't be
+    # judged, for want of a permit the map can't see.
     permit_tags: tuple[str, ...] = ()
     # True when the building is also within the most such a permit can allow.
     # A row with permit_tags but not this flag is past that ceiling.
@@ -276,21 +274,38 @@ def substandard_lot_explanation(row: "RuleResult", zone_label: str, outcome: str
     return " ".join(parts)
 
 
-def substandard_lot_note(zone_label: str, outcome: str) -> str:
-    """The lot's note on how the rule for undersized lots (section 12-402) treats it."""
+def substandard_lot_note(zone_label: str, outcome: str, close: bool = False) -> str:
+    """The lot's note on how the rule for undersized lots (section 12-402) treats it.
+
+    `close` is True when every shortfall is too close to call, so the note
+    says the lot may fall short rather than that it does.
+    """
+    excused = None
+    if outcome in ("minimum", "block_face"):
+        why = ({"minimum": f"it has at least {SUBSTANDARD_LOTS.share_of_minimum:.0%} of each "
+                           "minimum",
+                "block_face": "it is at least as large, wide and long on the street as half "
+                              "the developed lots in the same zone on its block face"}[outcome])
+        excused = (f"section 12-402 lets it hold a home without a special permit because "
+                   f"{why}. The home is held to the zone's other rules.")
+    if close:
+        result = excused or {
+            "permit": "it meets neither test in section 12-402 that would let it hold a home "
+                      "without a special permit.",
+            "unknown": "the map can't tell whether section 12-402 lets it hold a home without "
+                       "a special permit.",
+        }[outcome]
+        return (f"This lot may fall short of what the {zone_label} asks of new lots; that's "
+                f"within the map's measuring error, so it's too close to call. If it does, "
+                f"{result}")
     short = f"This lot falls short of what the {zone_label} asks of new lots"
+    if excused:
+        return f"{short}, but {excused}"
     if outcome == "permit":
         return (f"{short}, and it meets neither test in section 12-402 that would let it "
                 "hold a home without a special permit.")
-    if outcome == "unknown":
-        return (f"{short}. The map can't tell whether section 12-402 lets it hold a home "
-                "without a special permit, so it counts the shortfall.")
-    why = ({"minimum": f"it has at least {SUBSTANDARD_LOTS.share_of_minimum:.0%} of each "
-                       "minimum",
-            "block_face": "it is at least as large, wide and long on the street as half "
-                          "the developed lots in the same zone on its block face"}[outcome])
-    return (f"{short}, but section 12-402 lets it hold a home without a special permit "
-            f"because {why}. The home is held to the zone's other rules.")
+    return (f"{short}. The map can't tell whether section 12-402 lets it hold a home "
+            "without a special permit, so it counts the shortfall.")
 
 
 def older_lot_limit_explanation(zone_label: str, what: str, usual: str | None) -> str:
@@ -330,39 +345,57 @@ def _show(value: float, unit: str, precise: bool = False) -> str:
     return f"{value:,.1f}"
 
 
-def margin_explanation(row: RuleResult) -> str | None:
-    """Say why a row passes with a number on the wrong side of its limit, or None.
+WITHIN_ERROR = "That's within the map's measuring error, so it's too close to call."
+ROUNDING = 1e-9
 
-    The checks only fail a rule when a home misses it by more than a margin
-    left for measuring error, so a row can pass with a number on the wrong
-    side of the limit, such as a 33 ft home under a 30 ft height limit. Yard
-    rows also mention roof overhangs, which the margin allows for.
+
+def judge(measured: float, limit: float, slack: float, kind: str = "min",
+          relative: bool = False) -> str:
+    """Compare a measurement with a limit, allowing for measuring error.
+
+    Returns `PASSES` if the limit is met, `CLOSE` if it is missed by no more
+    than the slack, and `FAILS` otherwise. `kind` is "min" when the measurement
+    must be at least the limit, "max" when at most. With `relative`, the slack
+    is a share of the limit rather than a fixed amount.
+
+    Differences smaller than `ROUNDING` are taken as none, so a building drawn
+    exactly at a limit isn't called short by the last digit of a geometry
+    calculation (7.999999999999999 ft against 8 ft).
     """
-    if row.status != PASSES or row.measured is None or row.required is None:
+    allowance = limit * slack if relative else slack
+    shortfall = limit - measured if kind == "min" else measured - limit
+    if shortfall <= ROUNDING:
+        return PASSES
+    return CLOSE if shortfall <= allowance + ROUNDING else FAILS
+
+
+def close_explanation(row: RuleResult) -> str | None:
+    """Say why a row is too close to call, with its numbers, or None for other rows."""
+    if row.status != CLOSE or row.measured is None or row.required is None:
         return None
-    if row.limit == "min" and row.measured < row.required:
-        side, word = "under", "minimum"
-    elif row.limit == "max" and row.measured > row.required:
+    if row.limit == "max":
         side, word = "over", "limit"
     else:
-        return None
+        side, word = "under", "minimum"
     measured, required = _show(row.measured, row.unit), _show(row.required, row.unit)
     if measured == required:
         measured = _show(row.measured, row.unit, precise=True)
         required = _show(row.required, row.unit, precise=True)
-    benefit = YARD_BENEFIT_OF_DOUBT if row.rule.startswith("yard:") else BENEFIT_OF_DOUBT
-    return f"About {measured}, a little {side} the {required} {word}. {benefit}"
+    text = f"About {measured}, a little {side} the {required} {word}. {WITHIN_ERROR}"
+    if row.rule.startswith("yard:"):
+        text += " " + YARD_EAVES_NOTE
+    return text
 
 
-def explain_margin(results: list[RuleResult]) -> None:
-    """Explain rows that pass only thanks to the margin left for measuring error.
+def explain_close_calls(results: list[RuleResult]) -> None:
+    """Explain rows that are too close to call.
 
     Each such row without an explanation of its own gets the one from
-    `margin_explanation`. Changes the rows in place.
+    `close_explanation`. Changes the rows in place.
     """
     for row in results:
         if not row.explanation:
-            row.explanation = margin_explanation(row)
+            row.explanation = close_explanation(row)
 
 
 def height_explanation(estimate) -> str:
@@ -534,18 +567,24 @@ def named_street_setback_explanation(label: str, distance: float, required: floa
 
 def named_street_setback_reason(label: str, distance: float, required: float,
                                 from_centerline: bool, stretch: str, section: str,
-                                what: str = "the home") -> str:
+                                what: str = "the home", close: bool = False) -> str:
     """The reason a lot breaks a section 7-1006 setback, in one sentence.
 
     `what` names the building that stands too close. A home is taken as read;
     an outbuilding is named, since the home itself may stand far enough back.
+    With `close`, it states the numbers without calling them a break, for a
+    building within the map's measuring error of the setback.
     """
     measured_from = "the center of the street" if from_centerline else "the front lot line"
     where = f"on {label} {stretch}".strip()
+    rule = (f"buildings {where} must stand at least {format_feet(required)} back from it "
+            f"(section {section}).")
+    if close:
+        building = "The home" if what == "the home" else f"{what[0].upper()}{what[1:]} on the lot"
+        return f"{building} is about {format_feet(distance)} from {measured_from}; {rule}"
     which = "" if what == "the home" else f"{what} on the lot is "
     return (f"Too close to {label}: {which}about {format_feet(distance)} from {measured_from}, but "
-            f"buildings {where} must stand at least {format_feet(required)} back from it "
-            f"(section {section}).")
+            f"{rule}")
 
 
 def height_near_street_waived_explanation(rules_label: str) -> str:
@@ -648,10 +687,19 @@ def _neighbors_set_back(distances: list[float], homes_only: bool) -> str:
 
 
 def contextual_front_yard_reason(street: str, gap: float, distances: list[float],
-                                 homes_only: bool, zone_label: str, cap: float) -> str:
-    """The reason a home stands too close to the street for its neighbors."""
-    text = (f"Too close to {street}: set back about {format_feet(gap)}, but "
-            f"{_neighbors_set_back(distances, homes_only)}")
+                                 homes_only: bool, zone_label: str, cap: float,
+                                 close: bool = False) -> str:
+    """The reason a home stands too close to the street for its neighbors.
+
+    With `close`, it states the numbers without calling them a break, for a
+    home within the map's measuring error of its neighbors.
+    """
+    if close:
+        text = (f"Set back about {format_feet(gap)} from {street}; "
+                f"{_neighbors_set_back(distances, homes_only)}")
+    else:
+        text = (f"Too close to {street}: set back about {format_feet(gap)}, but "
+                f"{_neighbors_set_back(distances, homes_only)}")
     if min(distances) > cap:
         return f"{text}, and the {zone_label} asks for at least {format_feet(cap)}."
     return f"{text}."

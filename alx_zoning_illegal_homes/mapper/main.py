@@ -33,6 +33,8 @@ PROPERTY_NAMES = {
     "district": "district",
     "fallback_zone": "fallback_zone",
     "ordinary_reasons": "ordinary_reasons",
+    "close_reasons": "close",
+    "ordinary_close_reasons": "ordinary_close",
     "case": "case",
     "skipped": "skipped",
     "permit_count": "permits",
@@ -152,7 +154,7 @@ def export(results, path: Path = OUTPUT) -> None:
     for row in results.itertuples(index=True):
         record = row._asdict()
         properties = {}
-        if record["status"] in ("illegal", "ok"):
+        if record["status"] in ("illegal", "close", "ok"):
             properties["id"] = int(row.Index)
         for column, name in PROPERTY_NAMES.items():
             value = _clean(record.get(column))
@@ -172,6 +174,12 @@ def export(results, path: Path = OUTPUT) -> None:
         ordinary_kinds = record.get("ordinary_kinds")
         for kind in ordinary_kinds if isinstance(ordinary_kinds, list) else []:
             properties[f"ordinary_{kind}"] = 1
+        close_kinds = record.get("close_kinds")
+        for kind in close_kinds if isinstance(close_kinds, list) else []:
+            properties[f"close_{kind}"] = 1
+        ordinary_close_kinds = record.get("ordinary_close_kinds")
+        for kind in ordinary_close_kinds if isinstance(ordinary_close_kinds, list) else []:
+            properties[f"ordinary_close_{kind}"] = 1
         properties["problems"] = len(record.get("kinds") or [])
         features.append({
             "type": "Feature",
@@ -192,7 +200,7 @@ def write_needed_permits(results, path: Path = NEEDED_PERMITS) -> int:
 
     Returns how many there are.
     """
-    checked = results[results["status"].isin(["illegal", "ok"])]
+    checked = results[results["status"].isin(["illegal", "close", "ok"])]
     cases = sorted({permit["case"] for permits in checked["permits"]
                     if isinstance(permits, list) for permit in permits})
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -229,14 +237,16 @@ def main() -> None:
     export(results)
     version = write_data_version()
     needed = write_needed_permits(results)
-    checked = results[results["status"].isin(["illegal", "ok"])]
+    checked = results[results["status"].isin(["illegal", "close", "ok"])]
     illegal = (checked["status"] == "illegal").sum()
+    close = (checked["status"] == "close").sum()
     planned = checked["district"].notna().sum()
     print(f"Checked {len(checked):,} lots with homes.")
     print(f"{planned:,} of them are in planned districts, judged by what "
           "their approved plans allow.")
     print(f"{illegal:,} ({illegal / len(checked):.0%}) break at least one "
           "of today's zoning rules.")
+    print(f"{close:,} more are too close to call.")
     print(f"Wrote {OUTPUT}")
     print(f"Wrote {count:,} lot files to {LOTS_DIR}")
     print(f"The lot data's version is {version}")

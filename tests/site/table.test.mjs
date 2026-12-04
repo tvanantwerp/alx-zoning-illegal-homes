@@ -150,3 +150,23 @@ test("permit on file keeps the shortfall in the bar and squares", () => {
   assert.match(rulesTable({ label: "x", rules: [on] }, null), /<i class="older"/);
   assert.match(lotSquares(on), /box older/);
 });
+
+test("close calls get their own pill and bar", () => {
+  const html = rulesTable({ label: "R-8", rules: [row({ status: "close", measured: 7800 })] }, null);
+  assert.match(html, /class="pill close[^"]*"[^>]*>TOO CLOSE</);
+  assert.match(html, /<i class="close"/);
+});
+test("verdict lists breaks and close calls separately", () => {
+  const v = verdict({ rules: [row(), row({ rule: "height", name: "Height", status: "close" })] });
+  assert.match(v, /Breaks 1 rule: [^]*Lot size[^]*Too close to call: [^]*Height/);
+  assert.doesNotMatch(v.split("Too close to call")[0], /Height/);
+  assert.equal(verdict({ rules: [row({ status: "close" })] }).startsWith("Too close to call"), true);
+});
+test("close rows take keyboard focus like failing ones", () => {
+  const html = rulesTable({ label: "x", rules: [row({ status: "close" }), row({ rule: "p", status: "passes" })] }, null);
+  assert.match(html, /<tr role="row" data-rule="lot_area" tabindex="0">/);
+  assert.match(html, /<tr role="row" data-rule="p">/);
+});
+test("a close lot size gets a note in the squares", () => {
+  assert.match(lotSquares(row({ status: "close", measured: 7800 })), /too close to call/);
+});

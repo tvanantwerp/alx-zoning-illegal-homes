@@ -11,7 +11,7 @@ from alx_zoning_illegal_homes.mapper.rule_results import (FAILS, NOT_CHECKED, NO
                                                           PASSES, reason_kind)
 from alx_zoning_illegal_homes.mapper.rules import ZONES, planned_district_rules
 
-from .helpers import between_neighbors, check
+from .helpers import MAIN, between_neighbors, check
 
 LOT = box(0, 0, 100, 150)
 # 30 ft from Main St's centerline, so 60 ft is allowed at its front wall.
@@ -47,11 +47,19 @@ def test_building_within_twice_its_distance_passes():
     assert "about 30 ft from the center of Main" in row.explanation
 
 
-def test_a_little_over_passes_within_the_margin():
-    kinds, row, _ = _apartments(68)
-    assert row.status == PASSES and "height" not in kinds
-    assert "a little over" in row.explanation
+def test_a_little_over_is_too_close_to_call():
+    kinds, row, findings = _apartments(68)
+    assert row.status == "close" and "height" not in kinds
     assert "5 ft of distance" in row.explanation
+    assert "a little over" in row.explanation
+    assert [call.text for call in findings.close_calls] == [
+        "The home, about 68 ft tall, is about 30 ft from the center of Main; at most 60 ft "
+        "is allowed there. That's within the map's measuring error, so it's too close to call."]
+
+
+def test_three_feet_over_is_too_close_to_call_and_far_over_fails():
+    assert _apartments(63)[1].status == "close"
+    assert _apartments(71)[1].status == FAILS
 
 
 def test_upper_floors_that_step_back_pass():
@@ -150,7 +158,7 @@ def test_split_divided_carriageways_keep_the_same_limit():
     far = [(x, y - 40) for x, y in near]
     home = box(50, 5, 60, 45)
     def result(lines):
-        facts = _facts([Street("MAIN", LineString(line), True) for line in lines], height=125)
+        facts = _facts([Street("MAIN", LineString(line), True) for line in lines], height=110)
         facts.homes[0].shape = home
         facts.all_buildings = [home]
         return _row(check_lot(facts))
@@ -196,3 +204,14 @@ def test_private_riddle_walk_segments_are_excluded(monkeypatch):
     }, geometry=[NEAR_SIDE.line, FAR_SIDE.line])
     monkeypatch.setattr(loader, "load_layer", lambda _: source)
     assert list(loader.load_streets().geometry) == [FAR_SIDE.line]
+
+
+def test_close_measured_height_stays_close_beside_an_unmeasured_home():
+    facts = _facts([MAIN], height=68)
+    facts.homes.append(Home(shape=box(10, 80, 50, 100), floor_area=500))
+    facts.all_buildings.append(facts.homes[-1].shape)
+    findings = check_lot(facts)
+    row = _row(findings)
+    assert row.status == "close" and row.measured == 68
+    assert row.explanation.startswith("Some building heights are unknown.")
+    assert [call.kind for call in findings.close_calls] == ["height"]

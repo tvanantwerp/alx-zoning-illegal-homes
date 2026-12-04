@@ -202,7 +202,7 @@ def write_lot_files(results: GeoDataFrame, facts: dict[int, LotFacts],
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
     count = 0
-    checked = results[results["status"].isin(["illegal", "ok"])]
+    checked = results[results["status"].isin(["illegal", "close", "ok"])]
     for lot_id, row in checked.iterrows():
         if lot_id not in facts:
             raise KeyError(f"Lot {int(lot_id)} was checked but its facts were not kept, "

@@ -35,6 +35,8 @@
     --rule: #ddd4c6;
     --pass: #3f6f63;
     --pass-soft: #dde9e3;
+    --close: #6b3fa0;
+    --close-soft: #e8def3;
     --older: #3c5a82;
     --older-soft: #dfe6f0;
     --accent-soft: #f5dcd2;
@@ -45,6 +47,8 @@
     --serif: "Iowan Old Style", Palatino, Georgia, serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --ok: #9db8b0;
+    --on-ok: #1f1b16;
+    --on-close: #ffffff;
     --unchecked: #d9d4cb;
     --planned: #a9a3cf;
     --p1: #f3b469;
@@ -70,6 +74,8 @@
     --rule: #3a352e;
     --pass: #7fb3a4;
     --pass-soft: #23352f;
+    --close: #b99be0;
+    --close-soft: #2e2340;
     --older: #8eaad3;
     --older-soft: #232c3a;
     --accent: #ec6a48;
@@ -79,6 +85,8 @@
     --shed: #5f584e;
     --street: #36322b;
     --ok: #5d7d74;
+    --on-ok: #ffffff;
+    --on-close: #1f1b16;
     --unchecked: #4a4640;
     --planned: #6f6a9a;
     --p1: #f3b469;
@@ -188,6 +196,7 @@
   .verdict { font-weight: 600; margin: 6px 0; }
   .verdict.illegal { color: var(--accent); }
   .verdict.ok { color: var(--pass); }
+  .verdict.close { color: var(--close); }
   ul.reasons { margin: 6px 0 0; padding-left: 18px; }
   ul.reasons li { margin-bottom: 5px; }
   .notes { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
@@ -240,14 +249,19 @@
   /* No lot colors to explain until the lots have loaded. */
   #loading ~ #map-key { display: none; }
   #map-key .swatch { width: 12px; height: 12px; border-radius: 2px; }
-  #map-key .swatch.ok { background: var(--ok); }
   /* Unchecked lots are drawn faint on the map, so the swatch is too. */
   #map-key .swatch.unchecked { background: color-mix(in srgb, var(--unchecked) 35%, var(--card)); }
   #map-key .steps { display: flex; gap: 2px; align-items: center; }
   #map-key .step {
-    min-width: 20px; padding: 2px 3px; border-radius: 2px; text-align: center;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-sizing: border-box; min-width: 22px; height: 20px; padding: 0 4px;
+    border-radius: 2px; line-height: 1;
     font-weight: 600; font-variant-numeric: tabular-nums;
   }
+  #map-key .s0 { background: var(--ok); color: var(--on-ok); }
+  #map-key .sq { background: var(--close); color: var(--on-close); }
+  /* The key lets clicks through to the map, except on the steps that have a tooltip. */
+  #map-key .step[title] { pointer-events: auto; cursor: help; }
   #map-key .s1 { background: var(--p1); color: var(--on-p1); }
   #map-key .s2 { background: var(--p2); color: var(--on-p2); }
   #map-key .s3 { background: var(--p3); color: var(--on-p3); }
@@ -337,6 +351,7 @@
     transition: opacity .15s;
   }
   .tag.fail { border-color: var(--accent); color: var(--accent); }
+  .tag.close { border-color: var(--close); color: var(--close); }
   .tag.hl { z-index: 1; }
   .tag.street { background: none; border: 0; color: var(--muted); font: 700 11px/1 var(--mono); letter-spacing: .12em; }
 
@@ -367,6 +382,7 @@
   table.report .col-extra { border-left: 1px solid var(--rule); padding-left: 10px; white-space: nowrap; }
   .pill { font: 700 10.5px/1 var(--mono); letter-spacing: .06em; padding: 4px 6px; border-radius: 4px; white-space: nowrap; }
   .pill.fail { background: var(--accent-soft); color: var(--accent); }
+  .pill.close { background: var(--close-soft); color: var(--close); }
   .pill.pass { background: var(--pass-soft); color: var(--pass); }
   .pill.older { background: var(--older-soft); color: var(--older); }
   .pill.permit { background: var(--older-soft); color: var(--older); }
@@ -382,6 +398,7 @@
   .bar { position: relative; height: 8px; background: var(--paper); border-radius: 4px; min-width: 80px; }
   .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--pass); }
   .bar i.fail { background: var(--accent); }
+  .bar i.close { background: var(--close); }
   .bar i.older { background: var(--older); }
   .bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
   .explain { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; cursor: help; }
@@ -459,6 +476,7 @@
     <div class="what-if" id="what-if" hidden>What-if: planned districts judged by ordinary zoning</div>
     <div class="big" id="share">–</div>
     <div class="caption" id="share-caption">Loading the map data…</div>
+    <div class="caption" id="close-caption" hidden></div>
   </div>
 
   <h2 id="search-heading">Find an address</h2>
@@ -485,11 +503,12 @@
 
   <h2>Colors</h2>
   <div class="legend">
+    <span class="swatch" style="background:var(--ok)"></span><span>No problem found with the selected rules</span>
+    <span class="swatch" style="background:var(--close)"></span><span>Too close to call: within the map's measuring error of a limit</span>
     <span class="swatch" style="background:var(--p1)"></span><span>Breaks 1 kind of rule</span>
     <span class="swatch" style="background:var(--p2)"></span><span>Breaks 2 kinds</span>
     <span class="swatch" style="background:var(--p3)"></span><span>Breaks 3 kinds</span>
     <span class="swatch" style="background:var(--p4)"></span><span>Breaks 4 or more</span>
-    <span class="swatch" style="background:var(--ok)"></span><span>No problem found with the selected rules</span>
     <span class="swatch" style="background:var(--unchecked)"></span><span>Not checked: no home found on the lot (shared community land, shops, offices, parks), or no zone rules this map can use</span>
   </div>
 
@@ -499,6 +518,9 @@
       the city's Zoning Ordinance (as amended through November 2026): lot size, lot width and street
       frontage, side and rear yards, floor space, height, open space, and
       whether that kind of home is allowed in the zone at all.</p>
+    <p>"Too close to call" means a measurement is past a limit, but by less
+      than the map's margin for measuring error. The map can't tell whether
+      the home really breaks that rule.</p>
     <p><strong>These homes are not in trouble.</strong> The ordinance lets
       older buildings that no longer fit the rules stay, and even be rebuilt
       as they were. "Illegal" here means: if this lot were empty, nobody
@@ -506,7 +528,9 @@
     <p>Things to keep in mind:</p>
     <ul>
       <li>Measurements come from the city's public map data, not from
-        surveys. Each check leaves a margin for error, but a finding for any
+        surveys. A lot is only shown as breaking a rule when it is past the
+        limit by more than a margin for measuring error. Lots within that
+        margin are shown as too close to call. Even so, a finding for any
         single lot can still be wrong. Yard findings are the least certain,
         because building outlines are traced from roofs.</li>
       <li>Front yards are mostly not checked. In most zones the required
@@ -546,6 +570,8 @@
     <div class="key-title">Number of selected rules broken</div>
     <div class="key-row">
       <span class="steps">
+        <span class="step s0" title="None found: no problem found with the selected rules" aria-label="0: none found">0</span>
+        <span class="step sq" title="Too close to call: within the map's measuring error of a limit" aria-label="?: too close to call">?</span>
         <span class="step s1">1</span>
         <span class="step s2">2</span>
         <span class="step s3">3</span>
@@ -553,7 +579,6 @@
       </span>
     </div>
     <div class="key-row">
-      <span class="key-item"><span class="swatch ok"></span>None found</span>
       <span class="key-item"><span class="swatch unchecked"></span>Not checked</span>
     </div>
   </div>
@@ -601,6 +626,10 @@ let ordinaryRules = false;
 function flagFor(kind, inDistrict) {
   return (ordinaryRules && inDistrict ? "ordinary_" : "has_") + kind;
 }
+/** Name of the map-data flag saying a lot is too close to call on one kind of rule. */
+function closeFlagFor(kind, inDistrict) {
+  return (ordinaryRules && inDistrict ? "ordinary_close_" : "close_") + kind;
+}
 const escapeHtml = text => String(text).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const asList = value => Array.isArray(value) ? value : value ? JSON.parse(value) : [];
 
@@ -630,11 +659,21 @@ function problemCountExpression() {
   return terms.length ? ["+", 0, ...terms] : 0;
 }
 
+/** Count of selected rule kinds a lot is too close to call on, as a map style expression. */
+function closeCountExpression() {
+  const terms = [...selected].map(kind => ["case",
+    ["case", ["has", "district"], ["has", closeFlagFor(kind, true)], ["has", closeFlagFor(kind, false)]],
+    1, 0]);
+  return terms.length ? ["+", 0, ...terms] : 0;
+}
+
 function fillColorExpression() {
   const count = problemCountExpression();
+  const closeCount = closeCountExpression();
   return [
     "case",
     ["==", ["get", "status"], "not_checked"], themeColor("unchecked"),
+    ["all", ["==", count, 0], [">", closeCount, 0]], themeColor("close"),
     ["==", count, 0], themeColor("ok"),
     ["==", count, 1], themeColor("p1"),
     ["==", count, 2], themeColor("p2"),
@@ -652,6 +691,11 @@ function breaksSelected(properties) {
   return [...selected].some(kind => properties[flagFor(kind, !!properties.district)]);
 }
 
+/** Whether a lot is too close to call on a selected rule. */
+function closeOnSelected(properties) {
+  return [...selected].some(kind => properties[closeFlagFor(kind, !!properties.district)]);
+}
+
 /**
  * The share of checked home lots that break a selected rule. When planned
  * districts are judged by ordinary zoning, a label above the number and the
@@ -662,6 +706,8 @@ function updateHeadline() {
   document.getElementById("what-if").hidden = !ordinaryRules;
   const share = document.getElementById("share");
   const caption = document.getElementById("share-caption");
+  const closeCaption = document.getElementById("close-caption");
+  closeCaption.hidden = true;
   if (!selected.size) {
     share.textContent = "–";
     caption.textContent = "No rules selected. Tick at least one rule below to count homes that break it.";
@@ -678,6 +724,9 @@ function updateHeadline() {
     (ordinaryRules
       ? `would break at least one ${rules} if ordinary zoning applied in planned districts.`
       : `break at least one ${all ? "current rule" : rules}.`);
+  const close = checked.filter(f => !breaksSelected(f.properties) && closeOnSelected(f.properties)).length;
+  closeCaption.hidden = close === 0;
+  closeCaption.innerHTML = `Another <strong>${close.toLocaleString()}</strong> ${close === 1 ? "is" : "are"} too close to call.`;
 }
 
 /**
@@ -735,6 +784,9 @@ function describe(properties, full) {
   const reasons = asList(useOrdinary ? properties.ordinary_reasons : properties.reasons);
   const otherReasons = district
     ? asList(useOrdinary ? properties.reasons : properties.ordinary_reasons) : [];
+  const closeCalls = asList(useOrdinary ? properties.ordinary_close : properties.close);
+  const otherClose = district
+    ? asList(useOrdinary ? properties.close : properties.ordinary_close) : [];
   const notes = asList(properties.notes);
   const plan = `the approved plan for ${district}`;
   const ordinaryZoning = `ordinary ${properties.fallback_zone} zoning`;
@@ -742,13 +794,17 @@ function describe(properties, full) {
     : useOrdinary ? `Judged by ${ordinaryZoning}, as if ${district} had no approved plan.`
     : `Judged by ${plan}.`;
   const otherName = useOrdinary ? plan : ordinaryZoning;
+  const closeNote = n => n ? ` and be too close to call on ${ruleCount(n)}` : "";
   const compared = !district ? ""
-    : `Under ${otherName} it would break ${ruleCount(otherReasons.length)}.`;
+    : `Under ${otherName} it would break ${ruleCount(otherReasons.length)}${closeNote(otherClose.length)}.`;
+  const list = items => `<ul class="reasons">${items.map(r => `<li>${escapeHtml(r)}</li>`).join("")}</ul>`;
   const otherView = !district || !full ? ""
     : `<div class="notes"><strong>Under ${escapeHtml(otherName)} instead:</strong> ` +
       (otherReasons.length
-        ? `it would break ${ruleCount(otherReasons.length)}.<ul class="reasons">${otherReasons.map(r => `<li>${escapeHtml(r)}</li>`).join("")}</ul>`
-        : "no problems found.") + `</div>`;
+        ? `it would break ${ruleCount(otherReasons.length)}${closeNote(otherClose.length)}.${list(otherReasons)}`
+        : otherClose.length ? `no clear problems, but it would be too close to call on ${ruleCount(otherClose.length)}.`
+        : "no problems found.") +
+      (otherClose.length ? `<div class="verdict close">Too close to call:</div>${list(otherClose)}` : "") + `</div>`;
   const meta = [
     properties.zone ? "Zone " + properties.zone : null,
     properties.type,
@@ -763,6 +819,22 @@ function describe(properties, full) {
     return html + `<div class="notes">${properties.use ? escapeHtml(properties.use) + ". " : ""}` +
       `${escapeHtml(SKIPPED[properties.skipped]?.(properties) || "Not checked.")}</div>`;
   }
+  const more = (all, shown) => !full && all.length > shown.length
+    ? `<div class="notes">+ ${all.length - shown.length} more. Click for all.</div>` : "";
+  const facts = [
+    properties.lot_area ? `Lot: ${properties.lot_area.toLocaleString()} sq ft` : null,
+    properties.width ? `Width: ${Math.round(properties.width)} ft` : null,
+    properties.frontage ? `Street frontage: ${Math.round(properties.frontage)} ft` : null,
+    properties.height ? `Height: about ${Math.round(properties.height)} ft` : null,
+  ].filter(Boolean).join(" · ");
+  const factsLine = full && facts ? `<div class="notes">${facts}</div>` : "";
+  if (!reasons.length && closeCalls.length) {
+    const shownClose = full ? closeCalls : closeCalls.slice(0, 3);
+    html += `<div class="verdict close">Too close to call:</div>` + list(shownClose) + more(closeCalls, shownClose);
+    if (judgedBy) html += `<div class="notes">${escapeHtml(judgedBy)}${full ? "" : " " + escapeHtml(compared)}</div>`;
+    return html + factsLine + otherView +
+      (full && notes.length ? `<div class="notes">${notes.map(escapeHtml).join("<br><br>")}</div>` : "");
+  }
   if (!reasons.length) {
     const verdict = !district ? "No problems found with current rules."
       : useOrdinary ? `Passes ${ordinaryZoning}.`
@@ -773,20 +845,14 @@ function describe(properties, full) {
   }
   const shown = full ? reasons : reasons.slice(0, 3);
   html += `<div class="verdict illegal">Could not be built today:</div>` +
-    `<ul class="reasons">${shown.map(r => `<li>${escapeHtml(r)}</li>`).join("")}</ul>`;
-  if (!full && reasons.length > shown.length) {
-    html += `<div class="notes">+ ${reasons.length - shown.length} more. Click for all.</div>`;
+    list(shown) + more(reasons, shown);
+  if (closeCalls.length) {
+    const shownClose = full ? closeCalls : closeCalls.slice(0, 3);
+    html += `<div class="verdict close">Too close to call:</div>` + list(shownClose) + more(closeCalls, shownClose);
   }
   if (judgedBy) html += `<div class="notes">${escapeHtml(judgedBy)}${full ? "" : " " + escapeHtml(compared)}</div>`;
   if (full) {
-    const facts = [
-      properties.lot_area ? `Lot: ${properties.lot_area.toLocaleString()} sq ft` : null,
-      properties.width ? `Width: ${Math.round(properties.width)} ft` : null,
-      properties.frontage ? `Street frontage: ${Math.round(properties.frontage)} ft` : null,
-      properties.height ? `Height: about ${Math.round(properties.height)} ft` : null,
-    ].filter(Boolean).join(" · ");
-    if (facts) html += `<div class="notes">${facts}</div>`;
-    html += otherView;
+    html += factsLine + otherView;
     if (notes.length) html += `<div class="notes">${notes.map(escapeHtml).join("<br><br>")}</div>`;
   }
   return html;

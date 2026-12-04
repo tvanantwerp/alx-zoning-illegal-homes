@@ -194,3 +194,11 @@ def test_matched_cases_are_listed_with_links_and_settled_rows_carry_the_case():
 def test_lot_without_cases_has_no_permits_list():
     facts = facts_for(box(0, 0, 40, 100))
     assert "permits" not in lot_drawing(7, {**record_for(facts), "permits": []}, facts)
+
+
+def test_close_lot_gets_a_file(tmp_path):
+    facts = facts_for(box(0, 0, 40, 100))
+    frame = gpd.GeoDataFrame(
+        [{**record_for(facts), "status": "close", "geometry": facts.shape}], index=[3])
+    assert write_lot_files(frame, {3: facts}, tmp_path) == 1
+    assert (tmp_path / "3.json").exists()

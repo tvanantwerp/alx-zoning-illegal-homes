@@ -10,7 +10,7 @@ from alx_zoning_illegal_homes.mapper.block_faces import BlockFaces, FrontSetback
 from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
 from alx_zoning_illegal_homes.mapper.lot_lines import Street, classify, front_for_yard
 from alx_zoning_illegal_homes.mapper.rule_results import (
-    FAILS, NOT_CHECKED, NOT_REQUIRED, PASSES)
+    CLOSE, FAILS, NOT_CHECKED, NOT_REQUIRED, PASSES, WITHIN_ERROR)
 from alx_zoning_illegal_homes.mapper.rules import RB_HISTORIC, ZONES
 
 from .helpers import MAIN, between_neighbors
@@ -201,14 +201,46 @@ def test_home_set_back_further_than_its_neighbors_fails():
                for reason in findings.reasons)
 
 
-def test_a_little_further_back_than_the_neighbors_passes_on_the_margin():
-    row, _ = _with_block_face("R-8", box(10, 30, 50, 65), [20, 28])
-    assert row.status == PASSES and row.required == 28 and row.limit == "max"
+def _yard_close_calls(findings):
+    return [reason.text for reason in findings.close_calls if reason.kind == "yards"]
 
 
-def test_a_little_short_of_the_neighbors_passes_on_the_margin():
+def test_a_little_further_back_than_the_neighbors_is_too_close_to_call():
+    row, findings = _with_block_face("R-8", box(10, 30, 50, 65), [20, 28])
+    assert row.status == CLOSE and row.required == 28 and row.limit == "max"
+    assert not findings.reasons
+
+
+def test_a_little_short_of_the_neighbors_is_too_close_to_call():
     row, findings = _with_block_face("R-5", box(10, 18.5, 50, 60), [20, 25])
-    assert row.status == PASSES and not findings.reasons
+    assert row.status == CLOSE and not findings.reasons
+
+
+def test_one_foot_closer_than_the_neighbors_is_close_and_listed():
+    row, findings = _with_block_face("R-8", box(10, 19, 50, 60), [20, 28])
+    assert row.status == CLOSE and row.limit == "min" and not findings.reasons
+    assert "too close to call" in row.explanation
+    assert _yard_close_calls(findings) == [
+        "Set back about 19.0 ft from Main; the neighboring homes there are set back "
+        f"20 to 28 ft. {WITHIN_ERROR}"]
+
+
+def test_one_foot_further_back_than_the_neighbors_is_close_and_listed():
+    row, findings = _with_block_face("R-8", box(10, 29, 50, 65), [20, 28])
+    assert row.status == CLOSE and row.limit == "max" and not findings.reasons
+    assert _yard_close_calls(findings) == [
+        "Set back about 29 ft from Main; the deepest neighboring setback is 28 ft. "
+        f"{WITHIN_ERROR}"]
+
+
+def test_fixed_front_yard_just_short_is_close_and_listed():
+    rules = replace(ZONES["R-8"], contextual_front_yard=None, front_yard=25)
+    row, findings = _with_block_face("R-8", box(10, 23, 50, 60), [], rules=rules)
+    assert row.status == CLOSE and row.required == 25 and not findings.reasons
+    assert _yard_close_calls(findings) == [
+        f"Front yard is about 23 ft; 25 ft is required. {WITHIN_ERROR}"]
+    row, findings = _with_block_face("R-8", box(10, 22, 50, 60), [], rules=rules)
+    assert row.status == FAILS and not _yard_close_calls(findings)
 
 
 def test_deep_neighbors_ask_no_more_than_the_zones_cap():
@@ -317,6 +349,59 @@ def test_front_projection_that_exceeds_a_porch_limit_is_judged(porch_front, wall
     home = unary_union([main, porch])
     row, _ = _with_block_face("R-8", home, [20, 28], sections=[(main, 25), (porch, height)])
     assert row.status == FAILS and row.measured == pytest.approx(porch_front)
+
+
+def test_porch_within_the_slack_of_a_fixed_front_yard_is_still_looked_for():
+    # A 25 ft front yard. The porch roof is 23 ft from the front line, only 2 ft
+    # short, and the wall behind it is 32 ft back, so the porch rule clears it.
+    main = box(10, 32, 50, 80)
+    porch = box(20, 23, 40, 32)
+    home = unary_union([main, porch])
+    rules = replace(ZONES["RS"], front_yard=25)
+    row, findings = _with_block_face("RS", home, [], rules=rules, home_type="townhouse",
+                                     sections=[(main, 22), (porch, 12)])
+    assert row.status == PASSES and row.measured == pytest.approx(32)
+    assert "one-story porch" in row.explanation
+    assert not [call for call in findings.close_calls if call.kind == "yards"]
+
+
+def test_porch_that_leaves_the_wall_a_little_short_is_close():
+    # A 25 ft front yard. The porch is set aside, but the wall behind it is 23 ft
+    # back, within the slack.
+    main = box(10, 23, 50, 80)
+    porch = box(20, 14, 40, 23)
+    home = unary_union([main, porch])
+    rules = replace(ZONES["RS"], front_yard=25)
+    row, findings = _with_block_face("RS", home, [], rules=rules, home_type="townhouse",
+                                     sections=[(main, 22), (porch, 12)])
+    assert row.status == CLOSE and row.measured == pytest.approx(23)
+    assert "one-story porch" in row.explanation and WITHIN_ERROR in row.explanation
+    assert [call.kind for call in findings.close_calls] == ["yards"]
+
+
+def test_front_projection_too_tall_for_a_porch_stays_close():
+    # A 25 ft front yard. The projection 23 ft back is too tall to be a porch,
+    # so it sets the yard, which is within the slack.
+    main = box(10, 32, 50, 80)
+    porch = box(20, 23, 40, 32)
+    home = unary_union([main, porch])
+    rules = replace(ZONES["RS"], front_yard=25)
+    row, _ = _with_block_face("RS", home, [], rules=rules, home_type="townhouse",
+                              sections=[(main, 30), (porch, 18)])
+    assert row.status == CLOSE and row.measured == pytest.approx(23)
+
+
+def test_porch_is_not_set_aside_when_that_puts_the_wall_too_far_back():
+    # Neighbors stand 17.1 and 17.5 ft back. The porch, 16.6 ft back, is a little
+    # short of that range; the wall behind it, 24.7 ft back, would be well past it.
+    main = box(10, 24.7, 50, 65)
+    porch = box(20, 16.6, 40, 24.7)
+    home = unary_union([main, porch])
+    row, findings = _with_block_face("R-8", home, [17.1, 17.5],
+                                     sections=[(main, 25), (porch, 12)])
+    assert row.status == CLOSE and row.measured == pytest.approx(16.6)
+    assert "one-story porch" not in row.explanation
+    assert not [reason for reason in findings.reasons if reason.kind == "yards"]
 
 
 def test_eligible_porch_does_not_excuse_a_wall_too_close_to_the_front():
