@@ -828,7 +828,10 @@ function describe(properties, full) {
   const shown = full ? reasons : reasons.slice(0, 3);
   html += `<div class="verdict illegal">Could not be built today:</div>` +
     list(shown) + more(reasons, shown);
-  if (full && closeCalls.length) html += `<div class="verdict close">Too close to call:</div>` + list(closeCalls);
+  if (closeCalls.length) {
+    const shownClose = full ? closeCalls : closeCalls.slice(0, 3);
+    html += `<div class="verdict close">Too close to call:</div>` + list(shownClose) + more(closeCalls, shownClose);
+  }
   if (judgedBy) html += `<div class="notes">${escapeHtml(judgedBy)}${full ? "" : " " + escapeHtml(compared)}</div>`;
   if (full) {
     const facts = [
