@@ -1081,7 +1081,7 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
         attached = [home_shapes[i] for i in touching if home_lots[i] != lot_id]
 
         paved, parking = _paving_on(shape, paving_tree, paving_shapes, paving_is_parking)
-        # slack, not a verdict: nearby alley search
+        # The same reach the rear yard check uses to find an alley along a lot line.
         near_alleys = alley_tree.query(shape, predicate="dwithin", distance=checks.DISTANCE_MARGIN)
         alleys = unary_union(alley_shapes[near_alleys]) if len(near_alleys) else None
 
