@@ -866,14 +866,24 @@ def _excuse_older_lot(facts, findings) -> bool:
         return False
     if kind not in HOUSE_LIKE:
         return False
+    clear = any(row.status == FAILS for row in short)
     if rules.name not in OLDER_LOTS.zones:
-        if rules.undersized_lot_note:
+        # The note says the lot falls short, which a close call doesn't settle.
+        if rules.undersized_lot_note and clear:
             findings.notes.append(rules.undersized_lot_note)
         return False
     for row in short:
         row.status = OLDER_LOT
         row.explanation = older_lot_explanation(row, rules.label)
     _drop_lot_findings(findings)
+    if not clear:
+        findings.notes.append(
+            f"This lot may fall short of what the {rules.label} asks of new lots; it is "
+            "within the map's measuring error, so it's too close to call. If it does, lots "
+            f"recorded before {OLDER_LOTS.recorded_before} may still hold a house, a "
+            "two-unit house or a townhouse, and floor space and height would be judged "
+            "by the older-lot limits instead of the zone's.")
+        return True
     findings.notes.append(
         f"This lot falls short of what the {rules.label} asks of new lots, but lots "
         f"recorded before {OLDER_LOTS.recorded_before} may still hold a house, a "

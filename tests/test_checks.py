@@ -843,6 +843,21 @@ def test_close_lot_in_an_older_lot_zone_is_excused_and_not_listed():
     assert row.status == "older_lot"
     assert "December 16, 2023" in row.explanation
     assert "lot_size" not in kinds and not findings.close_calls
+    [note] = findings.notes
+    assert "may fall short" in note and "too close to call" in note
+    assert "150%" not in note and "falls short of what" not in note
+
+
+def test_close_lot_in_a_zone_with_an_undersized_lot_note_gets_no_note():
+    # CRMU-M's note says the lot falls short, so it waits for a clear shortfall.
+    lot = box(0, 0, 50, 98)   # 4,900 sq ft against 5,000
+    _, findings = check(lot, box(10, 30, 40, 70), "CRMU/M", neighbors=between_neighbors(lot))
+    assert _rows(findings)["lot_area"].status == "close"
+    assert not findings.notes
+    lot = box(0, 0, 50, 90)
+    _, findings = check(lot, box(10, 30, 40, 70), "CRMU/M", neighbors=between_neighbors(lot))
+    assert _rows(findings)["lot_area"].status == "fails"
+    assert any("falls short" in note for note in findings.notes)
 
 
 def test_close_lot_in_an_older_lot_zone_with_a_clear_shortfall_is_judged_by_the_older_limit():
