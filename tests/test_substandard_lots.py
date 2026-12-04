@@ -155,3 +155,22 @@ def test_close_lot_size_in_r_2_5_stays_close_when_the_rule_does_not_excuse_it():
     assert "lot_width" in kinds and "lot_size" not in kinds
     assert [reason.kind for reason in findings.close_calls] == ["lot_size"]
     assert "too close to call" in found["lot_area"].explanation
+
+
+def test_close_lot_note_says_the_lot_may_fall_short():
+    lot = box(0, 0, 48.7, 110)   # 48.7 ft wide against R-2-5's 50 ft: too close to call
+    _, findings = check(lot, box(10, 30, 38, 60), "R-2-5", neighbors=between_neighbors(lot))
+    assert rows(findings)["width"].status == OLDER_LOT
+    [note] = [note for note in findings.notes if "12-402" in note]
+    assert note.startswith("This lot may fall short of what the R-2-5 zone asks of new "
+                           "lots; that's within the map's measuring error, so it's too "
+                           "close to call. If it does, section 12-402 lets it")
+    assert "falls short" not in note
+
+
+def test_clearly_short_lot_note_says_the_lot_falls_short():
+    lot = box(0, 0, 46, 120)   # 46 ft wide is 92% of 50 ft: a clear shortfall the rule excuses
+    _, findings = check(lot, box(10, 30, 36, 60), "R-2-5", neighbors=between_neighbors(lot))
+    [note] = [note for note in findings.notes if "12-402" in note]
+    assert note.startswith("This lot falls short of what the R-2-5 zone asks of new lots, "
+                           "but section 12-402 lets it")

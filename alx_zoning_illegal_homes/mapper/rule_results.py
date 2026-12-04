@@ -274,21 +274,38 @@ def substandard_lot_explanation(row: "RuleResult", zone_label: str, outcome: str
     return " ".join(parts)
 
 
-def substandard_lot_note(zone_label: str, outcome: str) -> str:
-    """The lot's note on how the rule for undersized lots (section 12-402) treats it."""
+def substandard_lot_note(zone_label: str, outcome: str, close: bool = False) -> str:
+    """The lot's note on how the rule for undersized lots (section 12-402) treats it.
+
+    `close` is True when every shortfall is too close to call, so the note
+    says the lot may fall short rather than that it does.
+    """
+    excused = None
+    if outcome in ("minimum", "block_face"):
+        why = ({"minimum": f"it has at least {SUBSTANDARD_LOTS.share_of_minimum:.0%} of each "
+                           "minimum",
+                "block_face": "it is at least as large, wide and long on the street as half "
+                              "the developed lots in the same zone on its block face"}[outcome])
+        excused = (f"section 12-402 lets it hold a home without a special permit because "
+                   f"{why}. The home is held to the zone's other rules.")
+    if close:
+        result = excused or {
+            "permit": "it meets neither test in section 12-402 that would let it hold a home "
+                      "without a special permit.",
+            "unknown": "the map can't tell whether section 12-402 lets it hold a home without "
+                       "a special permit.",
+        }[outcome]
+        return (f"This lot may fall short of what the {zone_label} asks of new lots; that's "
+                f"within the map's measuring error, so it's too close to call. If it does, "
+                f"{result}")
     short = f"This lot falls short of what the {zone_label} asks of new lots"
+    if excused:
+        return f"{short}, but {excused}"
     if outcome == "permit":
         return (f"{short}, and it meets neither test in section 12-402 that would let it "
                 "hold a home without a special permit.")
-    if outcome == "unknown":
-        return (f"{short}. The map can't tell whether section 12-402 lets it hold a home "
-                "without a special permit, so it counts the shortfall.")
-    why = ({"minimum": f"it has at least {SUBSTANDARD_LOTS.share_of_minimum:.0%} of each "
-                       "minimum",
-            "block_face": "it is at least as large, wide and long on the street as half "
-                          "the developed lots in the same zone on its block face"}[outcome])
-    return (f"{short}, but section 12-402 lets it hold a home without a special permit "
-            f"because {why}. The home is held to the zone's other rules.")
+    return (f"{short}. The map can't tell whether section 12-402 lets it hold a home "
+            "without a special permit, so it counts the shortfall.")
 
 
 def older_lot_limit_explanation(zone_label: str, what: str, usual: str | None) -> str:

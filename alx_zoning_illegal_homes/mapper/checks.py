@@ -1058,6 +1058,7 @@ def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
         outcome = "permit"
     else:
         outcome = "unknown"
+    only_close = all(row.status == CLOSE for row in short)
     for row in short:
         if outcome in ("minimum", "block_face"):
             row.status = OLDER_LOT
@@ -1070,7 +1071,7 @@ def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
             row, rules.label, outcome, count if count[2] else None)
     if outcome in ("minimum", "block_face"):
         _drop_lot_findings(findings)
-    findings.notes.append(substandard_lot_note(rules.label, outcome))
+    findings.notes.append(substandard_lot_note(rules.label, outcome, close=only_close))
 
 
 def _add_older_lot_note(row: RuleResult, note: str) -> None:
