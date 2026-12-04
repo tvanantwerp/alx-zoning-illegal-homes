@@ -124,8 +124,8 @@ class RuleResult:
     shapes: dict = field(default_factory=dict)   # name -> shapely geometry, lot coordinates
     buildings: list[int] = field(default_factory=list)  # indexes into LotFacts.all_buildings
     # The permit tags (see permits/tags.py) the ordinance lets settle this row on
-    # this lot. Set only where the row fails, or can't be judged, for want of a
-    # permit the map can't see.
+    # this lot. Set only where the row fails, is too close to call, or can't be
+    # judged, for want of a permit the map can't see.
     permit_tags: tuple[str, ...] = ()
     # True when the building is also within the most such a permit can allow.
     # A row with permit_tags but not this flag is past that ceiling.

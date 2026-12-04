@@ -330,3 +330,37 @@ def test_close_row_with_unrelated_permit_stays_close():
                   [CaseMatch("SUP2012-00002", "parcel")])
     assert by_rule(findings, "floor_area").status == CLOSE
     assert [call.kind for call in findings.close_calls] == ["floor_area"]
+
+
+def test_close_height_with_a_height_permit_on_file_is_settled():
+    # 33 ft under the 30'/50' height district is a little over the 30 ft limit.
+    findings = tall_apartments(33)
+    assert by_rule(findings, "height").status == CLOSE
+    apply_permits(findings, [case("SUP2012-00002", ["extra_height"], 2012)],
+                  [CaseMatch("SUP2012-00002", "parcel")])
+    assert by_rule(findings, "height").status == PERMIT_ON_FILE
+    assert not [call for call in findings.close_calls if call.kind == "height"]
+
+
+def test_close_lot_size_in_a_tract_zone_with_a_tract_permit_on_file_is_settled():
+    lot = box(0, 0, 50, 98)   # 4,900 sq ft, where CRMU-M asks 5,000 for a house
+    findings = check(lot, box(10, 30, 40, 60), "CRMU/M", neighbors=between_neighbors(lot))[1]
+    assert by_rule(findings, "lot_area").status == CLOSE
+    apply_permits(findings, [case("DSUP2005-00001", ["tract"], 2005)],
+                  [CaseMatch("DSUP2005-00001", "outline")])
+    assert by_rule(findings, "lot_area").status == PERMIT_ON_FILE
+    assert not [call for call in findings.close_calls if call.kind == "lot_size"]
+
+
+def test_close_undersized_lot_row_with_a_permit_on_file_is_settled():
+    # 4,900 sq ft is too close to call against R-2-5's 5,000, and 40 ft wide is
+    # clearly short of 50 ft, so the lot needs the undersized-lot permit.
+    lot = box(0, 0, 40, 122.5)
+    findings = check(lot, box(8, 30, 32, 70), "R-2-5", neighbors=between_neighbors(lot))[1]
+    assert by_rule(findings, "lot_area").status == CLOSE
+    apply_permits(findings, [case("SUP1990-00001", ["undersized_lot"], 1990)],
+                  [CaseMatch("SUP1990-00001", "parcel")], year_built=1991)
+    assert by_rule(findings, "lot_area").status == PERMIT_ON_FILE
+    assert by_rule(findings, "width").status == PERMIT_ON_FILE
+    assert not findings.close_calls
+    assert not [r for r in findings.reasons if r.kind in ("lot_size", "lot_width")]

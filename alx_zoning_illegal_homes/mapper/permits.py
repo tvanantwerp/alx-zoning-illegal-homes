@@ -1,10 +1,10 @@
 """Letting a city permit on file settle a rule row that fails for want of it.
 
-The checks in `checks.py` mark each row that fails, or can't be judged, only
-because the map can't see a permit the ordinance allows on that lot: the row
-gets the permit tags that could settle it (`RuleResult.permit_tags`), and
-`RuleResult.permit_can_allow` when the building is within the most such a
-permit can allow. `apply_permits` then looks at the lot's matched cases.
+The checks in `checks.py` mark each row that fails, is too close to call, or
+can't be judged, only because the map can't see a permit the ordinance allows
+on that lot: the row gets the permit tags that could settle it
+(`RuleResult.permit_tags`), and `RuleResult.permit_can_allow` when the
+building is within the most such a permit can allow. `apply_permits` then looks at the lot's matched cases.
 
 A case settles a row, turning it to `PERMIT_ON_FILE`, when one of its tags
 covers the row's rule (`TAG_RULE_IDS`) and either:

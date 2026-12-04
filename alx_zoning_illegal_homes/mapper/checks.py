@@ -630,7 +630,7 @@ def _check_home_type(facts, findings) -> OlderHomeAllowance | None:
 
 
 def _permit_could_allow(row: RuleResult, tags: tuple[str, ...], within: bool = True) -> None:
-    """Note that a city permit with one of `tags` could settle this failing row.
+    """Note that a city permit with one of `tags` could settle this failing or close row.
 
     `within` is False when the building goes past the most such a permit can
     allow, so a permit on file can't settle the row (see `mapper.permits`).
@@ -727,9 +727,9 @@ def _check_lot_area(facts, findings, position):
     what = "Land per home" if per_home else "Lot"
     corner = " on a corner" if (position == "corner"
                                 and required != rules.lot_area.get(kind)) else ""
+    if row.status in (FAILS, CLOSE) and rules.name in TRACT_ZONES:
+        _permit_could_allow(row, ("tract",))
     if row.status == FAILS:
-        if rules.name in TRACT_ZONES:
-            _permit_could_allow(row, ("tract",))
         findings.reasons.append(Reason(
             "lot_size",
             f"{what} is too small: {_square_feet(area)}, but the "
@@ -1077,7 +1077,7 @@ def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
     for row in short:
         if outcome in ("minimum", "block_face"):
             row.status = OLDER_LOT
-        elif row.status != CLOSE:
+        else:
             _permit_could_allow(row, ("undersized_lot",))
         row.explanation = " ".join(filter(None, [
             close_explanation(row),
@@ -2559,7 +2559,6 @@ def _check_height(facts, findings, older_lot=False):
     if row.status == FAILS:
         findings.reasons.append(Reason(
             "height", f"Too tall: about {_feet(height)}{measured}, but {deciding.allows}."))
-        _note_height_permit(row, candidates)
     if row.status in (PASSES, CLOSE) and (missing_plan or missing_height):
         row.status = NOT_CHECKED
     others = [(other.source, other.feet) for other in limits if other is not deciding]
@@ -2578,6 +2577,8 @@ def _check_height(facts, findings, older_lot=False):
             roof_rule = pitched_roof_height_explanation(
                 rules.label, usual, higher, whole_roof == FLAT,
                 height if under_usual == FAILS else None)
+    if row.status in (FAILS, CLOSE):
+        _note_height_permit(row, candidates)
     if row.status == CLOSE:
         _add_close_call(findings, "height",
                         f"About {_feet(height)} tall{measured}; {deciding.allows}.")
@@ -2593,15 +2594,18 @@ def _check_height(facts, findings, older_lot=False):
 
 
 def _note_height_permit(row: RuleResult, candidates: list) -> None:
-    """Note on a failing height row whether a special permit could allow the height.
+    """Note on a failing or too-close-to-call height row whether a special permit could allow it.
 
-    Only when every limit the homes go over is one a permit can raise. The
-    row is within the permit's reach when no home goes over the most the
-    permit can allow. `candidates` are the (home, height, limits, map area)
-    the height check weighed.
+    Only when every limit the homes go over is one a permit can raise. A
+    failing row counts the limits a home clearly breaks; a row too close to
+    call counts every limit a home is over at all. The row is within the
+    permit's reach when no home goes over the most the permit can allow.
+    `candidates` are the (home, height, limits, map area) the height check
+    weighed.
     """
+    slack = HEIGHT_MARGIN if row.status == FAILS else 0.0
     over = [(estimate.height, limit) for _, estimate, limits, _ in candidates
-            for limit in limits if estimate.height > limit.feet + HEIGHT_MARGIN]
+            for limit in limits if estimate.height > limit.feet + slack]
     if over and all(limit.permit_feet for _, limit in over):
         _permit_could_allow(row, ("extra_height",), within=all(
             height <= limit.permit_feet + HEIGHT_MARGIN for height, limit in over))
