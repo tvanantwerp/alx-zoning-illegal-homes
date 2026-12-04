@@ -68,9 +68,11 @@ numbers there.
 Every rule gives one of three answers: it is met, it is broken, or it is
 **too close to call**. Too close to call means the measurement is past the
 limit, but by no more than the map's slack for measuring error (listed under
-"Limits"). A lot is "illegal" when anything clearly breaks. It is "too close
-to call" when nothing clearly breaks but something is close. Otherwise it is
-"no problem found". The map draws close lots in violet and puts a line under
+"Limits"). When the map lacks the data to judge a rule, it says "not
+checked". That is neither a pass nor a break, and it doesn't change the
+lot's answer. A lot is "illegal" when anything clearly breaks. It is "too
+close to call" when nothing clearly breaks but something is close. Otherwise
+it is "no problem found" (every rule was met or not checked). The map draws close lots in violet and puts a line under
 the headline count saying how many more are too close to call. Where a permit
 is on file, it settles a close call the same way it settles a break.
 
