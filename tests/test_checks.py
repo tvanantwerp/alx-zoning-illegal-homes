@@ -4,7 +4,7 @@ from shapely.geometry import box
 from shapely.ops import unary_union
 
 from alx_zoning_illegal_homes.mapper.checks import _keep_worst
-from alx_zoning_illegal_homes.mapper.rule_results import RuleResult
+from alx_zoning_illegal_homes.mapper.rule_results import WITHIN_ERROR, RuleResult
 from alx_zoning_illegal_homes.mapper.rules import (
     normalize_zone, planned_district_rules, rules_for)
 
@@ -1264,3 +1264,92 @@ def test_close_outranks_pass_and_fail_outranks_close():
     assert rows["yard:left"].status == "close"
     _keep_worst(rows, RuleResult("yard:left", "Left side yard", "fails"))
     assert rows["yard:left"].status == "fails"
+
+
+def _yard_close_calls(findings):
+    return [reason.text for reason in findings.close_calls if reason.kind == "yards"]
+
+
+@pytest.mark.parametrize("gap,status", [(6, "close"), (4, "fails"), (7.5, "passes")])
+def test_fixed_side_yard_is_close_within_the_slack(gap, status):
+    # R-5 needs a 7 ft side yard, and distances get 2.5 ft of slack.
+    lot = box(0, 0, 80, 120)
+    kinds, findings = check(lot, box(gap, 35, gap + 40, 75), "R-5",
+                            neighbors=between_neighbors(lot))
+    assert _rows(findings)["yard:left"].status == status
+    assert ("yards" in kinds) == (status == "fails")
+    if status == "close":
+        assert _yard_close_calls(findings) == [
+            f"Side yard is about 6.0 ft; at least 7.0 ft is required. {WITHIN_ERROR}"]
+    else:
+        assert _yard_close_calls(findings) == []
+
+
+def test_rear_yard_just_short_of_the_height_ratio_is_close():
+    # R-8 asks 1 ft of rear yard per foot of height. This pitched roof
+    # counts as 26 ft tall, and the home stands 24 ft from the rear line.
+    lot = box(0, 0, 80, 120)
+    kinds, findings = check(lot, box(20, 35, 60, 96), "R-8", neighbors=between_neighbors(lot),
+                            height=30, stories=2)
+    row = _rear_row(findings)
+    assert row.status == "close" and "yards" not in kinds
+    assert row.measured == pytest.approx(24) and row.required == pytest.approx(26)
+    assert "too close to call" in row.explanation
+    assert _yard_close_calls(findings) == [
+        "Rear yard is about 24 ft; a building this tall (roughly 26 ft) needs about 26 ft. "
+        f"{WITHIN_ERROR}"]
+
+
+@pytest.mark.parametrize("left,status", [(3, "close"), (6, "passes"), (1, "fails")])
+def test_counted_side_yard_met_only_by_a_maybe_yard_is_close(left, status):
+    # The RM zone asks a 30 ft lot for one 5 ft side yard. A 3 ft side is
+    # within the slack of 5 ft, so it may count. The right side is 1 ft.
+    lot = box(0, 0, 30, 100)
+    kinds, findings = check(lot, box(left, 20, 29, 60), "RM", neighbors=between_neighbors(lot))
+    rows = _rows(findings)
+    assert rows["yard:left"].status == status
+    assert ("yards" in kinds) == (status == "fails")
+    if status == "close":
+        assert rows["yard:right"].status == "passes"
+        assert "too close to call" in rows["yard:left"].explanation
+        assert "too close to call" not in rows["yard:right"].explanation
+        assert _yard_close_calls(findings) == [
+            "A lot this wide (30 ft) needs a side yard of at least 5 ft; this home's "
+            f"left side yard is about 3.0 ft. {WITHIN_ERROR}"]
+    else:
+        assert _yard_close_calls(findings) == []
+
+
+def test_two_homes_with_a_close_and_a_failing_side_yard_fail_without_a_close_call():
+    from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
+    from alx_zoning_illegal_homes.mapper.lot_lines import classify
+    from .helpers import MAIN
+    lot = box(0, 0, 80, 160)
+    homes = [box(6, 30, 40, 60), box(3, 90, 40, 120)]  # 6 ft and 3 ft from the left line
+    facts = LotFacts(shape=lot, area=lot.area, rules=rules_for("R-5", False),
+                     home_type="single",
+                     homes=[Home(shape=home, height=20, floor_area=1000) for home in homes],
+                     lines=classify(lot, between_neighbors(lot), [MAIN], "MAIN"),
+                     all_buildings=homes)
+    findings = check_lot(facts)
+    assert _rows(findings)["yard:left"].status == "fails"
+    assert any(reason.text.startswith("Side yard is too small: about 3.0 ft")
+               for reason in findings.reasons)
+    assert not any(text.startswith("Side yard") for text in _yard_close_calls(findings))
+
+
+def test_no_street_nearest_line_just_short_is_close():
+    from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
+    from alx_zoning_illegal_homes.mapper.lot_lines import classify
+    lot = box(0, 0, 80, 120)
+    home = box(7, 35, 47, 75)  # R-8's smaller fixed minimum is 8 ft
+    facts = LotFacts(shape=lot, area=lot.area, rules=rules_for("R-8", False),
+                     home_type="single",
+                     homes=[Home(shape=home, height=20, floor_area=1000)],
+                     lines=classify(lot, None, [], None), all_buildings=[home])
+    findings = check_lot(facts)
+    row = _rows(findings)["yard:nearest"]
+    assert row.status == "close" and row.required == 8
+    assert not [reason for reason in findings.reasons if reason.kind == "yards"]
+    assert _yard_close_calls(findings) == [
+        f"The home is about 7.0 ft from a lot line; at least 8.0 ft is required. {WITHIN_ERROR}"]

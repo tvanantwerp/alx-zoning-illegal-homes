@@ -21,7 +21,7 @@ from .rule_results import (
     CORNER_NO_REAR, CROSSES_LOT_LINE, FAILS, MAPPING_ERROR, NO_FLOOR_AREA, NO_HEIGHT,
     NO_OUTLINES, NO_REAR_FOUND, NO_RULE, NO_SIDE_LINE, NO_STREET, NOT_CHECKED, NOT_REQUIRED,
     CLOSE, OLDER_LOT, PASSES, RULE_IDS,
-    SHARED_LOT, SHARED_WALL, TOO_SHALLOW, TWO_UNIT_LOT,
+    SHARED_LOT, SHARED_WALL, TOO_SHALLOW, TWO_UNIT_LOT, YARD_EAVES_NOTE,
     FLOOR_AREA_MEASURED, HEIGHT_MEASURED, HEIGHT_NEAR_STREET_ABOUT,
     RuleResult,
     eisenhower_older_home_note, eisenhower_special_permit_explanation,
@@ -1312,10 +1312,17 @@ def _check_yards(facts, findings, width, position):
         return
 
     worst = {}  # yard name -> (shortfall, text)
+    close_worst = {}  # the same, for yards short only by the map's measuring error
+
+    def keep(found, name, shortfall, text):
+        if name not in found or shortfall > found[name][0]:
+            found[name] = (shortfall, text)
 
     def record(name, shortfall, text):
-        if name not in worst or shortfall > worst[name][0]:
-            worst[name] = (shortfall, text)
+        keep(worst, name, shortfall, text)
+
+    def record_close(name, shortfall, text):
+        keep(close_worst, name, shortfall, text)
 
     rows = {}
     if crossing:
@@ -1351,28 +1358,35 @@ def _check_yards(facts, findings, width, position):
                 "not checked."
             )
 
-        _keep_worst(rows, _front_row(facts, record, gaps["front"], home))
-        for row in _side_rows(facts, record, gaps, shared, touching, parts, width, position):
+        _keep_worst(rows, _front_row(facts, record, record_close, gaps["front"], home))
+        for row in _side_rows(facts, record, record_close, gaps, shared, touching, parts,
+                              width, position):
             _keep_worst(rows, row)
-        _keep_worst(rows, _rear_row(facts, record, gaps.get("rear"), shared,
+        _keep_worst(rows, _rear_row(facts, record, record_close, gaps.get("rear"), shared,
                                     touching, parts))
 
     findings.results += rows.values()
     for _, text in worst.values():
         findings.reasons.append(Reason("yards", text))
+    # A yard that clearly breaks its rule for one home needs no close call for another.
+    for name, (_, text) in close_worst.items():
+        if name not in worst:
+            _add_close_call(findings, "yards", text)
 
 
-def _front_row(facts, record, gap, home):
+def _front_row(facts, record, record_close, gap, home):
     """Judge the front yard by whichever rule the zone sets for it.
 
     `gap` is the home's distance to the closest street the lot faces.
+    `record` takes a yard that breaks its rule, `record_close` one short of
+    it only by the map's measuring error.
     """
     rules = facts.rules
     if facts.home_type in rules.no_front_yard_for:
         return _yard_row(facts, "front", NOT_REQUIRED, gap,
                          explanation=no_front_yard_explanation(rules))
     if rules.contextual_front_yard is not None:
-        return _contextual_front_row(facts, record, gap, home)
+        return _contextual_front_row(facts, record, record_close, gap, home)
     if rules.front_yard_by_block_average:
         return _block_average_front_row(facts, home)
     if rules.front_at_lot_line_unless_approved:
@@ -1388,13 +1402,16 @@ def _front_row(facts, record, gap, home):
             governed = min(fronts, key=lambda front: front.gap.gap)
             gap = governed.gap
             porch = _front_porch_explanation(governed)
-    fails = gap.gap + DISTANCE_MARGIN < rules.front_yard
-    if fails:
+    status = judge(gap.gap, rules.front_yard, DISTANCE_MARGIN, "min")
+    if status == FAILS:
         record("front", rules.front_yard - gap.gap,
                f"Too close to the street: front yard is about "
                f"{_feet(gap.gap)}, but {_feet(rules.front_yard)} is required.")
-    row = _yard_row(facts, "front", FAILS if fails else PASSES, gap,
-                    rules.front_yard, detail="needs")
+    elif status == CLOSE:
+        record_close("front", rules.front_yard - gap.gap,
+                     f"Front yard is about {_feet(gap.gap)}; "
+                     f"{_feet(rules.front_yard)} is required.")
+    row = _yard_row(facts, "front", status, gap, rules.front_yard, detail="needs")
     if porch:
         row.explanation = " ".join(filter(None, [porch, close_explanation(row)]))
     return row
@@ -1476,7 +1493,7 @@ def _front_porch_explanation(front):
             "with the map's measuring margin applied to the yard.")
 
 
-def _contextual_front_row(facts, record, closest, home):
+def _contextual_front_row(facts, record, record_close, closest, home):
     """Judge the front yard against the neighbors along the same street.
 
     Most zones ask that the front yard "be between the range established by
@@ -1528,15 +1545,21 @@ def _contextual_front_row(facts, record, closest, home):
     clearance, required, limit = limiting_bound(worst)
     distances = [n.distance for n in worst.neighbors]
     homes_only = all(n.is_home for n in worst.neighbors)
-    fails = clearance < -DISTANCE_MARGIN
-    if fails and limit == "min":
-        record("front", -clearance, contextual_front_yard_reason(
-            worst.label, worst.gap.gap, distances, homes_only, rules.label, cap))
-    elif fails:
-        record("front", -clearance,
-               f"Too far back from {worst.label}: set back about {_feet(worst.gap.gap)}, "
-               f"but the deepest neighboring setback is {_feet(required)}.")
-    row = _yard_row(facts, "front", FAILS if fails else PASSES, worst.gap, required,
+    status = judge(worst.gap.gap, required, DISTANCE_MARGIN, limit)
+    if status != PASSES:
+        if limit == "min":
+            text = contextual_front_yard_reason(worst.label, worst.gap.gap, distances,
+                                                homes_only, rules.label, cap,
+                                                close=status == CLOSE)
+        elif status == FAILS:
+            text = (f"Too far back from {worst.label}: set back about "
+                    f"{_feet(worst.gap.gap)}, but the deepest neighboring setback is "
+                    f"{_feet(required)}.")
+        else:
+            text = (f"Set back about {_feet(worst.gap.gap)} from {worst.label}; "
+                    f"the deepest neighboring setback is {_feet(required)}.")
+        (record if status == FAILS else record_close)("front", -clearance, text)
+    row = _yard_row(facts, "front", status, worst.gap, required,
                     limit=limit, detail="needs" if limit == "min" else "at most")
     row.explanation = " ".join(filter(None, [
         contextual_front_yard_explanation(worst.label, worst.gap.gap, distances, homes_only,
@@ -1606,37 +1629,64 @@ def _historic_front_row(facts, gap):
                          facts.rules.label, gap.gap, at_line))
 
 
-def _side_rows(facts, record, gaps, shared, touching, parts, width, position):
+def _side_rows(facts, record, record_close, gaps, shared, touching, parts, width,
+               position):
     """Judge both side yards. Returns the left and right rows.
 
     `parts` is the home split by roof height, each part's roof estimated
     the ordinance's way, or empty when the home's height is unknown.
+    `record` takes a yard that breaks its rule, `record_close` one short of
+    it only by the map's measuring error.
+
+    Where the zone counts side yards by lot width, a side within the
+    measuring error of 5 ft may or may not count. If the home has enough
+    side yards only by counting those, the count is too close to call.
     """
     rules, lines = facts.rules, facts.lines
     if not rules.side_yards_by_lot_width:
-        return [_side_row(facts, record, key, gaps.get(key), shared, touching,
+        return [_side_row(facts, record, record_close, key, gaps.get(key), shared, touching,
                           parts, width, position) for key in (-1, 1)]
 
     measure = width if width is not None else lines.frontage
     # Give an uncertain measurement just above either threshold the lower count.
     needed = sum(measure > threshold * (1 + WIDTH_MARGIN) for threshold in (25, 35))
     # A shared wall is a side with no yard at all.
-    have = sum(gaps[key].gap + DISTANCE_MARGIN >= 5 for key in (-1, 1) if key in gaps)
-    short = not _corner_remainder_is_rear(facts) and have < needed
-    if short:
-        record("side", needed - have,
-               f"A lot this wide ({_feet(measure)}) needs "
-               f"{'two side yards' if needed == 2 else 'a side yard'} "
-               f"of at least 5 ft; this home has {have}.")
-    return [_counted_side_row(facts, key, gaps.get(key), shared, measure, needed, short)
+    yards = {key: judge(gaps[key].gap, 5, DISTANCE_MARGIN, "min") for key in (-1, 1) if key in gaps}
+    sure = sum(status == PASSES for status in yards.values())
+    maybe = [key for key, status in yards.items() if status == CLOSE]
+    if _corner_remainder_is_rear(facts) or sure >= needed:
+        count = PASSES
+    elif sure + len(maybe) >= needed:
+        count = CLOSE
+    else:
+        count = FAILS
+    wanted = (f"A lot this wide ({_feet(measure)}) needs "
+              f"{'two side yards' if needed == 2 else 'a side yard'} of at least 5 ft")
+    if count == FAILS:
+        have = sure + len(maybe)
+        record("side", needed - have, f"{wanted}; this home has {have}.")
+    elif count == CLOSE:
+        if len(maybe) == 1:
+            found = (f"this home's {_side_name(facts, maybe[0])} side yard is about "
+                     f"{_feet(gaps[maybe[0]].gap)}")
+        else:
+            found = ("this home's side yards are about "
+                     + " and ".join(_feet(gaps[key].gap) for key in maybe))
+        record_close("side", 5 - min(gaps[key].gap for key in maybe), f"{wanted}; {found}.")
+    return [_counted_side_row(facts, key, gaps.get(key), shared, measure, needed, count,
+                              yards.get(key))
             for key in (-1, 1)]
 
 
-def _counted_side_row(facts, key, gap, shared, measure, needed, short):
+def _counted_side_row(facts, key, gap, shared, measure, needed, count, status):
     """A side yard row where the zone counts side yards by lot width.
 
-    When the home has too few yards, every side without one fails, so the
-    rows always agree with the reason written for the lot.
+    `count` says whether the home has enough side yards (PASSES, CLOSE or
+    FAILS) and `status` how this side compares with 5 ft, or None when it
+    has no gap. When the home has too few yards, every side without one
+    fails, so the rows always agree with the reason written for the lot.
+    A side the count leans on that is within the measuring error of 5 ft
+    is too close to call.
     """
     role = _side_name(facts, key)
     if _corner_remainder_is_rear(facts):
@@ -1647,20 +1697,21 @@ def _counted_side_row(facts, key, gap, shared, measure, needed, short):
     text = side_count_explanation(facts.rules.label, measure, needed)
     if needed == 0:
         return _yard_row(facts, role, NOT_REQUIRED, gap, explanation=text)
-    has_yard = gap is not None and gap.gap + DISTANCE_MARGIN >= 5
-    if short and not has_yard:
+    if count == FAILS and status not in (PASSES, CLOSE):
         return _yard_row(facts, role, FAILS, gap, 5, detail="needs", explanation=text)
     if key in shared:
         return _yard_row(facts, role, NOT_REQUIRED, explanation=SHARED_WALL)
     if gap is None:
         return _yard_row(facts, role, NOT_CHECKED, explanation=NO_SIDE_LINE)
-    if has_yard and gap.gap < 5:
-        text += (f" This side is about {_feet(gap.gap)}, a little under 5 ft, and "
-                 "counts as a side yard.")
+    if status == CLOSE and count != PASSES:
+        row = _yard_row(facts, role, CLOSE, gap, 5, detail="needs")
+        row.explanation = f"{text} {close_explanation(row)}"
+        return row
     return _yard_row(facts, role, PASSES, gap, 5, detail="needs", explanation=text)
 
 
-def _side_row(facts, record, key, gap, shared, touching, parts, width, position):
+def _side_row(facts, record, record_close, key, gap, shared, touching, parts, width,
+              position):
     """A side yard row where the zone sets a side yard depth."""
     rules, kind = facts.rules, facts.home_type
     role = _side_name(facts, key)
@@ -1695,10 +1746,9 @@ def _side_row(facts, record, key, gap, shared, touching, parts, width, position)
     if gap is None:
         return _yard_row(facts, role, NOT_CHECKED, explanation=NO_SIDE_LINE)
     part_gaps = _part_gaps(gap, parts)
-    fails, required, detail, shown = _judge_yard(
-        record, "side", "Side", gap, part_gaps, rules.side_yard[kind])
-    row = _yard_row(facts, role, FAILS if fails else PASSES, shown, required,
-                    detail=detail)
+    status, required, detail, shown = _judge_yard(
+        record, record_close, "side", "Side", gap, part_gaps, rules.side_yard[kind])
+    row = _yard_row(facts, role, status, shown, required, detail=detail)
     _explain_yard_height(row, rules.side_yard[kind], shown, len(part_gaps) > 1)
     return row
 
@@ -1719,7 +1769,7 @@ def _split_twin_row(facts, record, role, wall_lines):
     return row
 
 
-def _rear_row(facts, record, gap, shared, touching, parts):
+def _rear_row(facts, record, record_close, gap, shared, touching, parts):
     """The rear yard row, crediting half of an alley behind the lot.
 
     On a corner lot this is checked only under the RM zone's corner lot
@@ -1750,7 +1800,8 @@ def _rear_row(facts, record, gap, shared, touching, parts):
         return _yard_row(facts, "rear", NO_RULE, gap, explanation=no_rule_explanation(
             rules.label, HOME_TYPE_NAMES[kind], "rear yard rule"))
     part_gaps = _part_gaps(gap, parts, facts.alleys, credit_alleys=True)
-    fails, required, detail, shown = _judge_yard(record, "rear", "Rear", gap, part_gaps, rear_yard)
+    status, required, detail, shown = _judge_yard(record, record_close, "rear", "Rear", gap,
+                                                  part_gaps, rear_yard)
     explanation = None
     if shown.alley_credit:
         credited = shown.gap + shown.alley_credit
@@ -1765,7 +1816,9 @@ def _rear_row(facts, record, gap, shared, touching, parts):
         explanation = (
             f"About {_feet(shown.gap)} to the back lot line. {source}, "
             f"for about {_feet(credited)} against the {_feet(required)} needed.")
-    row = _yard_row(facts, "rear", FAILS if fails else PASSES, shown, required,
+        if status == CLOSE:
+            explanation += f" {WITHIN_ERROR} {YARD_EAVES_NOTE}"
+    row = _yard_row(facts, "rear", status, shown, required,
                     detail=detail, explanation=explanation)
     _explain_yard_height(row, rear_yard, shown, len(part_gaps) > 1)
     if corner_rear:
@@ -1789,7 +1842,7 @@ def _explain_yard_height(row: RuleResult, yard, shown: YardGap, several: bool) -
         yard_height_explanation(yard.per_foot_of_height, shown.roof, several)]))
 
 
-def _judge_yard(record, name, label, gap, part_gaps, yard):
+def _judge_yard(record, record_close, name, label, gap, part_gaps, yard):
     """Judge one yard, recording it when it is too small.
 
     The fixed minimum is measured from the closest part of the home (`gap`).
@@ -1797,43 +1850,60 @@ def _judge_yard(record, name, label, gap, part_gaps, yard):
     own distance and height, and the part that comes off worst decides.
     With no parts (the home's height is unknown) only the minimum is checked.
     The fixed minimum is a firm finding. The taller-building rule leans on
-    an estimated height, so its wording says so.
+    an estimated height, so its wording says so. A yard that breaks either
+    rule goes to `record`; one short only by the map's measuring error goes
+    to `record_close`.
 
-    Returns whether the yard fails, the depth it was judged against, a
-    short label for that depth ("needs", or "a home this tall needs" when
-    height sets it), and the gap to show: the closest one, or the deciding
-    part's when the setback ratio sets the depth.
+    Returns the yard's status (PASSES, CLOSE or FAILS), the depth it was
+    judged against, a short label for that depth ("needs", or "a home this
+    tall needs" when height sets it), and the gap to show: the closest one,
+    or the deciding part's when the setback ratio sets the depth.
     """
-    if gap.gap + DISTANCE_MARGIN < yard.minimum:
+    status = judge(gap.gap, yard.minimum, DISTANCE_MARGIN, "min")
+    if status == FAILS:
         record(name, yard.minimum - gap.gap + 1000,
                f"{label} yard is too small: about {_feet(gap.gap)}, but at least "
                f"{_feet(yard.minimum)} is required.")
-        return True, yard.minimum, "needs", gap
-    if not part_gaps:
-        return False, yard.minimum, "needs", gap
-    worst = max(part_gaps, key=lambda part: yard.required(part.height) - part.gap - part.alley_credit)
-    credited = worst.gap + worst.alley_credit
-    required = yard.required(worst.height)
-    if required <= yard.minimum:
-        return False, yard.minimum, "needs", gap
-    several = len(part_gaps) > 1
-    detail = (f"its {_feet(worst.height)} tall part needs" if several
-              else "a home this tall needs")
-    if credited + DISTANCE_MARGIN < required:
+        return FAILS, yard.minimum, "needs", gap
+    result = (status, yard.minimum, "needs", gap)
+    shortfall = yard.minimum - gap.gap
+    close_text = (f"{label} yard is about {_feet(gap.gap)}; at least "
+                  f"{_feet(yard.minimum)} is required.")
+    worst = max(part_gaps, default=None,
+                key=lambda part: yard.required(part.height) - part.gap - part.alley_credit)
+    if worst is not None and yard.required(worst.height) > yard.minimum:
+        credited = worst.gap + worst.alley_credit
+        required = yard.required(worst.height)
+        several = len(part_gaps) > 1
+        detail = (f"its {_feet(worst.height)} tall part needs" if several
+                  else "a home this tall needs")
+        by_height = judge(credited, required, DISTANCE_MARGIN, "min")
+        too_small = f"{label} yard is too small for the building's height:"
         if several:
-            text = (f"{label} yard is too small for the building's height: the part "
-                    f"of the home roughly {_feet(worst.height)} tall is about "
-                    f"{_feet(worst.gap)} from the lot line, but needs about "
-                    f"{_feet(required)}.")
+            where = (f"the part of the home roughly {_feet(worst.height)} tall is about "
+                     f"{_feet(worst.gap)} from the lot line")
+            if by_height == FAILS:
+                text = f"{too_small} {where}, but needs about {_feet(required)}."
+            else:
+                text = f"{label} yard: {where} and needs about {_feet(required)}."
         else:
-            text = (f"{label} yard is too small for the building's height: about "
-                    f"{_feet(worst.gap)}, but a building this tall (roughly "
-                    f"{_feet(worst.height)}) needs about {_feet(required)}.")
+            tall = f"a building this tall (roughly {_feet(worst.height)}) needs about"
+            if by_height == FAILS:
+                text = f"{too_small} about {_feet(worst.gap)}, but {tall} {_feet(required)}."
+            else:
+                text = f"{label} yard is about {_feet(worst.gap)}; {tall} {_feet(required)}."
         if worst.alley_credit:
             text += f" With half the alley behind, the yard counts for about {_feet(credited)}."
-        record(name, required - credited, text)
-        return True, required, detail, worst
-    return False, required, detail, worst
+        if by_height == FAILS:
+            record(name, required - credited, text)
+            return FAILS, required, detail, worst
+        # A close call on either rule outweighs a pass on the other.
+        if by_height == CLOSE or status == PASSES:
+            result = (by_height, required, detail, worst)
+            shortfall, close_text = required - credited, text
+    if result[0] == CLOSE:
+        record_close(name, shortfall, close_text)
+    return result
 
 
 def _check_yards_without_front(facts, findings, homes):
@@ -1869,14 +1939,18 @@ def _check_yards_without_front(facts, findings, homes):
         findings.results.append(_yard_row(facts, "nearest", NOT_CHECKED, nearest,
                                           explanation=MAPPING_ERROR))
         return
-    fails = gap + DISTANCE_MARGIN < needed
-    if fails:
+    status = judge(gap, needed, DISTANCE_MARGIN, "min")
+    if status == FAILS:
         findings.reasons.append(Reason(
             "yards",
             f"Too close to a lot line: about {_feet(gap)}, but at least "
             f"{_feet(needed)} is required.",
         ))
-    row = _yard_row(facts, "nearest", FAILS if fails else PASSES, nearest, detail="needs")
+    elif status == CLOSE:
+        _add_close_call(findings, "yards",
+                        f"The home is about {_feet(gap)} from a lot line; at least "
+                        f"{_feet(needed)} is required.")
+    row = _yard_row(facts, "nearest", status, nearest, detail="needs")
     row.required = needed
     findings.results.append(row)
 
@@ -1963,10 +2037,12 @@ def _check_accessory_yards(facts, findings, width, position):
             row.explanation = "The outbuilding is forward of the main building or in a required front yard."
             row.shapes["gap"] = gap["front"].nearest
         else:
-            sides = [side for side in _side_rows(facts_without_attached, ignore_reason, gap, {}, [],
-                                                 parts, width, position)
+            sides = [side for side in _side_rows(facts_without_attached, ignore_reason,
+                                                 ignore_reason, gap, {}, [], parts, width,
+                                                 position)
                      if side.rule not in no_side_yard]
-            rear = _rear_row(facts_without_attached, ignore_reason, gap.get("rear"), {}, [], parts)
+            rear = _rear_row(facts_without_attached, ignore_reason, ignore_reason,
+                             gap.get("rear"), {}, [], parts)
             short = [yard for yard in [*sides, rear] if yard.status == FAILS]
             if short:
                 nearest = min((edge.gap for key, edge in gap.items() if key != "front"),
@@ -2523,18 +2599,24 @@ def _check_named_street_setbacks(facts, findings):
         return
     worst = max(gaps, key=lambda gap: gap.short)
     rule = worst.rule
-    margin = CENTERLINE_MARGIN if rule.from_centerline else DISTANCE_MARGIN
-    fails = worst.distance + margin < rule.distance
+    if rule.from_centerline:
+        status = judge(worst.distance, rule.distance, CENTERLINE_MARGIN, "min")
+    else:
+        status = judge(worst.distance, rule.distance, DISTANCE_MARGIN, "min")
     row = RuleResult(
-        "yard:street", f"Setback from {worst.label}", FAILS if fails else PASSES,
+        "yard:street", f"Setback from {worst.label}", status,
         measured=worst.distance, required=rule.distance, unit="ft", detail="needs",
         about=named_street_setback_about(worst.label, rule.stretch, rule.section),
         shapes={"gap": worst.line})
     row.buildings = [worst.building] if worst.building >= 0 else []
-    if fails:
+    if status == FAILS:
         findings.reasons.append(Reason("yards", named_street_setback_reason(
             worst.label, worst.distance, rule.distance, rule.from_centerline,
             rule.stretch, rule.section, worst.what)))
+    elif status == CLOSE:
+        _add_close_call(findings, "yards", named_street_setback_reason(
+            worst.label, worst.distance, rule.distance, rule.from_centerline,
+            rule.stretch, rule.section, worst.what, close=True))
     elif unmeasured:
         row.status = NOT_CHECKED
     row.explanation = " ".join(filter(None, [

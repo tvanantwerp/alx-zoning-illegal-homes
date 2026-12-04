@@ -329,6 +329,7 @@ def _show(value: float, unit: str, precise: bool = False) -> str:
 
 
 WITHIN_ERROR = "That's within the map's measuring error, so it's too close to call."
+ROUNDING = 1e-9
 
 
 def judge(measured: float, limit: float, slack: float, kind: str = "min",
@@ -339,12 +340,16 @@ def judge(measured: float, limit: float, slack: float, kind: str = "min",
     than the slack, and `FAILS` otherwise. `kind` is "min" when the measurement
     must be at least the limit, "max" when at most. With `relative`, the slack
     is a share of the limit rather than a fixed amount.
+
+    Differences smaller than `ROUNDING` are taken as none, so a building drawn
+    exactly at a limit isn't called short by the last digit of a geometry
+    calculation (7.999999999999999 ft against 8 ft).
     """
     allowance = limit * slack if relative else slack
     shortfall = limit - measured if kind == "min" else measured - limit
-    if shortfall <= 0:
+    if shortfall <= ROUNDING:
         return PASSES
-    return CLOSE if shortfall <= allowance else FAILS
+    return CLOSE if shortfall <= allowance + ROUNDING else FAILS
 
 
 def close_explanation(row: RuleResult) -> str | None:
@@ -545,18 +550,24 @@ def named_street_setback_explanation(label: str, distance: float, required: floa
 
 def named_street_setback_reason(label: str, distance: float, required: float,
                                 from_centerline: bool, stretch: str, section: str,
-                                what: str = "the home") -> str:
+                                what: str = "the home", close: bool = False) -> str:
     """The reason a lot breaks a section 7-1006 setback, in one sentence.
 
     `what` names the building that stands too close. A home is taken as read;
     an outbuilding is named, since the home itself may stand far enough back.
+    With `close`, it states the numbers without calling them a break, for a
+    building within the map's measuring error of the setback.
     """
     measured_from = "the center of the street" if from_centerline else "the front lot line"
     where = f"on {label} {stretch}".strip()
+    rule = (f"buildings {where} must stand at least {format_feet(required)} back from it "
+            f"(section {section}).")
+    if close:
+        building = "The home" if what == "the home" else f"{what[0].upper()}{what[1:]} on the lot"
+        return f"{building} is about {format_feet(distance)} from {measured_from}; {rule}"
     which = "" if what == "the home" else f"{what} on the lot is "
     return (f"Too close to {label}: {which}about {format_feet(distance)} from {measured_from}, but "
-            f"buildings {where} must stand at least {format_feet(required)} back from it "
-            f"(section {section}).")
+            f"{rule}")
 
 
 def height_near_street_waived_explanation(rules_label: str) -> str:
@@ -659,10 +670,19 @@ def _neighbors_set_back(distances: list[float], homes_only: bool) -> str:
 
 
 def contextual_front_yard_reason(street: str, gap: float, distances: list[float],
-                                 homes_only: bool, zone_label: str, cap: float) -> str:
-    """The reason a home stands too close to the street for its neighbors."""
-    text = (f"Too close to {street}: set back about {format_feet(gap)}, but "
-            f"{_neighbors_set_back(distances, homes_only)}")
+                                 homes_only: bool, zone_label: str, cap: float,
+                                 close: bool = False) -> str:
+    """The reason a home stands too close to the street for its neighbors.
+
+    With `close`, it states the numbers without calling them a break, for a
+    home within the map's measuring error of its neighbors.
+    """
+    if close:
+        text = (f"Set back about {format_feet(gap)} from {street}; "
+                f"{_neighbors_set_back(distances, homes_only)}")
+    else:
+        text = (f"Too close to {street}: set back about {format_feet(gap)}, but "
+                f"{_neighbors_set_back(distances, homes_only)}")
     if min(distances) > cap:
         return f"{text}, and the {zone_label} asks for at least {format_feet(cap)}."
     return f"{text}."

@@ -10,7 +10,7 @@ from alx_zoning_illegal_homes.mapper.block_faces import BlockFaces, FrontSetback
 from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
 from alx_zoning_illegal_homes.mapper.lot_lines import Street, classify, front_for_yard
 from alx_zoning_illegal_homes.mapper.rule_results import (
-    FAILS, NOT_CHECKED, NOT_REQUIRED, PASSES)
+    CLOSE, FAILS, NOT_CHECKED, NOT_REQUIRED, PASSES, WITHIN_ERROR)
 from alx_zoning_illegal_homes.mapper.rules import RB_HISTORIC, ZONES
 
 from .helpers import MAIN, between_neighbors
@@ -201,14 +201,46 @@ def test_home_set_back_further_than_its_neighbors_fails():
                for reason in findings.reasons)
 
 
-def test_a_little_further_back_than_the_neighbors_passes_on_the_margin():
-    row, _ = _with_block_face("R-8", box(10, 30, 50, 65), [20, 28])
-    assert row.status == PASSES and row.required == 28 and row.limit == "max"
+def _yard_close_calls(findings):
+    return [reason.text for reason in findings.close_calls if reason.kind == "yards"]
 
 
-def test_a_little_short_of_the_neighbors_passes_on_the_margin():
+def test_a_little_further_back_than_the_neighbors_is_too_close_to_call():
+    row, findings = _with_block_face("R-8", box(10, 30, 50, 65), [20, 28])
+    assert row.status == CLOSE and row.required == 28 and row.limit == "max"
+    assert not findings.reasons
+
+
+def test_a_little_short_of_the_neighbors_is_too_close_to_call():
     row, findings = _with_block_face("R-5", box(10, 18.5, 50, 60), [20, 25])
-    assert row.status == PASSES and not findings.reasons
+    assert row.status == CLOSE and not findings.reasons
+
+
+def test_one_foot_closer_than_the_neighbors_is_close_and_listed():
+    row, findings = _with_block_face("R-8", box(10, 19, 50, 60), [20, 28])
+    assert row.status == CLOSE and row.limit == "min" and not findings.reasons
+    assert "too close to call" in row.explanation
+    assert _yard_close_calls(findings) == [
+        "Set back about 19.0 ft from Main; the neighboring homes there are set back "
+        f"20 to 28 ft. {WITHIN_ERROR}"]
+
+
+def test_one_foot_further_back_than_the_neighbors_is_close_and_listed():
+    row, findings = _with_block_face("R-8", box(10, 29, 50, 65), [20, 28])
+    assert row.status == CLOSE and row.limit == "max" and not findings.reasons
+    assert _yard_close_calls(findings) == [
+        "Set back about 29 ft from Main; the deepest neighboring setback is 28 ft. "
+        f"{WITHIN_ERROR}"]
+
+
+def test_fixed_front_yard_just_short_is_close_and_listed():
+    rules = replace(ZONES["R-8"], contextual_front_yard=None, front_yard=25)
+    row, findings = _with_block_face("R-8", box(10, 23, 50, 60), [], rules=rules)
+    assert row.status == CLOSE and row.required == 25 and not findings.reasons
+    assert _yard_close_calls(findings) == [
+        f"Front yard is about 23 ft; 25 ft is required. {WITHIN_ERROR}"]
+    row, findings = _with_block_face("R-8", box(10, 22, 50, 60), [], rules=rules)
+    assert row.status == FAILS and not _yard_close_calls(findings)
 
 
 def test_deep_neighbors_ask_no_more_than_the_zones_cap():
