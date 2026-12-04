@@ -4,7 +4,7 @@ from shapely.geometry import box
 
 from alx_zoning_illegal_homes.mapper.analyze import _apply_rezonings
 from alx_zoning_illegal_homes.mapper.checks import BlockFaceLot
-from alx_zoning_illegal_homes.mapper.rule_results import FAILS, NOT_CHECKED, OLDER_LOT
+from alx_zoning_illegal_homes.mapper.rule_results import CLOSE, FAILS, NOT_CHECKED, OLDER_LOT
 
 from .helpers import between_neighbors, check
 
@@ -131,3 +131,27 @@ def test_rezoning_applies_only_while_the_layer_shows_the_old_zone():
     applied = _apply_rezonings(lots)
     assert list(lots["zoning_label"]) == ["CD", "CD", "CL"]
     assert applied[0].ordinance == "5645" and applied[1] is None and applied[2] is None
+
+
+def test_close_lot_size_in_r_2_5_is_excused_by_the_ninety_percent_test():
+    lot = box(0, 0, 50, 98)   # 4,900 sq ft against R-2-5's 5,000: too close to call
+    kinds, findings = check(lot, box(10, 30, 40, 60), "R-2-5",
+                            neighbors=between_neighbors(lot))
+    row = rows(findings)["lot_area"]
+    assert row.status == OLDER_LOT
+    assert "meets the first test" in row.explanation
+    assert not {"lot_size", "lot_width"} & kinds and not findings.close_calls
+
+
+def test_close_lot_size_in_r_2_5_stays_close_when_the_rule_does_not_excuse_it():
+    # 4,900 sq ft is too close to call, but 40 ft wide is 80% of 50 ft, under
+    # the 90% the rule asks, and the neighbors are all bigger.
+    lot = box(0, 0, 40, 122.5)
+    kinds, findings = check(lot, box(8, 30, 32, 70), "R-2-5",
+                            neighbors=between_neighbors(lot))
+    found = rows(findings)
+    assert found["lot_area"].status == CLOSE
+    assert found["width"].status == FAILS
+    assert "lot_width" in kinds and "lot_size" not in kinds
+    assert [reason.kind for reason in findings.close_calls] == ["lot_size"]
+    assert "too close to call" in found["lot_area"].explanation

@@ -791,12 +791,66 @@ def test_older_undersized_lot_may_hold_a_house():
 
 
 def test_marginal_older_lot_fails_only_above_both_floor_space_caps():
+    # 1,950 sq ft in RB, which asks 1,980: too close to call, so the older-lot
+    # excuse may or may not apply, and floor space is judged both ways.
     lot, home = box(0, 0, 50, 39), box(10, 10, 40, 30)
     for floor_area, status in [(2400, "not_checked"), (3500, "fails")]:
         kinds, findings = check(lot, home, "RB", floor_area=floor_area)
-        assert _rows(findings)["lot_area"].status == "passes"
+        assert _rows(findings)["lot_area"].status == "older_lot"
         assert _rows(findings)["floor_area"].status == status
         assert ("floor_area" in kinds) == (status == "fails")
+
+
+def test_lot_area_just_short_is_too_close_to_call():
+    # CG asks 5,000 sq ft and 50 ft; 3% slack puts the clear-break line at 4,850.
+    lot = box(0, 0, 50, 98)   # 4,900 sq ft
+    kinds, findings = check(lot, box(10, 30, 40, 70), "CG", neighbors=between_neighbors(lot))
+    row = _rows(findings)["lot_area"]
+    assert row.status == "close"
+    assert "lot_size" not in kinds
+    assert [(r.kind, r.text) for r in findings.close_calls] == [(
+        "lot_size", "Lot is about 4,900 sq ft; the CG zone requires 5,000 sq ft. "
+                    "That's within the map's measuring error, so it's too close to call.")]
+    assert not findings.notes
+
+
+def test_lot_area_clearly_short_still_fails_and_is_not_a_close_call():
+    lot = box(0, 0, 50, 96)   # 4,800 sq ft, under the 4,850 line
+    kinds, findings = check(lot, box(10, 30, 40, 70), "CG", neighbors=between_neighbors(lot))
+    assert _rows(findings)["lot_area"].status == "fails"
+    assert "lot_size" in kinds and not findings.close_calls
+
+
+def test_lot_width_just_short_is_close_and_listed():
+    # 48 ft wide with 50 ft required; 5% slack puts the clear-break line at 47.5.
+    lot = box(0, 0, 48, 105)
+    kinds, findings = check(lot, box(8, 30, 40, 70), "CG", neighbors=between_neighbors(lot))
+    rows = _rows(findings)
+    assert rows["width"].status == rows["frontage"].status == "close"
+    assert rows["lot_area"].status == "passes"
+    assert "lot_width" not in kinds
+    assert [(r.kind, r.text) for r in findings.close_calls] == [
+        ("lot_width", "Lot is about 48 ft wide; the CG zone requires 50 ft. "
+                      "That's within the map's measuring error, so it's too close to call."),
+        ("lot_width", "Street frontage is about 48 ft; the CG zone requires 50 ft. "
+                      "That's within the map's measuring error, so it's too close to call.")]
+
+
+def test_close_lot_in_an_older_lot_zone_is_excused_and_not_listed():
+    lot = box(0, 0, 50, 39)   # 1,950 sq ft in RB, which asks 1,980
+    kinds, findings = check(lot, box(10, 10, 40, 30), "RB", floor_area=1000)
+    row = _rows(findings)["lot_area"]
+    assert row.status == "older_lot"
+    assert "December 16, 2023" in row.explanation
+    assert "lot_size" not in kinds and not findings.close_calls
+
+
+def test_close_lot_in_an_older_lot_zone_with_a_clear_shortfall_is_judged_by_the_older_limit():
+    # Width is clearly short, so the older-lot limits apply: no "not checked".
+    lot = box(0, 0, 30, 60)
+    _, findings = check(lot, box(8, 20, 22, 45), "RB",
+                        neighbors=between_neighbors(lot), floor_area=2520)
+    assert _rows(findings)["floor_area"].status == "passes"
 
 
 def test_older_lot_floor_space_is_capped_at_one_and_a_half():

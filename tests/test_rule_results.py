@@ -822,11 +822,13 @@ def test_counted_side_yard_within_the_margin_passes():
     assert r["yard:left"].status == r["yard:right"].status == PASSES
 
 
-def test_lot_size_within_the_margin_passes():
-    lot = box(0, 0, 80, 98)   # 7,840 sq ft against R-8's 8,000
-    _, f = check(lot, box(20, 35, 60, 75), "R-8", neighbors=between_neighbors(lot))
+def test_lot_size_within_the_margin_is_too_close_to_call():
+    lot = box(0, 0, 50, 98)   # 4,900 sq ft against CG's 5,000
+    _, f = check(lot, box(10, 30, 40, 70), "CG", neighbors=between_neighbors(lot))
     row = rows(f)["lot_area"]
-    assert row.status == PASSES
+    assert row.status == CLOSE
+    assert row.explanation.startswith("About 4,900 sq ft, a little under the 5,000 sq ft minimum.")
+    assert "too close to call" in row.explanation
 
 
 def test_width_measured_at_the_street_is_drawn_along_the_front_line():

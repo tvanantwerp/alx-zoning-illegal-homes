@@ -25,7 +25,7 @@ from .rule_results import (
     FLOOR_AREA_MEASURED, HEIGHT_MEASURED, HEIGHT_NEAR_STREET_ABOUT,
     RuleResult,
     eisenhower_older_home_note, eisenhower_special_permit_explanation,
-    explain_close_calls, format_feet as _feet, front_yard_explanation, frontage_about,
+    WITHIN_ERROR, explain_close_calls, judge, format_feet as _feet, front_yard_explanation, frontage_about,
     height_explanation, height_map_explanation, height_near_street_explanation,
     height_near_street_waived_explanation, height_winner_explanation,
     named_street_setback_about, named_street_setback_explanation, named_street_setback_reason,
@@ -315,17 +315,21 @@ def check_lot(facts: LotFacts) -> Findings:
         if development_minimum is None:
             _check_lot_area(facts, findings, position)
         width = _check_width_and_frontage(facts, findings, position)
+        # The older-lot rule rests on the lot being short. A lot only too close to
+        # call may or may not be, so floor space and height are judged both ways.
+        only_close = (any(row.rule in LOT_RULES and row.status == CLOSE
+                          for row in findings.results)
+                      and not any(row.rule in LOT_RULES and row.status == FAILS
+                                  for row in findings.results))
         older_lot = _excuse_older_lot(facts, findings)
         _check_yards(facts, findings, width, position)
         _check_accessory_yards(facts, findings, width, position)
     _check_named_street_setbacks(facts, findings)
     _check_twin_wall(facts, findings)
     _check_accessory_sizes(facts, findings)
-    marginal = (not older_lot and facts.rules.name in OLDER_LOTS.zones
-                and facts.home_type in HOUSE_LIKE and facts.home_type in facts.rules.allowed
-                and any(row.rule in LOT_RULES and row.status == PASSES and row.required
-                        and row.measured is not None and row.measured < row.required
-                        for row in findings.results))
+    marginal = older_lot and only_close
+    if marginal:
+        older_lot = False
     for check_bulk in (_check_floor_area, _check_height):
         check_bulk(facts, findings, older_lot)
         if marginal:
@@ -658,20 +662,29 @@ def _check_lot_area(facts, findings, position):
             rules.label, HOME_TYPE_NAMES[kind], "minimum lot size")
         return
     area = facts.area / facts.units if per_home else facts.area
-    row.status, row.measured, row.required = PASSES, area, required
-    if area < required * (1 - AREA_MARGIN):
-        row.status = FAILS
+    row.measured, row.required = area, required
+    row.status = judge(area, required, AREA_MARGIN, "min", True)
+    what = "Land per home" if per_home else "Lot"
+    corner = " on a corner" if (position == "corner"
+                                and required != rules.lot_area.get(kind)) else ""
+    if row.status == FAILS:
         if rules.name in TRACT_ZONES:
             _permit_could_allow(row, ("tract",))
-        what = "Land per home" if per_home else "Lot"
-        corner = " on a corner" if (position == "corner"
-                                    and required != rules.lot_area.get(kind)) else ""
         findings.reasons.append(Reason(
             "lot_size",
             f"{what} is too small: {_square_feet(area)}, but the "
             f"{rules.label} requires {_square_feet(required)}{corner}"
             f"{_for_whole_house(kind)}.",
         ))
+    elif row.status == CLOSE:
+        _add_close_call(findings, "lot_size",
+                        f"{what} is about {_square_feet(area)}; the {rules.label} requires "
+                        f"{_square_feet(required)}{corner}{_for_whole_house(kind)}.")
+
+
+def _add_close_call(findings, kind: str, sentence: str) -> None:
+    """List a measurement that is within the map's measuring error of a limit."""
+    findings.close_calls.append(Reason(kind, f"{sentence} {WITHIN_ERROR}"))
 
 
 def _check_townhouse_development(development, findings, required):
@@ -689,17 +702,18 @@ def _check_townhouse_development(development, findings, required):
     row.explanation = (f"The city's approval for {development.name} records "
                        f"{_square_feet(development.area)} of land for "
                        f"{development.homes} homes across the development.")
-    row.status = PASSES
-    if row.measured < required * (1 - AREA_MARGIN):
-        row.status = FAILS
+    row.status = judge(row.measured, required, AREA_MARGIN, "min", True)
+    if row.status == FAILS:
         findings.reasons.append(Reason(
             "lot_size", f"{development.name} has {_square_feet(row.measured)} of "
             f"land per home. The CRMU-X zone requires {_square_feet(required)} "
             "per home across the townhouse development."))
-    else:
-        margin = close_explanation(row)
-        if margin:
-            row.explanation += f" {margin}"
+    elif row.status == CLOSE:
+        _add_close_call(findings, "lot_size",
+                        f"{development.name} has about {_square_feet(row.measured)} of "
+                        f"land per home. The CRMU-X zone requires {_square_feet(required)} "
+                        "per home across the townhouse development.")
+        row.explanation += f" {close_explanation(row)}"
 
 
 def _corner_width_line(lines: LotLines) -> LineString:
@@ -797,22 +811,32 @@ def _check_width_and_frontage(facts, findings, position):
     if need_frontage:
         frontage_row.status, frontage_row.required = PASSES, need_frontage
 
-    if need_width and width is not None and width < need_width * (1 - WIDTH_MARGIN):
-        width_row.status = FAILS
-        findings.reasons.append(Reason(
-            "lot_width",
-            f"Lot is too narrow: about {_feet(width)} wide, but the "
-            f"{rules.label} requires {_feet(need_width)}{where}.",
-        ))
+    if need_width and width is not None:
+        width_row.status = judge(width, need_width, WIDTH_MARGIN, "min", True)
+        if width_row.status == FAILS:
+            findings.reasons.append(Reason(
+                "lot_width",
+                f"Lot is too narrow: about {_feet(width)} wide, but the "
+                f"{rules.label} requires {_feet(need_width)}{where}.",
+            ))
+        elif width_row.status == CLOSE:
+            _add_close_call(findings, "lot_width",
+                            f"Lot is about {_feet(width)} wide; the {rules.label} "
+                            f"requires {_feet(need_width)}{where}.")
 
-    if need_frontage and lines.frontage < need_frontage * (1 - WIDTH_MARGIN):
-        frontage_row.status = FAILS
-        findings.reasons.append(Reason(
-            "lot_width",
-            f"Too little street frontage: about {_feet(lines.frontage)}, "
-            f"but the {rules.label} requires {_feet(need_frontage)}"
-            f"{where if kind == 'townhouse' else _for_whole_house(kind)}.",
-        ))
+    if need_frontage:
+        frontage_row.status = judge(lines.frontage, need_frontage, WIDTH_MARGIN, "min", True)
+        needs = where if kind == "townhouse" else _for_whole_house(kind)
+        if frontage_row.status == FAILS:
+            findings.reasons.append(Reason(
+                "lot_width",
+                f"Too little street frontage: about {_feet(lines.frontage)}, "
+                f"but the {rules.label} requires {_feet(need_frontage)}{needs}.",
+            ))
+        elif frontage_row.status == CLOSE:
+            _add_close_call(findings, "lot_width",
+                            f"Street frontage is about {_feet(lines.frontage)}; the "
+                            f"{rules.label} requires {_feet(need_frontage)}{needs}.")
     return width
 
 
@@ -832,7 +856,7 @@ def _excuse_older_lot(facts, findings) -> bool:
     """
     rules, kind = facts.rules, facts.home_type
     short = [row for row in findings.results
-             if row.rule in LOT_RULES and row.status == FAILS]
+             if row.rule in LOT_RULES and row.status in (FAILS, CLOSE)]
     if not short or kind not in rules.allowed:
         return False
     # Section 12-402 covers any home the zone allows, small apartment buildings included.
@@ -849,8 +873,7 @@ def _excuse_older_lot(facts, findings) -> bool:
     for row in short:
         row.status = OLDER_LOT
         row.explanation = older_lot_explanation(row, rules.label)
-    findings.reasons = [reason for reason in findings.reasons
-                        if reason.kind not in ("lot_size", "lot_width")]
+    _drop_lot_findings(findings)
     findings.notes.append(
         f"This lot falls short of what the {rules.label} asks of new lots, but lots "
         f"recorded before {OLDER_LOTS.recorded_before} may still hold a house, a "
@@ -858,6 +881,14 @@ def _excuse_older_lot(facts, findings) -> bool:
         f"space rules, floor space up to {OLDER_LOTS.floor_area_ratio:.0%} of the lot, "
         f"and a height of {_feet(OLDER_LOTS.height)}.")
     return True
+
+
+def _drop_lot_findings(findings) -> None:
+    """Forget the lot size and width reasons and close calls, once a rule excuses the shortfall."""
+    findings.reasons = [reason for reason in findings.reasons
+                        if reason.kind not in ("lot_size", "lot_width")]
+    findings.close_calls = [reason for reason in findings.close_calls
+                            if reason.kind not in ("lot_size", "lot_width")]
 
 
 def _lot_rule_margin(row: RuleResult) -> float:
@@ -897,7 +928,7 @@ def _own_measure(facts, row: RuleResult) -> float | None:
 
     Lot size compares whole lots, even where the row shows land per home.
     """
-    if row.status not in (PASSES, FAILS) or row.measured is None:
+    if row.status not in (PASSES, CLOSE, FAILS) or row.measured is None:
         return None
     return facts.area if row.rule == "lot_area" else row.measured
 
@@ -906,7 +937,7 @@ def _meets_share_of_minimum(rows: list[RuleResult]) -> str:
     """Section 12-402(A): at least 90% of every minimum the zone sets."""
     share = SUBSTANDARD_LOTS.share_of_minimum
     return _all_of(
-        _at_least(row.measured if row.status in (PASSES, FAILS) else None,
+        _at_least(row.measured if row.status in (PASSES, CLOSE, FAILS) else None,
                   share * row.required if row.required else None, _lot_rule_margin(row))
         for row in rows)
 
@@ -971,15 +1002,17 @@ def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
     else:
         outcome = "unknown"
     for row in short:
-        row.explanation = substandard_lot_explanation(
-            row, rules.label, outcome, count if count[2] else None)
         if outcome in ("minimum", "block_face"):
             row.status = OLDER_LOT
+        elif row.status == CLOSE:
+            # Still too close to call: the rule only matters once the shortfall is clear.
+            continue
         else:
             _permit_could_allow(row, ("undersized_lot",))
+        row.explanation = substandard_lot_explanation(
+            row, rules.label, outcome, count if count[2] else None)
     if outcome in ("minimum", "block_face"):
-        findings.reasons = [reason for reason in findings.reasons
-                            if reason.kind not in ("lot_size", "lot_width")]
+        _drop_lot_findings(findings)
     findings.notes.append(substandard_lot_note(rules.label, outcome))
 
 

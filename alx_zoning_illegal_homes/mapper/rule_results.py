@@ -328,6 +328,9 @@ def _show(value: float, unit: str, precise: bool = False) -> str:
     return f"{value:,.1f}"
 
 
+WITHIN_ERROR = "That's within the map's measuring error, so it's too close to call."
+
+
 def judge(measured: float, limit: float, slack: float, kind: str = "min",
           relative: bool = False) -> str:
     """Compare a measurement with a limit, allowing for measuring error.
@@ -356,8 +359,7 @@ def close_explanation(row: RuleResult) -> str | None:
     if measured == required:
         measured = _show(row.measured, row.unit, precise=True)
         required = _show(row.required, row.unit, precise=True)
-    text = (f"About {measured}, a little {side} the {required} {word}. That's within "
-            "the map's measuring error, so it's too close to call.")
+    text = f"About {measured}, a little {side} the {required} {word}. {WITHIN_ERROR}"
     if row.rule.startswith("yard:"):
         text += " " + YARD_EAVES_NOTE
     return text
