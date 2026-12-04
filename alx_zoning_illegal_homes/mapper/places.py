@@ -45,7 +45,8 @@ def near_a_station(shape, stations: dict, names=None) -> bool:
     `names` limits the test to some stations, as when a rule names one.
     """
     chosen = stations if names is None else names
-    return any(shape.distance(stations[name]) <= NEAR_STATION + STATION_MARGIN  # slack picks the rule, not a judgment: station distance picks a zone rule
+    # slack, not a verdict: station distance picks a zone rule
+    return any(shape.distance(stations[name]) <= NEAR_STATION + STATION_MARGIN
                for name in chosen)
 
 
@@ -65,4 +66,5 @@ def near_eisenhower_avenue(shape, centerline) -> bool:
     """
     if centerline is None or centerline.is_empty:
         return False
-    return shape.distance(centerline) <= NEAR_EISENHOWER - EISENHOWER_MARGIN  # slack picks the rule, not a judgment: Eisenhower distance picks a zone rule
+    # slack, not a verdict: Eisenhower distance picks a zone rule
+    return shape.distance(centerline) <= NEAR_EISENHOWER - EISENHOWER_MARGIN
