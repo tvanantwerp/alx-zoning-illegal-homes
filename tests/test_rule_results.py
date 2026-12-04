@@ -8,7 +8,8 @@ from shapely.ops import unary_union
 from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
 from alx_zoning_illegal_homes.mapper.lot_lines import classify
 from alx_zoning_illegal_homes.mapper.rule_results import (
-    RULE_IDS, FAILS, NO_RULE, NOT_CHECKED, NOT_REQUIRED, PASSES, reason_kind, under_special_approval)
+    CLOSE, RULE_IDS, FAILS, NO_RULE, NOT_CHECKED, NOT_REQUIRED, PASSES, RuleResult,
+    close_explanation, judge, reason_kind, under_special_approval)
 from alx_zoning_illegal_homes.mapper.rules import ZONES, planned_district_rules
 
 from alx_zoning_illegal_homes.mapper.rules import rules_for
@@ -709,26 +710,52 @@ def test_special_approval_explains_other_rows_without_a_rule():
             assert new.explanation.endswith(district.plan_summary)
 
 
-def test_height_passing_within_the_margin_says_so():
-    limit = ZONES["R-8"].max_height["single"]
-    # Three stories reach nearly to the top, so the roof is taken as flat.
-    _, f = check(BIG_LOT, box(20, 35, 60, 75), "R-8", height=limit + 3, stories=3)
-    row = rows(f)["height"]
-    assert row.status == PASSES
-    assert f"About {limit + 3:.0f} ft, a little over the {limit:.0f} ft limit." in row.explanation
-    assert "benefit of the doubt" in row.explanation
+@pytest.mark.parametrize("measured,limit,slack,kind,relative,expected", [
+    (7.0, 7.0, 2.5, "min", False, "passes"),
+    (6.0, 7.0, 2.5, "min", False, "close"),
+    (4.5, 7.0, 2.5, "min", False, "close"),     # exactly at the slack: still close
+    (4.4, 7.0, 2.5, "min", False, "fails"),
+    (33.0, 30.0, 5.0, "max", False, "close"),
+    (35.1, 30.0, 5.0, "max", False, "fails"),
+    (0.52, 0.5, 0.10, "max", True, "close"),     # floor space ratio 0.52 vs 0.50 (+10%)
+    (0.56, 0.5, 0.10, "max", True, "fails"),
+])
+def test_judge_gives_three_answers(measured, limit, slack, kind, relative, expected):
+    assert judge(measured, limit, slack, kind, relative) == expected
 
 
-def test_clearly_passing_row_gets_no_margin_explanation():
+def test_close_explanation_says_too_close_to_call():
+    row = RuleResult("yard:left", "Left side yard", CLOSE, measured=6, required=7, unit="ft")
+    text = close_explanation(row)
+    assert "too close to call" in text and "6.0 ft" in text and "7.0 ft" in text
+    assert "benefit of the doubt" not in text
+    assert close_explanation(RuleResult("height", "Height", PASSES, measured=33, required=30,
+                                        unit="ft", limit="max")) is None
+
+
+def test_close_explanation_for_a_maximum_says_over_the_limit():
+    row = RuleResult("height", "Height", CLOSE, measured=33, required=30, unit="ft",
+                     limit="max")
+    text = close_explanation(row)
+    assert "a little over the 30 ft limit" in text and "too close to call" in text
+    assert "eaves" not in text
+
+
+def test_close_explanation_for_a_yard_mentions_eaves():
+    row = RuleResult("yard:left", "Left side yard", CLOSE, measured=6, required=7, unit="ft")
+    assert "eaves may reach up to 30 inches" in close_explanation(row)
+
+
+def test_clearly_passing_row_gets_no_close_explanation():
     _, f = check(BIG_LOT, box(20, 35, 60, 75), "R-8", height=20, stories=2)
     row = rows(f)["height"]
-    assert row.status == PASSES and "benefit of the doubt" not in row.explanation
+    assert row.status == PASSES and "too close to call" not in (row.explanation or "")
 
 
-def test_failing_row_gets_no_margin_explanation():
+def test_failing_row_gets_no_close_explanation():
     _, f = check(BIG_LOT, box(20, 35, 60, 75), "R-8", height=60)
     row = rows(f)["height"]
-    assert row.status == FAILS and "benefit of the doubt" not in row.explanation
+    assert row.status == FAILS and "too close to call" not in (row.explanation or "")
 
 
 def test_pitched_roof_height_row_gives_peak_and_measured_height():
@@ -776,14 +803,12 @@ def test_height_row_explains_when_it_leaves_out_likely_rooftop_equipment():
     assert "rooftop structures" in row.explanation
 
 
-def test_side_yard_short_by_a_roof_overhang_passes_and_says_why():
+def test_side_yard_short_by_a_roof_overhang_passes():
     # R-5 needs a 7 ft side yard. A wall right at 7 ft with a 30 inch overhang
     # is drawn about 4.5 ft from the line.
     row = rows(check(YARD_LOT, box(4.5, 35, 44.5, 75), "R-5",
                      neighbors=between_neighbors(YARD_LOT))[1])["yard:left"]
     assert row.status == PASSES and row.required == 7
-    assert row.explanation.startswith("About 4.5 ft, a little under the 7.0 ft minimum.")
-    assert "roof overhangs" in row.explanation
 
 
 def test_side_yard_short_by_more_than_an_overhang_fails():
@@ -792,19 +817,16 @@ def test_side_yard_short_by_more_than_an_overhang_fails():
     assert row.status == FAILS
 
 
-def test_counted_side_yard_within_the_margin_mentions_overhangs():
+def test_counted_side_yard_within_the_margin_passes():
     r = rows(check(RM_LOT, box(2.6, 20, 29, 60), "RM", neighbors=between_neighbors(RM_LOT))[1])
     assert r["yard:left"].status == r["yard:right"].status == PASSES
-    assert "roof overhangs" in r["yard:left"].explanation
-    assert "roof overhangs" not in r["yard:right"].explanation
 
 
-def test_lot_size_within_the_margin_uses_square_feet():
+def test_lot_size_within_the_margin_passes():
     lot = box(0, 0, 80, 98)   # 7,840 sq ft against R-8's 8,000
     _, f = check(lot, box(20, 35, 60, 75), "R-8", neighbors=between_neighbors(lot))
     row = rows(f)["lot_area"]
     assert row.status == PASSES
-    assert row.explanation.startswith("About 7,840 sq ft, a little under the 8,000 sq ft minimum.")
 
 
 def test_width_measured_at_the_street_is_drawn_along_the_front_line():

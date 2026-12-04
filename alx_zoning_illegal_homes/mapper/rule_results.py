@@ -15,6 +15,8 @@ from .rules import (MAX_TOWNHOUSE_ROW_LENGTH, MAX_TOWNHOUSES_IN_ROW, OLDER_LOTS,
 
 FAILS, PASSES, NOT_CHECKED, NO_RULE, NOT_REQUIRED = (
     "fails", "passes", "not_checked", "no_rule", "not_required")
+# Past the limit, but by no more than the map's slack for measuring error.
+CLOSE = "close"
 # A lot rule this older lot falls short of, but which the rule for older
 # lots excuses. Counts as passing; the row keeps the shortfall on show.
 OLDER_LOT = "older_lot"
@@ -96,13 +98,9 @@ ROOF_OPEN_SPACE = (
     "Many zones also let a landscaped roof or other outdoor space above the ground "
     "count, if the city's planning director agrees. The map can't see those, so an "
     "apartment building may have more open space than it shows.")
-BENEFIT_OF_DOUBT = ("Measurements from the city's map and records aren't exact, so "
-                    "the map gives it the benefit of the doubt.")
-YARD_BENEFIT_OF_DOUBT = (
-    "The city's building outlines are traced from roof edges, and the zoning rules "
-    "let eaves and roof overhangs reach up to 30 inches into a yard, so the walls "
-    "may well be far enough back. With that and some room for measuring error, "
-    "the map gives it the benefit of the doubt.")
+YARD_EAVES_NOTE = (
+    "The city's building outlines are traced from roof edges, and eaves may reach up "
+    "to 30 inches into a yard, so the walls may be far enough back.")
 
 # Rows the approved site plan of a planned district sets, along with every yard row.
 SITE_PLAN_RULES = ("lot_area", "frontage", "width")
@@ -330,39 +328,50 @@ def _show(value: float, unit: str, precise: bool = False) -> str:
     return f"{value:,.1f}"
 
 
-def margin_explanation(row: RuleResult) -> str | None:
-    """Say why a row passes with a number on the wrong side of its limit, or None.
+def judge(measured: float, limit: float, slack: float, kind: str = "min",
+          relative: bool = False) -> str:
+    """Compare a measurement with a limit, allowing for measuring error.
 
-    The checks only fail a rule when a home misses it by more than a margin
-    left for measuring error, so a row can pass with a number on the wrong
-    side of the limit, such as a 33 ft home under a 30 ft height limit. Yard
-    rows also mention roof overhangs, which the margin allows for.
+    Returns `PASSES` if the limit is met, `CLOSE` if it is missed by no more
+    than the slack, and `FAILS` otherwise. `kind` is "min" when the measurement
+    must be at least the limit, "max" when at most. With `relative`, the slack
+    is a share of the limit rather than a fixed amount.
     """
-    if row.status != PASSES or row.measured is None or row.required is None:
+    allowance = limit * slack if relative else slack
+    shortfall = limit - measured if kind == "min" else measured - limit
+    if shortfall <= 0:
+        return PASSES
+    return CLOSE if shortfall <= allowance else FAILS
+
+
+def close_explanation(row: RuleResult) -> str | None:
+    """Say why a row is too close to call, with its numbers, or None for other rows."""
+    if row.status != CLOSE or row.measured is None or row.required is None:
         return None
-    if row.limit == "min" and row.measured < row.required:
-        side, word = "under", "minimum"
-    elif row.limit == "max" and row.measured > row.required:
+    if row.limit == "max":
         side, word = "over", "limit"
     else:
-        return None
+        side, word = "under", "minimum"
     measured, required = _show(row.measured, row.unit), _show(row.required, row.unit)
     if measured == required:
         measured = _show(row.measured, row.unit, precise=True)
         required = _show(row.required, row.unit, precise=True)
-    benefit = YARD_BENEFIT_OF_DOUBT if row.rule.startswith("yard:") else BENEFIT_OF_DOUBT
-    return f"About {measured}, a little {side} the {required} {word}. {benefit}"
+    text = (f"About {measured}, a little {side} the {required} {word}. That's within "
+            "the map's measuring error, so it's too close to call.")
+    if row.rule.startswith("yard:"):
+        text += " " + YARD_EAVES_NOTE
+    return text
 
 
-def explain_margin(results: list[RuleResult]) -> None:
-    """Explain rows that pass only thanks to the margin left for measuring error.
+def explain_close_calls(results: list[RuleResult]) -> None:
+    """Explain rows that are too close to call.
 
     Each such row without an explanation of its own gets the one from
-    `margin_explanation`. Changes the rows in place.
+    `close_explanation`. Changes the rows in place.
     """
     for row in results:
         if not row.explanation:
-            row.explanation = margin_explanation(row)
+            row.explanation = close_explanation(row)
 
 
 def height_explanation(estimate) -> str:

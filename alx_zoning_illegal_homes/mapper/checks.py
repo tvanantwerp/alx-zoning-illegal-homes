@@ -20,16 +20,16 @@ from .lot_lines import (LotLines, StreetCenterline, front_for_yard, largest_poly
 from .rule_results import (
     CORNER_NO_REAR, CROSSES_LOT_LINE, FAILS, MAPPING_ERROR, NO_FLOOR_AREA, NO_HEIGHT,
     NO_OUTLINES, NO_REAR_FOUND, NO_RULE, NO_SIDE_LINE, NO_STREET, NOT_CHECKED, NOT_REQUIRED,
-    OLDER_LOT, PASSES, RULE_IDS,
-    SHARED_LOT, SHARED_WALL, TOO_SHALLOW, TWO_UNIT_LOT, YARD_BENEFIT_OF_DOUBT,
+    CLOSE, OLDER_LOT, PASSES, RULE_IDS,
+    SHARED_LOT, SHARED_WALL, TOO_SHALLOW, TWO_UNIT_LOT,
     FLOOR_AREA_MEASURED, HEIGHT_MEASURED, HEIGHT_NEAR_STREET_ABOUT,
     RuleResult,
     eisenhower_older_home_note, eisenhower_special_permit_explanation,
-    explain_margin, format_feet as _feet, front_yard_explanation, frontage_about,
+    explain_close_calls, format_feet as _feet, front_yard_explanation, frontage_about,
     height_explanation, height_map_explanation, height_near_street_explanation,
     height_near_street_waived_explanation, height_winner_explanation,
     named_street_setback_about, named_street_setback_explanation, named_street_setback_reason,
-    margin_explanation, no_front_yard_explanation, no_height_limit_explanation,
+    close_explanation, no_front_yard_explanation, no_height_limit_explanation,
     block_average_front_yard_explanation,
     contextual_front_yard_explanation, contextual_front_yard_reason,
     corner_no_rear_yard_explanation, corner_rear_yard_explanation,
@@ -99,7 +99,7 @@ LOT_RULES = ("lot_area", "width", "frontage")
 YARD_NAMES = {"front": "Front yard", "left": "Left side yard",
               "right": "Right side yard", "rear": "Rear yard",
               "nearest": "Closest lot line"}
-_STATUS_RANK = {NO_RULE: 0, NOT_REQUIRED: 1, NOT_CHECKED: 2, PASSES: 3, FAILS: 4}
+_STATUS_RANK = {NO_RULE: 0, NOT_REQUIRED: 1, NOT_CHECKED: 2, PASSES: 3, CLOSE: 4, FAILS: 5}
 # Zones where floor space and land per home may be judged across a whole
 # development tract under a development special use permit (section
 # 1-400(B)(3)(c)), rather than lot by lot.
@@ -271,6 +271,7 @@ class Findings:
     notes: list[str] = field(default_factory=list)
     measurements: dict = field(default_factory=dict)
     results: list[RuleResult] = field(default_factory=list)
+    close_calls: list[Reason] = field(default_factory=list)
 
 
 def _square_feet(value: float) -> str:
@@ -345,7 +346,7 @@ def check_lot(facts: LotFacts) -> Findings:
         _check_townhouse_development(facts.townhouse_development, findings, development_minimum)
     if facts.home_type in {"multi", "townhouse"}:
         _note_site_plan_relief(findings.results)
-    explain_margin(findings.results)
+    explain_close_calls(findings.results)
     findings.results.sort(key=lambda row: RULE_IDS.index(row.rule))
     return findings
 
@@ -696,7 +697,7 @@ def _check_townhouse_development(development, findings, required):
             f"land per home. The CRMU-X zone requires {_square_feet(required)} "
             "per home across the townhouse development."))
     else:
-        margin = margin_explanation(row)
+        margin = close_explanation(row)
         if margin:
             row.explanation += f" {margin}"
 
@@ -986,9 +987,9 @@ def _add_older_lot_note(row: RuleResult, note: str) -> None:
     """Put the older-lot note ahead of whatever the row's tooltip already says.
 
     A row that passes only thanks to the margin also keeps that explanation,
-    which `explain_margin` would otherwise add later.
+    which `explain_close_calls` would otherwise add later.
     """
-    row.explanation = " ".join(filter(None, [note, row.explanation or margin_explanation(row)]))
+    row.explanation = " ".join(filter(None, [note, row.explanation or close_explanation(row)]))
 
 
 @dataclass
@@ -1352,7 +1353,7 @@ def _front_row(facts, record, gap, home):
     row = _yard_row(facts, "front", FAILS if fails else PASSES, gap,
                     rules.front_yard, detail="needs")
     if porch:
-        row.explanation = " ".join(filter(None, [porch, margin_explanation(row)]))
+        row.explanation = " ".join(filter(None, [porch, close_explanation(row)]))
     return row
 
 
@@ -1497,7 +1498,7 @@ def _contextual_front_row(facts, record, closest, home):
     row.explanation = " ".join(filter(None, [
         contextual_front_yard_explanation(worst.label, worst.gap.gap, distances, homes_only,
                                           rules.label, cap, len(judged) > 1, alone),
-        _front_porch_explanation(worst), margin_explanation(row)]))
+        _front_porch_explanation(worst), close_explanation(row)]))
     return row
 
 
@@ -1612,7 +1613,7 @@ def _counted_side_row(facts, key, gap, shared, measure, needed, short):
         return _yard_row(facts, role, NOT_CHECKED, explanation=NO_SIDE_LINE)
     if has_yard and gap.gap < 5:
         text += (f" This side is about {_feet(gap.gap)}, a little under 5 ft, and "
-                 f"counts as a side yard. {YARD_BENEFIT_OF_DOUBT}")
+                 "counts as a side yard.")
     return _yard_row(facts, role, PASSES, gap, 5, detail="needs", explanation=text)
 
 
@@ -1721,15 +1722,13 @@ def _rear_row(facts, record, gap, shared, touching, parts):
         explanation = (
             f"About {_feet(shown.gap)} to the back lot line. {source}, "
             f"for about {_feet(credited)} against the {_feet(required)} needed.")
-        if not fails and credited < required:
-            explanation += " " + YARD_BENEFIT_OF_DOUBT
     row = _yard_row(facts, "rear", FAILS if fails else PASSES, shown, required,
                     detail=detail, explanation=explanation)
     _explain_yard_height(row, rear_yard, shown, len(part_gaps) > 1)
     if corner_rear:
         row.explanation = " ".join(filter(None, [
             corner_rear_yard_explanation(rules.label),
-            row.explanation or margin_explanation(row)]))
+            row.explanation or close_explanation(row)]))
     return row
 
 
@@ -1737,13 +1736,13 @@ def _explain_yard_height(row: RuleResult, yard, shown: YardGap, several: bool) -
     """Say which height sized this yard, when the home's height set its depth.
 
     Adds to the row's explanation, keeping whatever it already says (or the
-    note about the margin, which `explain_margin` would otherwise add later).
+    note about the margin, which `explain_close_calls` would otherwise add later).
     Rows judged against the fixed minimum are left alone.
     """
     if shown.roof is None or row.required is None or row.required <= yard.minimum:
         return
     row.explanation = " ".join(filter(None, [
-        row.explanation or margin_explanation(row),
+        row.explanation or close_explanation(row),
         yard_height_explanation(yard.per_foot_of_height, shown.roof, several)]))
 
 
@@ -2080,7 +2079,7 @@ def _check_floor_area(facts, findings, older_lot=False):
         facts.rules.label, [(building.label, building.floor_area) for building in outbuildings],
         allowance, added, house_allowance=house_allowance) if outbuildings else None
     if note or found:
-        row.explanation = " ".join(filter(None, [note, found, margin_explanation(row)]))
+        row.explanation = " ".join(filter(None, [note, found, close_explanation(row)]))
 
 
 def _home_height(facts: LotFacts, home: Home) -> BuildingHeight | None:
@@ -2331,7 +2330,7 @@ def _check_height(facts, findings, older_lot=False):
         roof_rule,
         height_map_explanation(area, facts.lines.fronts) if on_map else None,
         height_explanation(estimate),
-        margin_explanation(row)]))
+        close_explanation(row)]))
 
 
 def _note_height_permit(row: RuleResult, candidates: list) -> None:
@@ -2499,7 +2498,7 @@ def _check_named_street_setbacks(facts, findings):
         named_street_setback_explanation(worst.label, worst.distance, rule.distance,
                                          rule.from_centerline, worst.what),
         unplaced_divided_explanation(list(unmeasured)) if unmeasured else None,
-        margin_explanation(row)]))
+        close_explanation(row)]))
     findings.results.append(row)
 
 
@@ -2557,7 +2556,7 @@ def _check_height_near_street(facts, findings):
         height_near_street_explanation(worst.roof, worst.distance, worst.allowed, label,
                                        worst.street.far is not None, several),
         unplaced_note,
-        margin_explanation(row)]))
+        close_explanation(row)]))
 
 
 def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:
@@ -2625,7 +2624,7 @@ def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:
             f"height limit is {_feet(limit)}."))
     elif not incomplete:
         row.status = PASSES
-        if explanation := margin_explanation(row):
+        if explanation := close_explanation(row):
             row.explanation += f" {explanation}"
 
 

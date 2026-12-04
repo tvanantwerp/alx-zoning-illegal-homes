@@ -41,10 +41,10 @@ def test_home_far_enough_back_passes():
     assert _street_row(findings).status == "passes"
 
 
-def test_the_margin_gives_the_benefit_of_the_doubt():
+def test_the_margin_still_passes():
     _, findings = _check(32, FROM_CENTER)  # 57 ft, within the 5 ft centerline margin
     row = _street_row(findings)
-    assert row.status == "passes" and "a little under" in row.explanation
+    assert row.status == "passes"
 
 
 def test_mount_vernon_avenue_is_measured_from_the_lot_line():

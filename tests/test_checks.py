@@ -3,6 +3,8 @@ import pytest
 from shapely.geometry import box
 from shapely.ops import unary_union
 
+from alx_zoning_illegal_homes.mapper.checks import _keep_worst
+from alx_zoning_illegal_homes.mapper.rule_results import RuleResult
 from alx_zoning_illegal_homes.mapper.rules import (
     normalize_zone, planned_district_rules, rules_for)
 
@@ -1184,3 +1186,12 @@ def test_site_plan_note_covers_failed_minimums_but_not_maximums():
     _note_site_plan_relief(rows.values())
     noted = {key for key, row in rows.items() if "11-416" in (row.explanation or "")}
     assert noted == {"width", "too_close"}
+
+
+def test_close_outranks_pass_and_fail_outranks_close():
+    rows = {}
+    for status in ("passes", "close", "passes"):
+        _keep_worst(rows, RuleResult("yard:left", "Left side yard", status))
+    assert rows["yard:left"].status == "close"
+    _keep_worst(rows, RuleResult("yard:left", "Left side yard", "fails"))
+    assert rows["yard:left"].status == "fails"
