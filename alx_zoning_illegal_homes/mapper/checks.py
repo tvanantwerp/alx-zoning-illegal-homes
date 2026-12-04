@@ -2171,10 +2171,12 @@ def _check_accessory_yards(facts, findings, width, position):
                                           for yard in (side_yard, rear_yard)):
                     row.status = NOT_CHECKED
                     row.explanation = "The city has no height for this outbuilding. Its yard can depend on height."
-            if CLOSE in forward and row.status != FAILS:
+            if CLOSE in forward and row.status in (PASSES, CLOSE):
+                forward_note = ("The outbuilding may be forward of the main building or in a "
+                                "required front yard.")
+                row.explanation = (f"{forward_note} {WITHIN_ERROR}" if row.status == PASSES
+                                   else f"{forward_note} {row.explanation}")
                 row.status = CLOSE
-                row.explanation = ("The outbuilding may be forward of the main building or in a "
-                                   f"required front yard. {WITHIN_ERROR}")
         _keep_worst(results, row)
     row = results["yard:accessory"]
     findings.results.append(row)

@@ -120,3 +120,31 @@ def test_garage_maybe_in_the_side_yard_and_failing_the_exception_is_close():
     assert row.status == "close"
     assert "yards" not in kinds
     assert "yards" in {reason.kind for reason in _accessory_yards.findings.close_calls}
+
+
+def test_outbuilding_touching_the_home_stays_not_checked_when_a_little_forward():
+    # The shed's front is 1 ft ahead of the home's, within the slack, but it touches
+    # the home, so the map can't tell whether it is a separate building at all.
+    _, row = _accessory_yards([(box(70, 39, 80, 50), 80, 8)])
+    assert row.status == "not_checked"
+    assert row.explanation == (
+        "The outline touches the home, so the map can't tell if it is detached.")
+
+
+def test_outbuilding_close_on_both_front_and_side_yard_keeps_both_explanations():
+    # A 400 sq ft garage 1 ft ahead of the home's front wall and 4.5 ft from the side
+    # lot line, where the side yard needs 7 ft: both are within the slack.
+    _, row = _accessory_yards([(box(4.5, 29, 14.5, 49), 400, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "close"
+    assert "forward of the main building" in row.explanation
+    assert "4.5 ft from the lot line where the left side yard needs 7.0 ft" in row.explanation
+
+
+def test_outbuilding_a_little_forward_with_no_height_stays_not_checked():
+    # 1 ft ahead of the home's front wall is too close to call, but with no height the
+    # map can't tell which side yard it needs, so it stays not checked.
+    _, row = _accessory_yards([(box(10, 39, 20, 50), 80, None)])
+    assert row.status == "not_checked"
+    assert row.explanation == (
+        "The city has no height for this outbuilding. Its yard can depend on height.")
