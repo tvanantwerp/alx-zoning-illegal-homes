@@ -1616,30 +1616,35 @@ def test_undecided_limit_keeps_outbuilding_height_results(shed_height, status, k
     assert "measuring error" in rows["height"].explanation
 
 
-# Functions in checks.py that use a measuring slack without calling judge(), and
-# why: the slack there only picks which rule or measurement applies, never
-# decides whether a home passes, breaks a rule or is too close to call.
+# Functions in checks.py that use a measuring slack without calling judge(): how
+# many times each uses it, and why. Most of these only pick which rule or
+# measurement applies. Two can settle a row's answer, but only by setting it to
+# "not checked", never to a pass, a break or a close call: _historic_front_row
+# for a home set back from the line, and _check_open_space when parking stalls
+# the map can't see might make up a shortfall.
 SLACK_OUTSIDE_JUDGE = {
-    "exceeds_permit_length": "Decides whether a townhouse row is too long for any special "
-                             "permit, which only limits what a permit on file can settle.",
-    "_lot_rule_margin": "Hands the slack to the yes, no or unsure tests of the rule for "
-                        "undersized lots, which leave a measurement within it undecided.",
-    "_lot_line_alley_credit": "Finds the alley paving a lot line runs along.",
-    "_check_yards": "Decides whether a building outline crosses the lot line, in which "
-                    "case its yards aren't checked at all.",
-    "_front_with_porch": "Decides whether a low roof at the front leaves the 10 ft a porch "
-                         "must, so whether the porch rule applies; the yard is judged later.",
-    "_block_average_front_row": "Counts which neighbors are set back from the street, to "
-                                "estimate the building line; the row is never judged.",
-    "_historic_front_row": "Lets a home within the slack of the front lot line count as at "
-                           "the line; a home set back further isn't judged at all.",
-    "_side_rows": "Picks how many side yards a lot of this width needs, giving a width "
-                  "just over a threshold the lower count.",
-    "_check_accessory_sizes": "Pairs each limit with its slack; judge() gets them below.",
-    "_note_height_permit": "Decides which height limits a special permit would have to "
-                           "raise, for the permit note.",
-    "_check_open_space": "Decides whether parking stalls the map can't see could make up a "
-                         "shortfall, in which case open space isn't checked.",
+    "exceeds_permit_length": (1, "Decides whether a townhouse row is too long for any "
+                                 "special permit, which only limits what a permit on file "
+                                 "can settle."),
+    "_lot_rule_margin": (2, "Hands the slack to the yes, no or unsure tests of the rule for "
+                            "undersized lots, which leave a measurement within it undecided."),
+    "_lot_line_alley_credit": (1, "Finds the alley paving a lot line runs along."),
+    "_check_yards": (1, "Decides whether a building outline crosses the lot line, in which "
+                        "case its yards aren't checked at all."),
+    "_front_with_porch": (1, "Decides whether a low roof at the front leaves the 10 ft a "
+                             "porch must, so whether the porch rule applies; the yard is "
+                             "judged later."),
+    "_block_average_front_row": (1, "Counts which neighbors are set back from the street, to "
+                                    "estimate the building line; the row is never judged."),
+    "_historic_front_row": (1, "Lets a home within the slack of the front lot line pass as "
+                               "at the line; a home set back further is not checked."),
+    "_side_rows": (1, "Picks how many side yards a lot of this width needs, giving a width "
+                      "just over a threshold the lower count."),
+    "_check_accessory_sizes": (2, "Pairs each limit with its slack; judge() gets them below."),
+    "_note_height_permit": (2, "Decides which height limits a special permit would have to "
+                               "raise, for the permit note."),
+    "_check_open_space": (1, "Turns a failing open space row into not checked when parking "
+                             "stalls the map can't see could make up the shortfall."),
 }
 
 
@@ -1672,3 +1677,8 @@ def test_every_use_of_slack_is_a_judgment_or_says_why_not():
     assert not unlisted, f"slack used outside judge() with no reason listed: {unlisted}"
     stale = set(SLACK_OUTSIDE_JUDGE) - set(found)
     assert not stale, f"listed as using slack outside judge(), but no longer do: {stale}"
+    changed = {name: (SLACK_OUTSIDE_JUDGE[name][0], len(lines))
+               for name, lines in found.items() if len(lines) != SLACK_OUTSIDE_JUDGE[name][0]}
+    assert not changed, (
+        f"the number of slack uses outside judge() changed (listed, found): {changed}. "
+        "Update the count in SLACK_OUTSIDE_JUDGE and check its reason still holds.")
