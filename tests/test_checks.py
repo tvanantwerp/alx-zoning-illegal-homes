@@ -1440,7 +1440,7 @@ def test_marginal_older_lot_floor_space_close_under_one_limit_is_not_checked():
 
 
 def test_every_use_of_slack_is_a_judgment_or_says_why_not():
-    """Each *_MARGIN in checks.py goes to judge(), or a comment on or above its line says why not."""
+    """Each *_MARGIN in checks.py goes to judge(), or a comment on or above says why not."""
     source = Path(checks.__file__).read_text().splitlines()
     loose = [n for n, line in enumerate(source, 1)
              if re.search(r"\b[A-Z_]*MARGIN\b", line)
