@@ -855,14 +855,38 @@ def _permit_matches(lots: gpd.GeoDataFrame, permits: dict[str, dict],
     return found
 
 
+def lot_status(findings) -> str:
+    """A checked lot's status: "illegal" with any clear break, else "close" with any
+    close call, else "ok"."""
+    if findings.reasons:
+        return "illegal"
+    return "close" if findings.close_calls else "ok"
+
+
+def lot_verdict(findings) -> dict:
+    """A checked lot's status, with its clear breaks and close calls, for its map record.
+
+    A lot with a clear break is illegal and still lists its close calls.
+    """
+    return {
+        "status": lot_status(findings),
+        "reasons": [reason.text for reason in findings.reasons],
+        "kinds": sorted({reason.kind for reason in findings.reasons}),
+        "close_reasons": [call.text for call in findings.close_calls],
+        "close_kinds": sorted({call.kind for call in findings.close_calls}),
+    }
+
+
 def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     """Return one row per lot with its status and the reasons it fails.
 
     Pass a dict as keep_facts to receive the raw inputs of every checked
     lot, keyed by row number, for debugging and drawing.
 
-    status is "illegal" (breaks at least one rule), "ok" (no problem
-    found), or "not_checked". A lot not checked says why in "skipped":
+    status is "illegal" (breaks at least one rule), "close" (no clear
+    break, but at least one measurement is within the map's measuring
+    error of a limit), "ok" (no problem found), or "not_checked". A lot
+    not checked says why in "skipped":
     "no_building" (no home building on it in the city's map),
     "not_home_use" (city records don't list it as a home), "no_zone" (no
     zone on the zoning map) or "no_rules" (a zone this project has no rules
@@ -1200,12 +1224,7 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
             "permits": listed,
             "permit_count": len(listed),
             "zone": label.strip() if district else facts.rules.name,
-            "status": ("illegal" if findings.reasons
-                       else "close" if findings.close_calls else "ok"),
-            "reasons": [reason.text for reason in findings.reasons],
-            "kinds": sorted({reason.kind for reason in findings.reasons}),
-            "close_reasons": [call.text for call in findings.close_calls],
-            "close_kinds": sorted({call.kind for call in findings.close_calls}),
+            **lot_verdict(findings),
             "notes": findings.notes,
             "rule_results": findings.results,
             "lot_area": round(facts.area),
