@@ -47,6 +47,8 @@
     --serif: "Iowan Old Style", Palatino, Georgia, serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --ok: #9db8b0;
+    --on-ok: #1f1b16;
+    --on-close: #ffffff;
     --unchecked: #d9d4cb;
     --planned: #a9a3cf;
     --p1: #f3b469;
@@ -83,6 +85,8 @@
     --shed: #5f584e;
     --street: #36322b;
     --ok: #5d7d74;
+    --on-ok: #ffffff;
+    --on-close: #1f1b16;
     --unchecked: #4a4640;
     --planned: #6f6a9a;
     --p1: #f3b469;
@@ -245,8 +249,6 @@
   /* No lot colors to explain until the lots have loaded. */
   #loading ~ #map-key { display: none; }
   #map-key .swatch { width: 12px; height: 12px; border-radius: 2px; }
-  #map-key .swatch.ok { background: var(--ok); }
-  #map-key .swatch.close { background: var(--close); }
   /* Unchecked lots are drawn faint on the map, so the swatch is too. */
   #map-key .swatch.unchecked { background: color-mix(in srgb, var(--unchecked) 35%, var(--card)); }
   #map-key .steps { display: flex; gap: 2px; align-items: center; }
@@ -254,6 +256,10 @@
     min-width: 20px; padding: 2px 3px; border-radius: 2px; text-align: center;
     font-weight: 600; font-variant-numeric: tabular-nums;
   }
+  #map-key .s0 { background: var(--ok); color: var(--on-ok); }
+  #map-key .sq { background: var(--close); color: var(--on-close); }
+  /* The key lets clicks through to the map, except on the steps that have a tooltip. */
+  #map-key .step[title] { pointer-events: auto; cursor: help; }
   #map-key .s1 { background: var(--p1); color: var(--on-p1); }
   #map-key .s2 { background: var(--p2); color: var(--on-p2); }
   #map-key .s3 { background: var(--p3); color: var(--on-p3); }
@@ -495,12 +501,12 @@
 
   <h2>Colors</h2>
   <div class="legend">
+    <span class="swatch" style="background:var(--ok)"></span><span>No problem found with the selected rules</span>
+    <span class="swatch" style="background:var(--close)"></span><span>Too close to call: within the map's measuring error of a limit</span>
     <span class="swatch" style="background:var(--p1)"></span><span>Breaks 1 kind of rule</span>
     <span class="swatch" style="background:var(--p2)"></span><span>Breaks 2 kinds</span>
     <span class="swatch" style="background:var(--p3)"></span><span>Breaks 3 kinds</span>
     <span class="swatch" style="background:var(--p4)"></span><span>Breaks 4 or more</span>
-    <span class="swatch" style="background:var(--close)"></span><span>Too close to call: within the map's measuring error of a limit</span>
-    <span class="swatch" style="background:var(--ok)"></span><span>No problem found with the selected rules</span>
     <span class="swatch" style="background:var(--unchecked)"></span><span>Not checked: no home found on the lot (shared community land, shops, offices, parks), or no zone rules this map can use</span>
   </div>
 
@@ -562,6 +568,8 @@
     <div class="key-title">Number of selected rules broken</div>
     <div class="key-row">
       <span class="steps">
+        <span class="step s0" title="None found: no problem found with the selected rules" aria-label="0: none found">0</span>
+        <span class="step sq" title="Too close to call: within the map's measuring error of a limit" aria-label="?: too close to call">?</span>
         <span class="step s1">1</span>
         <span class="step s2">2</span>
         <span class="step s3">3</span>
@@ -569,8 +577,6 @@
       </span>
     </div>
     <div class="key-row">
-      <span class="key-item"><span class="swatch close"></span>Too close to call</span>
-      <span class="key-item"><span class="swatch ok"></span>None found</span>
       <span class="key-item"><span class="swatch unchecked"></span>Not checked</span>
     </div>
   </div>
