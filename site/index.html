@@ -716,7 +716,7 @@ function updateHeadline() {
       : `break at least one ${all ? "current rule" : rules}.`);
   const close = checked.filter(f => !breaksSelected(f.properties) && closeOnSelected(f.properties)).length;
   closeCaption.hidden = close === 0;
-  closeCaption.innerHTML = `Another <strong>${close.toLocaleString()}</strong> are too close to call.`;
+  closeCaption.innerHTML = `Another <strong>${close.toLocaleString()}</strong> ${close === 1 ? "is" : "are"} too close to call.`;
 }
 
 /**
