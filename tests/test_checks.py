@@ -941,6 +941,20 @@ def test_stories_only_cd_height_leaves_roof_qualification_open():
     assert row.status == "not_checked" and "roof shape is unknown" in row.explanation
 
 
+@pytest.mark.parametrize("stories,status", [
+    (3.2, "passes"), (3.8, "not_checked"), (4.8, "close")])
+def test_unknown_roof_judges_the_height_under_both_limits(stories, status):
+    # With no roof shape, CD may allow 35 ft (flat) or 45 ft (pitched). 32 ft passes
+    # both. 38 ft passes 45 ft but is too close to call under 35 ft, so the map can't
+    # say. 48 ft is too close to call under 45 ft and clearly breaks 35 ft, so it is
+    # too close to call, not a clear break.
+    kinds, row, findings = _roomy_height(zone="CD", height=None, stories=stories)
+    assert row.status == status
+    assert "height" not in kinds
+    assert ("height" in {call.kind for call in findings.close_calls}) == (status == "close")
+    assert "roof shape is unknown" in row.explanation
+
+
 def test_rmf_apartments_use_their_own_bulk_rules():
     lot = box(0, 0, 100, 100)
     _, findings = check(lot, box(7, 10, 75, 80), "RMF", home_type="multi", units=10,

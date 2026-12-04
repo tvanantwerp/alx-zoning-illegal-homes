@@ -2552,18 +2552,18 @@ def _check_height(facts, findings, older_lot=False):
     higher = rules.pitched_roof_height.get(kind)
     roof_rule = None
     if higher and usual and not older_lot:
-        # slack, not a verdict: picks which note to write; can hold back a pass (not checked)
-        fails_usual = height > usual + HEIGHT_MARGIN and limit > usual
+        under_usual = judge(height, usual, HEIGHT_MARGIN, "max") if limit > usual else None
         whole_roof = next(found.shape for home, found in known if home is tallest)
         if whole_roof == "unknown":
             roof_rule = (f"The roof shape is unknown. The height limit is {_feet(usual)}, "
                          f"or {_feet(higher)} for a qualifying pitched roof.")
-            if fails_usual and row.status in (PASSES, CLOSE):
-                row.status = NOT_CHECKED
+            if under_usual:
+                # A flat roof would be held to the usual limit, so both limits are weighed.
+                row.status = _verdict_under_either_limit(row.status, under_usual)
         else:
             roof_rule = pitched_roof_height_explanation(
                 rules.label, usual, higher, whole_roof == FLAT,
-                height if fails_usual else None)
+                height if under_usual == FAILS else None)
     if row.status == CLOSE:
         _add_close_call(findings, "height",
                         f"About {_feet(height)} tall{measured}; {deciding.allows}.")
