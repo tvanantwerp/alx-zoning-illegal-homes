@@ -3,9 +3,9 @@ import copy
 
 from shapely.geometry import box
 
-from alx_zoning_illegal_homes.mapper.checks import TownhouseRow
+from alx_zoning_illegal_homes.mapper.checks import Findings, Reason, TownhouseRow
 from alx_zoning_illegal_homes.mapper.permits import apply_permits
-from alx_zoning_illegal_homes.mapper.rule_results import FAILS, PERMIT_ON_FILE
+from alx_zoning_illegal_homes.mapper.rule_results import CLOSE, FAILS, PERMIT_ON_FILE, RuleResult
 from alx_zoning_illegal_homes.mapper.rules import height_map_limit
 from alx_zoning_illegal_homes.permits.match import CaseMatch
 
@@ -304,3 +304,29 @@ def test_floor_area_permits_are_listed_but_settle_nothing():
     apply_permits(findings, [case("SUP2005-00050", ["extra_floor_area"], 2005)],
                   [CaseMatch("SUP2005-00050", "parcel")], year_built=2006)
     assert by_rule(findings, "floor_area").status == FAILS
+
+
+def close_floor_space():
+    """Findings with one floor space row that is too close to call."""
+    sentence = "Floor space is over the limit. That's within the map's measuring error, so it's too close to call."
+    return Findings(
+        results=[RuleResult("floor_area", "Floor space", CLOSE, measured=2010, required=2000,
+                            unit="sq ft", explanation=sentence)],
+        close_calls=[Reason("floor_area", sentence)])
+
+
+def test_close_row_with_matching_permit_is_settled_and_its_close_call_goes():
+    findings = close_floor_space()
+    apply_permits(findings, [case("BZA2015-00003", ["variance:floor_area"])],
+                  [CaseMatch("BZA2015-00003", "parcel")])
+    row = by_rule(findings, "floor_area")
+    assert row.status == PERMIT_ON_FILE and row.permit["case"] == "BZA2015-00003"
+    assert findings.close_calls == []
+
+
+def test_close_row_with_unrelated_permit_stays_close():
+    findings = close_floor_space()
+    apply_permits(findings, [case("SUP2012-00002", ["extra_height"])],
+                  [CaseMatch("SUP2012-00002", "parcel")])
+    assert by_rule(findings, "floor_area").status == CLOSE
+    assert [call.kind for call in findings.close_calls] == ["floor_area"]

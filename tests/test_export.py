@@ -62,3 +62,29 @@ def test_needed_permits_lists_cases_on_checked_lots_once(tmp_path):
     path = tmp_path / "permits" / "needed.json"
     assert write_needed_permits(results, path) == 2
     assert json.loads(path.read_text()) == ["BZA2015-00003", "SUP2001-00001"]
+
+
+def test_close_lot_carries_its_sentences_and_flags_and_an_id(tmp_path):
+    sentence = "Side yard is 6.0 ft, but 7.0 ft is needed. That's within the map's measuring error, so it's too close to call."
+    close, = _export(tmp_path, [dict(
+        address="A", status="close", zone="R-8", reasons=[], kinds=[],
+        close_reasons=[sentence], close_kinds=["yards"])])
+    assert close["status"] == "close" and close["close"] == [sentence]
+    assert close["close_yards"] == 1 and "has_yards" not in close
+    assert "id" in close
+
+
+def test_illegal_and_close_kinds_both_show(tmp_path):
+    lot, = _export(tmp_path, [dict(
+        address="A", status="illegal", zone="R-8", reasons=["Too tall."],
+        kinds=["height"], close_reasons=["Close."], close_kinds=["yards"])])
+    assert lot["has_height"] == 1 and lot["close_yards"] == 1 and lot["problems"] == 1
+
+
+def test_planned_district_ordinary_close_kinds_get_flags(tmp_path):
+    ok, planned = _export(tmp_path, [
+        dict(address="B", status="ok", zone="R-8", kinds=[], close_kinds=[], ordinary_close_kinds=None),
+        dict(address="A", status="ok", zone="CDD#1", district="CDD", kinds=[],
+             ordinary_close_reasons=["Close."], ordinary_close_kinds=["height"])])
+    assert planned["ordinary_close_height"] == 1 and planned["ordinary_close"] == ["Close."]
+    assert not [key for key in ok if key.startswith("ordinary_close")]

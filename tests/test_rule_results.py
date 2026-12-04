@@ -919,3 +919,13 @@ def test_waterfront_home_type_explains_ground_floor_restriction():
     assert result.status == PASSES
     assert "ground floor" in result.explanation
     assert "June 28, 1988" in result.explanation
+
+
+def test_special_approval_leaves_close_rows_alone():
+    """Only rows with no rule or no check are rewritten, so a lot's close calls still match its rows."""
+    district, plan, _ = planned_district_rules("CDD#9")
+    lot = box(0, 0, 20, 90)
+    _, f = check(lot, box(0, 20, 20, 60), "R-8", home_type="townhouse", rules=plan)
+    rows = [replace(x, status=CLOSE) if x.rule == "height" else x for x in f.results]
+    out = under_special_approval(rows, district)
+    assert [x.rule for x in out if x.status == CLOSE] == ["height"]
