@@ -8,6 +8,7 @@ const FALLBACK_COLORS = {
   ink: "#1f1b16",
   muted: "#6b6257",
   accent: "#bf3a1e",
+  close: "#6b3fa0",
   lot: "#fbf8f2",
   building: "#d6ccbc",
   shed: "#e9e2d6",
@@ -163,13 +164,17 @@ function yardLabel(row) {
  * Draw a lot in 3D inside `container`. Returns controls for the pop-up.
  *
  * `lot` is a lot file; `results` is one of its result sets ({label, rules}).
- * Only failing rules are drawn. Labels are HTML elements with the classes
- * "tag", "tag fail" and "tag street", placed over the canvas; the page styles them.
+ * Only rules that fail or are too close to call are drawn; close ones use the "close" color
+ * where failing ones use the accent. Labels are HTML elements with the classes
+ * "tag", "tag fail", "tag close" and "tag street", placed over the canvas; the page styles them.
  */
 export function drawLot(container, lot, results) {
-  const failing = ((results && results.rules) || []).filter((row) => row.status === "fails");
-  const failingRule = (id) => failing.find((row) => row.rule === id);
+  const flagged = ((results && results.rules) || []).filter((row) => row.status === "fails" || row.status === "close");
+  const flaggedRule = (id) => flagged.find((row) => row.rule === id);
   const C = palette(container);
+  /** The color and label class for a rule's drawing: accent for a failure, violet for a close call. */
+  const hue = (row) => (row.status === "close" ? C.close : C.accent);
+  const tagClass = (row) => (row.status === "close" ? "close" : "fail");
   if (getComputedStyle(container).position === "static") container.style.position = "relative";
 
   let renderer;
@@ -191,7 +196,7 @@ export function drawLot(container, lot, results) {
   /** A building's pieces, each with its own roof height. A building with no `parts` is one piece. */
   const piecesOf = (b) => b.parts || [{ outline: b.outline, height: b.height ?? DEFAULT_HEIGHT }];
   const heightOf = (b) => Math.max(...piecesOf(b).map((p) => p.height));
-  const heightRow = failingRule("height");
+  const heightRow = flaggedRule("height");
   const limit = heightRow && heightRow.required ? heightRow.required : null;
   const maxH = Math.max(0, ...lot.buildings.map(heightOf), limit || 0);
   const lotW = lotBox.maxX - lotBox.minX, lotD = lotBox.maxY - lotBox.minY;
@@ -213,9 +218,10 @@ export function drawLot(container, lot, results) {
    */
   const parts = [];
   const tags = [];
-  const mark = (obj, rules, tinted = false) => {
+  const mark = (obj, rules, tint = null) => {
+    const tinted = Boolean(tint);
     if (!tinted) obj.material.transparent = true;
-    parts.push({ obj, rules, tinted, base: tinted ? STRIP_TINT : obj.material.opacity });
+    parts.push({ obj, rules, tinted, tint, base: tinted ? STRIP_TINT : obj.material.opacity });
     scene.add(obj);
     return obj;
   };
@@ -278,43 +284,44 @@ export function drawLot(container, lot, results) {
   }
 
   // Yards the home reaches into: the required strip, shaded, and the actual gap.
-  for (const row of failing.filter((r) => r.rule.startsWith("yard:"))) {
+  for (const row of flagged.filter((r) => r.rule.startsWith("yard:"))) {
     const shapes = row.shapes || {};
     // Strips are solid, tinted toward the accent, because a see-through strip that overlaps itself shades twice.
-    if (shapes.strip) for (const mesh of flat(shapes.strip, C.lot.clone().lerp(C.accent, STRIP_TINT), 0.06)) mark(mesh, [row.rule], true);
-    for (const line of shapes.gap || []) for (const mesh of ribbons(line, 0.6, C.accent, 0.2)) mark(mesh, [row.rule]);
+    if (shapes.strip) for (const mesh of flat(shapes.strip, C.lot.clone().lerp(hue(row), STRIP_TINT), 0.06)) mark(mesh, [row.rule], hue(row));
+    for (const line of shapes.gap || []) for (const mesh of ribbons(line, 0.6, hue(row), 0.2)) mark(mesh, [row.rule]);
     const at = shapes.gap && shapes.gap.length ? midpoint(shapes.gap[0]) : shapes.strip ? centerOf(shapes.strip) : null;
-    if (at) tag(v3(at, 0.5), yardLabel(row), "fail", row.rule);
+    if (at) tag(v3(at, 0.5), yardLabel(row), tagClass(row), row.rule);
   }
 
   // Street frontage, as a dimension line just off the front lot line.
-  const frontage = failingRule("frontage");
+  const frontage = flaggedRule("frontage");
   if (frontage && frontage.shapes && frontage.shapes.line) {
     const trace = frontTrace(frontage.shapes.line, 5, lot.lot);
-    for (const q of trace.pieces) mark(ribbon(q.a, q.b, 0.5, C.accent, 0.05), ["frontage"]);
-    for (const e of trace.ends) mark(ribbon(e.base, [e.p[0] + e.n[0] * 1.5, e.p[1] + e.n[1] * 1.5], 0.35, C.accent, 0.05), ["frontage"]);
+    for (const q of trace.pieces) mark(ribbon(q.a, q.b, 0.5, hue(frontage), 0.05), ["frontage"]);
+    for (const e of trace.ends) mark(ribbon(e.base, [e.p[0] + e.n[0] * 1.5, e.p[1] + e.n[1] * 1.5], 0.35, hue(frontage), 0.05), ["frontage"]);
     if (trace.mid) {
       const p = [trace.mid.p[0] + trace.mid.n[0] * 5, trace.mid.p[1] + trace.mid.n[1] * 5];
-      tag(v3(p), `${showValue(frontage.measured, frontage.unit)} of street frontage · needs ${showValue(frontage.required, frontage.unit)}`, "fail", "frontage");
+      tag(v3(p), `${showValue(frontage.measured, frontage.unit)} of street frontage · needs ${showValue(frontage.required, frontage.unit)}`, tagClass(frontage), "frontage");
     }
   }
 
   // Lot width, as a line across the lot where it is measured.
-  const width = failingRule("width");
+  const width = flaggedRule("width");
   if (width && width.shapes && width.shapes.line) {
-    for (const line of width.shapes.line) for (const mesh of ribbons(line, 0.5, C.accent, 0.25)) mark(mesh, ["width"]);
+    for (const line of width.shapes.line) for (const mesh of ribbons(line, 0.5, hue(width), 0.25)) mark(mesh, ["width"]);
     const line = width.shapes.line[0];
     const [a, b] = line[0][0] <= line.at(-1)[0] ? [line[0], line[1]] : [line.at(-1), line.at(-2)];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const at = [a[0] - ((b[0] - a[0]) / len) * 6, a[1] - ((b[1] - a[1]) / len) * 6];
     const text = `${showValue(width.measured, width.unit)} wide · needs ${showValue(width.required, width.unit)}` + (width.detail ? `, ${width.detail}` : "");
-    tag(v3(at, 0.5), text, "fail", "width");
+    tag(v3(at, 0.5), text, tagClass(width), "width");
   }
 
-  // Buildings. Homes named by a failing rule are red; anything over a failing height limit is solid red above it.
+  // Buildings. Homes named by a flagged rule are tinted (red, or violet for close calls); anything over a flagged height limit is solid above it.
   const rulesFor = new Map();
-  for (const row of failing) for (const i of row.buildings || []) rulesFor.set(i, [...(rulesFor.get(i) || []), row.rule]);
-  const softRed = C.accent.clone().lerp(C.paper, 0.5);
+  for (const row of flagged) for (const i of row.buildings || []) rulesFor.set(i, [...(rulesFor.get(i) || []), row.rule]);
+  /** Accent when any failing rule names these rules, the close color when only close calls do. */
+  const hueOf = (rules) => (rules.some((id) => (flaggedRule(id) || {}).status === "fails") ? C.accent : C.close);
   const extrude = (poly, from, to, color, rules) => {
     const geo = new THREE.ExtrudeGeometry(shapeOf(poly), { depth: to - from, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
@@ -322,19 +329,19 @@ export function drawLot(container, lot, results) {
     mesh.position.y = from;
     scene.add(mesh);
     const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo),
-      new THREE.LineBasicMaterial({ color: rules ? C.accent : C.ink, transparent: true, opacity: rules ? 1 : 0.55 }));
+      new THREE.LineBasicMaterial({ color: rules ? hueOf(rules) : C.ink, transparent: true, opacity: rules ? 1 : 0.55 }));
     lines.position.y = from;
     if (rules) mark(lines, rules);
     else scene.add(lines);
   };
   lot.buildings.forEach((b, i) => {
     const rules = rulesFor.get(i) || null;
-    const base = !b.is_home ? C.shed : rules ? softRed : C.building;
+    const base = !b.is_home ? C.shed : rules ? hueOf(rules).clone().lerp(C.paper, 0.5) : C.building;
     for (const { outline, height: h } of piecesOf(b)) {
       for (const poly of outline) {
         if (limit && h > limit) {
           extrude(poly, 0, limit, base, rules);
-          extrude(poly, limit, h, C.accent, rules || ["height"]);
+          extrude(poly, limit, h, hueOf(rules || ["height"]), rules || ["height"]);
         } else {
           extrude(poly, 0, h, base, rules);
         }
@@ -349,49 +356,49 @@ export function drawLot(container, lot, results) {
     if (!bs.length) return { at: centerOf(lot.lot), top: 0 };
     return { at: centerOf(bs.flatMap((b) => b.outline)), top: Math.max(...bs.map(heightOf)) };
   };
-  const floorArea = failingRule("floor_area");
+  const floorArea = flaggedRule("floor_area");
   if (floorArea) {
     const { at, top } = spotFor(floorArea);
-    tag(v3(at, top * 0.45), sizeLabel(floorArea), "fail", "floor_area");
+    tag(v3(at, top * 0.45), sizeLabel(floorArea), tagClass(floorArea), "floor_area");
   }
-  for (const row of failing.filter((r) => r.rule === "coverage" || r.rule === "open_space")) {
+  for (const row of flagged.filter((r) => r.rule === "coverage" || r.rule === "open_space")) {
     const { at } = spotFor(row);
-    tag(v3([at[0], at[1] - 6], 1), sizeLabel(row), "fail", row.rule);
+    tag(v3([at[0], at[1] - 6], 1), sizeLabel(row), tagClass(row), row.rule);
   }
 
   // Too many townhouses in one row: the row's other buildings, on their own lots, outlined on the ground.
-  const longRow = failingRule("row_length");
+  const longRow = flaggedRule("row_length");
   if (longRow) {
     const others = (longRow.shapes && longRow.shapes.row) || [];
-    for (const mesh of flat(others, C.accent, 0.08, 0.15)) mark(mesh, ["row_length"]);
+    for (const mesh of flat(others, hue(longRow), 0.08, 0.15)) mark(mesh, ["row_length"]);
     for (const poly of others) {
-      for (const ring of poly) for (const mesh of ribbons(ring.concat([ring[0]]), 0.45, C.accent, 0.16)) mark(mesh, ["row_length"]);
+      for (const ring of poly) for (const mesh of ribbons(ring.concat([ring[0]]), 0.45, hue(longRow), 0.16)) mark(mesh, ["row_length"]);
     }
     const { at, top } = spotFor(longRow);
     const outlined = longRow.detail ? ` · ${longRow.detail}` : "";
-    tag(v3(at, top + 8), `${fmt(longRow.measured)} homes in one row · at most ${fmt(longRow.required)} allowed${outlined}`, "fail", "row_length");
+    tag(v3(at, top + 8), `${fmt(longRow.measured)} homes in one row · at most ${fmt(longRow.required)} allowed${outlined}`, tagClass(longRow), "row_length");
   }
 
-  // The height limit as a see-through ceiling over the lot, only when the height rule fails.
+  // The height limit as a see-through ceiling over the lot, only when the height rule fails or is too close to call.
   if (limit) {
-    for (const mesh of flat(lot.lot, C.accent, limit, 0.12)) mark(mesh, ["height"]);
+    for (const mesh of flat(lot.lot, hue(heightRow), limit, 0.12)) mark(mesh, ["height"]);
     const ring = lot.lot[0][0];
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring.concat([ring[0]]).map((p) => v3(p, limit))),
-      new THREE.LineDashedMaterial({ color: C.accent, dashSize: 2, gapSize: 1.2 }));
+      new THREE.LineDashedMaterial({ color: hue(heightRow), dashSize: 2, gapSize: 1.2 }));
     line.computeLineDistances();
     mark(line, ["height"]);
     const corner = ring.reduce((best, p) => (p[0] + p[1] > best[0] + best[1] ? p : best));
-    tag(v3(corner, limit), `${showValue(limit, heightRow.unit)} height limit`, "fail", "height");
+    tag(v3(corner, limit), `${showValue(limit, heightRow.unit)} height limit`, tagClass(heightRow), "height");
     const { at, top } = spotFor(heightRow);
     // When the roof is pitched, the measured height sits below the drawn peak, so the label names both.
     const peak = heightRow.detail ? ` · ${heightRow.detail}` : "";
-    tag(v3(at, top + 4), `${showValue(heightRow.measured, heightRow.unit)} tall${peak}`, "fail", "height");
+    tag(v3(at, top + 4), `${showValue(heightRow.measured, heightRow.unit)} tall${peak}`, tagClass(heightRow), "height");
   }
 
   // Too tall for its distance to the street, or to a residential rear lot line: the line from the
   // part's wall to that street or lot line, and a see-through ceiling over that part at the height allowed there.
   for (const rule of ["height_near_street", "height_at_rear"]) {
-    const row = failingRule(rule);
+    const row = flaggedRule(rule);
     if (!row || !row.shapes) continue;
     const shapes = row.shapes;
     // Both sit inside or behind the building, so they are drawn on top of it.
@@ -400,20 +407,20 @@ export function drawLot(container, lot, results) {
       obj.renderOrder = 2;
       return mark(obj, [rule]);
     };
-    for (const line of shapes.gap || []) for (const mesh of ribbons(line, 0.6, C.accent, 0.2)) onTop(mesh);
+    for (const line of shapes.gap || []) for (const mesh of ribbons(line, 0.6, hue(row), 0.2)) onTop(mesh);
     if (shapes.part && row.required) {
-      for (const mesh of flat(shapes.part, C.accent, row.required, 0.3)) onTop(mesh);
+      for (const mesh of flat(shapes.part, hue(row), row.required, 0.3)) onTop(mesh);
       for (const poly of shapes.part) {
         const ring = poly[0];
         const edge = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring.concat([ring[0]]).map((p) => v3(p, row.required))),
-          new THREE.LineDashedMaterial({ color: C.accent, dashSize: 2, gapSize: 1.2 }));
+          new THREE.LineDashedMaterial({ color: hue(row), dashSize: 2, gapSize: 1.2 }));
         edge.computeLineDistances();
         onTop(edge);
       }
     }
     if (shapes.gap && shapes.gap.length) {
       const text = `${showValue(row.measured, row.unit)} tall · ${row.detail} · ${showValue(row.required, row.unit)} allowed`;
-      tag(v3(midpoint(shapes.gap[0]), 0.5), text, "fail", rule);
+      tag(v3(midpoint(shapes.gap[0]), 0.5), text, tagClass(row), rule);
     }
   }
 
@@ -487,7 +494,7 @@ export function drawLot(container, lot, results) {
           p.div.classList.toggle("hl", active && on);
         } else {
           const level = !active ? p.base : on ? Math.min(1, p.base * 2) : p.base * 0.15;
-          if (p.tinted) p.obj.material.color.copy(C.lot).lerp(C.accent, level);
+          if (p.tinted) p.obj.material.color.copy(C.lot).lerp(p.tint, level);
           else p.obj.material.opacity = level;
         }
       }

@@ -2,6 +2,7 @@ import { esc, showValue, sqft, pct } from "./format.js";
 
 const LABELS = {
   fails: "FAILS",
+  close: "TOO CLOSE",
   passes: "PASSES",
   not_checked: "NOT CHECKED",
   no_rule: "NO RULE",
@@ -10,7 +11,7 @@ const LABELS = {
   permit_on_file: "PERMIT ON FILE",
 };
 const PILL_CLASS = {
-  fails: "fail", passes: "pass", not_checked: "skip", no_rule: "none", not_required: "notreq",
+  fails: "fail", close: "close", passes: "pass", not_checked: "skip", no_rule: "none", not_required: "notreq",
   older_lot: "older", permit_on_file: "permit",
 };
 
@@ -49,27 +50,31 @@ function ruleSays(row) {
 
 /**
  * The measured value against the limit, with a mark at the limit. Red when the row fails,
- * and in the older-lot colour when the rule for older lots or a permit on file excuses a shortfall.
+ * violet when it is too close to call, and in the older-lot colour when the rule for older lots or a permit on file excuses a shortfall.
  */
 function bar(row) {
   if (row.measured == null || row.required == null) return "";
   const scale = Math.max(row.measured, row.required) * 1.15 || 1;
-  const cls = { fails: "fail", older_lot: "older", permit_on_file: "older" }[row.status] || "";
+  const cls = { fails: "fail", close: "close", older_lot: "older", permit_on_file: "older" }[row.status] || "";
   return `<div class="bar"><i class="${cls}" style="width:${(row.measured / scale) * 100}%"></i><b style="left:${(row.required / scale) * 100}%"></b></div>`;
 }
 
 /**
- * The header's verdict: how many rules the lot breaks, with each one's name as a
- * button (`data-jump` holds the rule) that takes the reader to its row in the table.
+ * The header's verdict: how many rules the lot breaks and which are too close to call,
+ * each rule's name a button (`data-jump` holds the rule) that takes the reader to its row
+ * in the table.
  */
 export function verdict(main) {
   const broken = main.rules.filter((row) => row.status === "fails");
-  if (!broken.length) return "Passes every rule the map checks";
+  const close = main.rules.filter((row) => row.status === "close");
   // Each comma stays on the same line as the name before it.
-  const links = broken.map((row, i) =>
+  const links = (rows) => rows.map((row, i) =>
     `<span class="jump-item"><button type="button" class="jump" data-jump="${esc(row.rule)}">${esc(row.name)}</button>`
-    + `${i < broken.length - 1 ? "," : ""}</span>`);
-  return `Breaks ${broken.length} rule${broken.length === 1 ? "" : "s"}: ${links.join(" ")}`;
+    + `${i < rows.length - 1 ? "," : ""}</span>`).join(" ");
+  const parts = [];
+  if (broken.length) parts.push(`Breaks ${broken.length} rule${broken.length === 1 ? "" : "s"}: ${links(broken)}`);
+  if (close.length) parts.push(`Too close to call: ${links(close)}`);
+  return parts.length ? parts.join(". ") : "Passes every rule the map checks";
 }
 
 /**
@@ -107,8 +112,8 @@ export function rulesTable(main, extra, permits) {
         ? `<td role="cell" class="col-extra"${extraLabel}>${pill(other)}${other.summary ? "" : ` ${ruleSays(other)}`}</td>`
         : `<td role="cell" class="col-extra"${extraLabel}>–</td>`;
     }
-    // Failing rows take keyboard focus so their part of the drawing can be highlighted without a mouse.
-    const focus = row.status === "fails" ? ` tabindex="0"` : "";
+    // Failing and close rows take keyboard focus so their part of the drawing can be highlighted without a mouse.
+    const focus = row.status === "fails" || row.status === "close" ? ` tabindex="0"` : "";
     return `<tr role="row" data-rule="${esc(row.rule)}"${focus}><td role="cell" class="col-name">${nameCell}</td><td role="cell" class="col-result">${pill(row)}</td>${middle}${extraCell}</tr>`;
   });
   return `<div class="report-wrap"><table class="report" role="table"><thead role="rowgroup"><tr role="row">${head}</tr></thead>`
@@ -136,6 +141,7 @@ function sizeNote(row) {
     return `This lot has ${pct(row.measured / row.required)} of the land the zone asks of a new lot. `
       + "Lots recorded before December 16, 2023 may still hold a house, a two-unit house or a townhouse.";
   }
+  if (row.status === "close") return "This lot is slightly smaller than the zone requires, but within the map's measuring error, so it's too close to call.";
   if (row.status !== "passes") return "";
   if (row.measured >= row.required) return "This lot is at least as big as the zone requires.";
   return "This lot is slightly smaller than the zone requires, but within the map's margin for measuring error.";
