@@ -177,7 +177,7 @@ class TownhouseRow:
 
     @property
     def exceeds_permit_length(self):
-        # slack, not a verdict: row too long for a permit
+        """Whether the row is longer than even a special permit allows, past the eaves at each end."""
         return self.length > MAX_TOWNHOUSE_ROW_LENGTH + 2 * DISTANCE_MARGIN
 
     @property
@@ -948,7 +948,7 @@ def _drop_lot_findings(findings) -> None:
 
 
 def _lot_rule_margin(row: RuleResult) -> float:
-    # slack, not a verdict: feeds _at_least(), a separate yes/no/unsure test
+    """The slack for a lot size, width or frontage row, for the tests in `_at_least`."""
     return AREA_MARGIN if row.rule == "lot_area" else WIDTH_MARGIN
 
 
@@ -1141,7 +1141,6 @@ def _lot_line_alley_credit(line, nearest, alleys) -> float:
     outward_end = anchor + outward * lot_lines.MAX_STREET_DISTANCE
     cross_section = LineString([inward_end, outward_end])
     runs = [run for run in shapely.get_parts(cross_section.intersection(alleys))
-            # slack, not a verdict: finds the alley a lot touches
             if run.geom_type == "LineString" and run.distance(point) <= DISTANCE_MARGIN
             and max((np.asarray(coord) - anchor) @ outward for coord in run.coords) > 0
             and run.length < lot_lines.MAX_STREET_DISTANCE]
@@ -1346,7 +1345,7 @@ def _check_yards(facts, findings, width, position):
     lot = largest_polygon(facts.shape)
     homes, crossing = [], False
     for home in facts.homes:
-        # slack, not a verdict: decides whether a building crosses the lot line
+        # Eaves and measuring error can put an outline a little past its lot line.
         outside = home.shape.difference(lot.buffer(DISTANCE_MARGIN)).area
         if outside > MAX_SHARE_OUTSIDE_LOT * home.shape.area:
             crossing = True
@@ -1445,7 +1444,6 @@ def _front_row(facts, record, record_close, gap, home):
         return _yard_row(facts, "front", NOT_CHECKED, gap,
                          explanation=front_yard_explanation(rules))
     porch = None
-    # slack, not a verdict: decides whether to look for a porch
     if home.sections and gap.gap + DISTANCE_MARGIN < rules.front_yard:
         fronts = [_front_with_porch(facts, home, front, rules.front_yard)
                   for front in _street_fronts(facts, home, {})]
@@ -1498,9 +1496,7 @@ def _street_fronts(facts, home, neighbors_by_street) -> list[StreetFront]:
 
 def _front_with_porch(facts, home, front, minimum):
     """Use the wall behind a likely porch if the porch meets section 7-202(E)."""
-    # slack, not a verdict: decides whether porch handling applies
     if (not home.sections or front.gap.gap + DISTANCE_MARGIN >= minimum
-            # slack, not a verdict: decides whether porch handling applies
             or front.gap.gap + DISTANCE_MARGIN < MIN_YARD_IN_FRONT_OF_PORCH):
         return front
     tall_roof = unary_union([shape for shape, height in home.sections
@@ -1650,7 +1646,6 @@ def _block_average_front_row(facts, home):
         others = [n.distance for n in front.neighbors if n.distance <= lot_depth]
         if not others and front.neighbors:
             continue
-        # slack, not a verdict: counts which neighbors are set back
         set_back = sum(distance > DISTANCE_MARGIN for distance in others)
         target = sum(others) / len(others) if set_back * 2 > len(others) else 0.0
         found.append((front, target, set_back, len(others)))
@@ -1674,10 +1669,10 @@ def _historic_front_row(facts, gap):
 
     There the front wall sits at the front lot line, or on another line the
     board of architectural review approves as fitting the district. A home
-    at the line passes. One set back from it may have that approval, which
-    the map has no record of, so it isn't judged.
+    at the line, give or take the map's measuring error, passes. One set
+    back further may have that approval, which the map has no record of, so
+    it isn't judged.
     """
-    # slack, not a verdict: a home at the line passes; otherwise not checked, never a fail
     at_line = gap.gap <= DISTANCE_MARGIN
     return _yard_row(facts, "front", PASSES if at_line else NOT_CHECKED, gap,
                      explanation=historic_front_yard_explanation(
@@ -1704,7 +1699,6 @@ def _side_rows(facts, record, record_close, gaps, shared, touching, parts, width
 
     measure = width if width is not None else lines.frontage
     # Give an uncertain measurement just above either threshold the lower count.
-    # slack, not a verdict: picks how many side yards count
     needed = sum(measure > threshold * (1 + WIDTH_MARGIN) for threshold in (25, 35))
     # A shared wall is a side with no yard at all.
     yards = {key: judge(gaps[key].gap, 5, DISTANCE_MARGIN, "min") for key in (-1, 1) if key in gaps}
@@ -2377,13 +2371,11 @@ def _check_accessory_sizes(facts, findings):
 
     limits = (
         ("accessory_height", "Accessory building height", "ft",
-         # slack, not a verdict: feeds judge() further down
          principal.height if principal else None, heights, (HEIGHT_MARGIN, False), "height",
          "A detached garage or shed may be no taller than the principal building."),
         ("accessory_area", "Accessory building floor space", "sq ft",
          principal_area / 3 if principal_area else None,
          [(part, part.floor_area) for part in accessories],
-         # slack, not a verdict: feeds judge() further down
          (FLOOR_AREA_MARGIN, True), "floor_area",
          "Each detached garage or shed may have at most one-third of the principal "
          "building's gross floor space. Gross floor space is estimated from roof "
@@ -2590,11 +2582,9 @@ def _note_height_permit(row: RuleResult, candidates: list) -> None:
     the height check weighed.
     """
     over = [(estimate.height, limit) for _, estimate, limits, _ in candidates
-            # slack, not a verdict: picks the height permit note
             for limit in limits if estimate.height > limit.feet + HEIGHT_MARGIN]
     if over and all(limit.permit_feet for _, limit in over):
         _permit_could_allow(row, ("extra_height",), within=all(
-            # slack, not a verdict: picks the height permit note
             height <= limit.permit_feet + HEIGHT_MARGIN for height, limit in over))
 
 
@@ -2998,7 +2988,6 @@ def _check_open_space(facts, findings):
         row.explanation = f"One parking space counts, adding {_square_feet(credit)} of open space."
     if too_little and stall_credit and facts.parking_spaces is None and facts.parking is not None:
         possible_credit = facts.parking.difference(covered).area
-        # slack, not a verdict: missing stall data that could change a fail makes it not checked
         if (open_area + possible_credit) / facts.shape.area + COVERAGE_MARGIN >= need_open:
             row.status = NOT_CHECKED
             row.explanation = ("The paving map does not distinguish individual stalls. "

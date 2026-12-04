@@ -1,4 +1,5 @@
 """Rule checks on made-up lots where the right answer is obvious."""
+import ast
 import re
 from pathlib import Path
 
@@ -1528,13 +1529,60 @@ def test_undecided_limit_keeps_outbuilding_height_results(shed_height, status, k
     assert "measuring error" in rows["height"].explanation
 
 
+# Functions in checks.py that use a measuring slack without calling judge(), and
+# why: the slack there only picks which rule or measurement applies, never
+# decides whether a home passes, breaks a rule or is too close to call.
+SLACK_OUTSIDE_JUDGE = {
+    "exceeds_permit_length": "Decides whether a townhouse row is too long for any special "
+                             "permit, which only limits what a permit on file can settle.",
+    "_lot_rule_margin": "Hands the slack to the yes, no or unsure tests of the rule for "
+                        "undersized lots, which leave a measurement within it undecided.",
+    "_lot_line_alley_credit": "Finds the alley paving a lot line runs along.",
+    "_check_yards": "Decides whether a building outline crosses the lot line, in which "
+                    "case its yards aren't checked at all.",
+    "_front_row": "Decides whether to look for a front porch before the yard is judged.",
+    "_front_with_porch": "Decides whether a low roof at the front leaves the 10 ft a porch "
+                         "must, so whether the porch rule applies; the yard is judged later.",
+    "_block_average_front_row": "Counts which neighbors are set back from the street, to "
+                                "estimate the building line; the row is never judged.",
+    "_historic_front_row": "Lets a home within the slack of the front lot line count as at "
+                           "the line; a home set back further isn't judged at all.",
+    "_side_rows": "Picks how many side yards a lot of this width needs, giving a width "
+                  "just over a threshold the lower count.",
+    "_check_accessory_sizes": "Pairs each limit with its slack; judge() gets them below.",
+    "_note_height_permit": "Decides which height limits a special permit would have to "
+                           "raise, for the permit note.",
+    "_check_open_space": "Decides whether parking stalls the map can't see could make up a "
+                         "shortfall, in which case open space isn't checked.",
+}
+
+
+def _slack_outside_judge(source: str) -> dict[str, list[int]]:
+    """Each use of a *_MARGIN constant outside a judge() call, by the innermost function around it.
+
+    Returns the function names, each with the lines it uses slack on. A use
+    outside any function is listed under "(module level)".
+    """
+    tree = ast.parse(source)
+    judged = {id(node) for call in ast.walk(tree)
+              if isinstance(call, ast.Call) and getattr(call.func, "id", None) == "judge"
+              for node in ast.walk(call)}
+    functions = [node for node in ast.walk(tree)
+                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    found = {}
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
+                and re.fullmatch(r"[A-Z_]*MARGIN", node.id) and id(node) not in judged):
+            around = [f for f in functions if f.lineno <= node.lineno <= f.end_lineno]
+            name = max(around, key=lambda f: f.lineno).name if around else "(module level)"
+            found.setdefault(name, []).append(node.lineno)
+    return found
+
+
 def test_every_use_of_slack_is_a_judgment_or_says_why_not():
-    """Each *_MARGIN in checks.py goes to judge(), or a comment on or above says why not."""
-    source = Path(checks.__file__).read_text().splitlines()
-    loose = [n for n, line in enumerate(source, 1)
-             if re.search(r"\b[A-Z_]*MARGIN\b", line)
-             and not re.match(r"\s*[A-Z_]*MARGIN\s*=", line)
-             and "judge(" not in line
-             and "# slack, not a verdict" not in line
-             and "# slack, not a verdict" not in source[n - 2]]
-    assert not loose, f"slack used outside judge() without a reason, lines {loose}"
+    """Each *_MARGIN in checks.py goes to judge(), or its function is listed with a reason."""
+    found = _slack_outside_judge(Path(checks.__file__).read_text())
+    unlisted = {name: lines for name, lines in found.items() if name not in SLACK_OUTSIDE_JUDGE}
+    assert not unlisted, f"slack used outside judge() with no reason listed: {unlisted}"
+    stale = set(SLACK_OUTSIDE_JUDGE) - set(found)
+    assert not stale, f"listed as using slack outside judge(), but no longer do: {stale}"
