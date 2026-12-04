@@ -1465,6 +1465,28 @@ def test_open_space_under_the_minimum_is_close_within_the_slack(width, status):
          f"left open. {WITHIN_ERROR}"] if status == "close" else [])
 
 
+@pytest.mark.parametrize("top,min_open,shown,close_call", [
+    # 32% covered is a little over RT's 30%; 68% open is clearly under 75%.
+    (50, 0.75, "open_space",
+     f"Buildings cover about 32% of the lot; the RT zone allows 30%. {WITHIN_ERROR}"),
+    # 40% covered is clearly over 30%; 60% open is a little under 62%.
+    (60, 0.62, "coverage",
+     f"About 60% of the lot is left open {checks.OPEN_SPACE_LEFT_OUT}; 62% must be left "
+     f"open. {WITHIN_ERROR}"),
+])
+def test_close_coverage_or_open_space_keeps_its_close_call_when_the_other_fails(
+        top, min_open, shown, close_call):
+    from dataclasses import replace
+    lot = box(0, 0, 100, 100)
+    rules = replace(ZONES["RT"], min_open_space=min_open)
+    kinds, findings = check(lot, box(10, 10, 90, top), "RT", home_type="townhouse",
+                            rules=rules)
+    rows = _rows(findings)
+    assert rows[shown].status == "fails" and "open_space" in kinds
+    assert [call.text for call in findings.close_calls if call.kind == "open_space"] == [
+        close_call]
+
+
 def test_close_open_space_in_square_feet_states_the_numbers_without_saying_not_enough():
     # RM asks for at least 300 sq ft of open space, more than 35% of this 800 sq ft
     # lot; about 285 sq ft is left open.

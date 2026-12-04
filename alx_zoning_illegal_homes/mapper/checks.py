@@ -3020,16 +3020,14 @@ def _check_open_space(facts, findings):
             row.status = NOT_CHECKED
             row.explanation = ("The paving map does not distinguish individual stalls. "
                                "One space can count if the lot provides at least two.")
-            return
-    if row.status == PASSES:
-        return
-    failing = row.status == FAILS
-    if row is cover_row:
-        sentence = (f"Buildings cover too much of the lot: about {share:.0%}, but "
+
+    def finding(coverage: bool, failing: bool) -> str:
+        """The reason, or the close call, for coverage or for open space."""
+        if coverage:
+            return (f"Buildings cover too much of the lot: about {share:.0%}, but "
                     f"the {rules.label} allows {rules.max_coverage:.0%}." if failing else
                     f"Buildings cover about {share:.0%} of the lot; the {rules.label} allows "
                     f"{rules.max_coverage:.0%}.")
-    else:
         counted = ""
         if need_open > (rules.min_open_space or 0.0):
             left = f"{open_area:,.0f} sq ft of the lot is left open {OPEN_SPACE_LEFT_OUT}"
@@ -3040,10 +3038,14 @@ def _check_open_space(facts, findings):
             if credit:
                 counted = (f" That counts {credit:,.0f} sq ft of parking, as the "
                            f"{rules.label} allows.")
-        sentence = (f"Not enough open space: only about {left}, but {needed}" if failing
-                    else f"About {left}; {needed}") + counted
-    if failing:
-        findings.reasons.append(Reason("open_space", sentence))
-    else:
-        _add_close_call(findings, "open_space", sentence)
+        return (f"Not enough open space: only about {left}, but {needed}" if failing
+                else f"About {left}; {needed}") + counted
+
+    if row.status == FAILS:
+        findings.reasons.append(Reason("open_space", finding(row is cover_row, True)))
+    elif row.status == CLOSE:
+        _add_close_call(findings, "open_space", finding(row is cover_row, False))
         row.explanation = " ".join(filter(None, [row.explanation, close_explanation(row)]))
+    # Only one of the two measures gets a row, so the other's close call is added here.
+    if (open_status if row is cover_row else coverage_status) == CLOSE:
+        _add_close_call(findings, "open_space", finding(row is not cover_row, False))
