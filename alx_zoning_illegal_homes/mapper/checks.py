@@ -346,9 +346,10 @@ def check_lot(facts: LotFacts) -> Findings:
         _check_open_space(facts, findings)
     if development_minimum is not None:
         _check_townhouse_development(facts.townhouse_development, findings, development_minimum)
+    # Before the site plan note, which would otherwise leave a close row no room for its own.
+    explain_close_calls(findings.results)
     if facts.home_type in {"multi", "townhouse"}:
         _note_site_plan_relief(findings.results)
-    explain_close_calls(findings.results)
     findings.results.sort(key=lambda row: RULE_IDS.index(row.rule))
     return findings
 
@@ -454,14 +455,14 @@ def _check_auxiliary_dwellings(facts: LotFacts, findings: Findings, units: int) 
 
 
 def _note_site_plan_relief(results):
-    """Note that a site plan may relax a failed minimum under section 11-416.
+    """Note that a site plan may relax a minimum the lot fails or is too close to call on.
 
     Section 11-416(A)(1) lets a site plan relax minimum frontage, yards, open
     space and other minimums, but (A)(2) rules out maximums. Lot size is left
     out because (A)(2) also rules out density rules that mix the two.
     """
     for row in results:
-        if row.status != FAILS or row.limit == "max":
+        if row.status not in (FAILS, CLOSE) or row.limit == "max":
             continue
         if (row.rule in {"frontage", "width", "open_space"}
                 or (row.rule.startswith("yard:") and row.rule != "yard:street")):

@@ -1487,6 +1487,20 @@ def test_close_coverage_or_open_space_keeps_its_close_call_when_the_other_fails(
         close_call]
 
 
+def test_close_yard_on_a_townhouse_lot_gets_the_site_plan_note():
+    # RS asks a 20 ft front yard; 18.5 ft is within the slack.
+    lot = box(0, 0, 60, 120)
+    _, findings = check(lot, box(10, 18.5, 50, 60), "RS", home_type="townhouse",
+                        neighbors=between_neighbors(lot))
+    row = _rows(findings)["yard:front"]
+    assert row.status == "close"
+    assert row.explanation.startswith("About 18.5 ft, a little under the 20 ft minimum. "
+                                      f"{WITHIN_ERROR}")
+    assert row.explanation.endswith("An approved site plan may relax this minimum under "
+                                    "section 11-416. The map has no record of any change to "
+                                    "the requirement.")
+
+
 def test_close_open_space_in_square_feet_states_the_numbers_without_saying_not_enough():
     # RM asks for at least 300 sq ft of open space, more than 35% of this 800 sq ft
     # lot; about 285 sq ft is left open.
