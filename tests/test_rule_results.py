@@ -889,7 +889,8 @@ def test_cd_counts_one_of_two_parking_spaces_as_open():
     facts = open_space_facts("CD", "single", lot, home, paved=paving, parking=paving)
     assert rows(check_lot(facts))["open_space"].status == NOT_CHECKED
     facts.parking_spaces = stalls
-    assert rows(check_lot(facts))["open_space"].status == PASSES
+    # With the credit the lot is about 33% open against 35%: within the slack.
+    assert rows(check_lot(facts))["open_space"].status == CLOSE
     facts.parking_spaces = []
     assert rows(check_lot(facts))["open_space"].status == FAILS
 

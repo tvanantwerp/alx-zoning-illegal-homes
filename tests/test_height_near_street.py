@@ -47,10 +47,17 @@ def test_building_within_twice_its_distance_passes():
     assert "about 30 ft from the center of Main" in row.explanation
 
 
-def test_a_little_over_passes_within_the_margin():
-    kinds, row, _ = _apartments(68)
-    assert row.status == PASSES and "height" not in kinds
+def test_a_little_over_is_too_close_to_call():
+    kinds, row, findings = _apartments(68)
+    assert row.status == "close" and "height" not in kinds
     assert "5 ft of distance" in row.explanation
+    assert "a little over" in row.explanation
+    assert [call.kind for call in findings.close_calls] == ["height"]
+
+
+def test_three_feet_over_is_too_close_to_call_and_far_over_fails():
+    assert _apartments(63)[1].status == "close"
+    assert _apartments(71)[1].status == FAILS
 
 
 def test_upper_floors_that_step_back_pass():
@@ -149,7 +156,7 @@ def test_split_divided_carriageways_keep_the_same_limit():
     far = [(x, y - 40) for x, y in near]
     home = box(50, 5, 60, 45)
     def result(lines):
-        facts = _facts([Street("MAIN", LineString(line), True) for line in lines], height=125)
+        facts = _facts([Street("MAIN", LineString(line), True) for line in lines], height=110)
         facts.homes[0].shape = home
         facts.all_buildings = [home]
         return _row(check_lot(facts))

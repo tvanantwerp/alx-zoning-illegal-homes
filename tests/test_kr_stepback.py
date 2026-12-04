@@ -36,3 +36,9 @@ def test_rear_stepback_pass_needs_roof_coverage_and_a_site_plan_trigger():
     assert row.status == "not_checked"
     _, row = _stepback(box(0, 100, 50, 150), units=2)
     assert row.status == "not_checked"
+
+
+def test_rear_stepback_a_few_feet_over_is_too_close_to_call():
+    kinds, row = _stepback(box(0, 100, 50, 150), front_peak=49)
+    assert row.status == "close" and row.measured == 49 and row.required == 45
+    assert "height" not in kinds

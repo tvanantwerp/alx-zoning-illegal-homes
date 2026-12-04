@@ -76,7 +76,8 @@ def test_potomac_river_area_needs_a_permit_above_30_ft():
 def test_king_street_metro_area_allows_more_with_ground_floor_shops(retail, limit):
     area = height_map_limit("HD5", "77', 82' if 60% of first floor used for retail")
     _, row, _ = _height("RD", area, 85, retail=retail)
-    assert row.required == limit and row.status == ("passes" if retail else "fails")
+    # 85 ft is 3 ft over 82, within the slack, and 8 ft over 77, beyond it.
+    assert row.required == limit and row.status == ("close" if retail else "fails")
     _, _, findings = _height("RD", area, 95, retail=retail)
     if retail:
         assert "as city records show this one has" in findings.reasons[-1].text

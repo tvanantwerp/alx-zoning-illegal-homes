@@ -336,11 +336,13 @@ def check_lot(facts: LotFacts) -> Findings:
             alternative = Findings()
             check_bulk(facts, alternative, True)
             row, other = findings.results[-1], alternative.results[-1]
-            if (row.status == FAILS) != (other.status == FAILS):
+            if _verdicts_differ(row.status, other.status):
                 row.status = NOT_CHECKED
                 row.explanation = ("The lot falls below a minimum by less than the measurement "
                                    "margin. The outcome depends on whether the older-lot limit applies.")
                 findings.reasons = [reason for reason in findings.reasons if reason.kind != row.rule]
+                findings.close_calls = [call for call in findings.close_calls
+                                        if call.kind != row.rule]
     _check_height_near_street(facts, findings)
     if facts.rules.residential_rear_stepback:
         _check_height_at_rear(facts, findings)
@@ -353,6 +355,18 @@ def check_lot(facts: LotFacts) -> Findings:
     explain_close_calls(findings.results)
     findings.results.sort(key=lambda row: RULE_IDS.index(row.rule))
     return findings
+
+
+def _verdicts_differ(first: str, second: str) -> bool:
+    """Whether two results for the same row would send the reader different ways.
+
+    Failing against not failing differs, and so does too close to call
+    against passing. Failing against too close to call does not: both
+    point the same way.
+    """
+    if first == second:
+        return False
+    return {first, second} != {FAILS, CLOSE}
 
 
 def _auxiliary_unit_count(facts: LotFacts) -> int | None:
@@ -2236,8 +2250,8 @@ def _check_floor_area(facts, findings, older_lot=False):
     findings.measurements["floor_area_ratio"] = ratio
     row.status, row.measured, row.required = PASSES, floor_area, limit * facts.area
     row.buildings = _home_indexes(facts) + [building.index for building in outbuildings]
-    if ratio > limit * (1 + FLOOR_AREA_MARGIN):
-        row.status = FAILS
+    row.status = judge(ratio, limit, FLOOR_AREA_MARGIN, "max", True)
+    if row.status != PASSES:
         if facts.rules.name in TRACT_ZONES:
             _permit_could_allow(row, ("tract",))
         allows = (f"On an older lot that falls short of the {facts.rules.label}'s "
@@ -2245,12 +2259,13 @@ def _check_floor_area(facts, findings, older_lot=False):
                   else f"The {facts.rules.label} allows floor space")
         counting = (f", counting about {_square_feet(added)} in garages, sheds and other "
                     "outbuildings beyond what the zoning rules leave out" if added else "")
-        findings.reasons.append(Reason(
-            "floor_area",
-            f"Too much building for the lot: about {_square_feet(floor_area)} "
-            f"of floor space on a {_square_feet(facts.area)} lot{counting}. {allows} up to "
-            f"{limit:.0%} of the lot ({_square_feet(limit * facts.area)}).",
-        ))
+        sentence = (f"Too much building for the lot: about {_square_feet(floor_area)} "
+                    f"of floor space on a {_square_feet(facts.area)} lot{counting}. {allows} up to "
+                    f"{limit:.0%} of the lot ({_square_feet(limit * facts.area)}).")
+        if row.status == FAILS:
+            findings.reasons.append(Reason("floor_area", sentence))
+        else:
+            _add_close_call(findings, "floor_area", sentence)
     found = outbuildings_explanation(
         facts.rules.label, [(building.label, building.floor_area) for building in outbuildings],
         allowance, added, house_allowance=house_allowance) if outbuildings else None
@@ -2480,13 +2495,15 @@ def _check_height(facts, findings, older_lot=False):
     shrunk = height < estimate.peak
     if shrunk:
         row.detail = f"roof peak {_feet(estimate.peak)}"
-    if height > limit + HEIGHT_MARGIN:
-        row.status = FAILS
+    row.status = judge(height, limit, HEIGHT_MARGIN, "max")
+    if row.status != PASSES:
         measured = (f"about {_feet(height)} measured the ordinance's way (roof peak about "
                     f"{_feet(estimate.peak)})" if shrunk else f"about {_feet(height)}")
-        findings.reasons.append(Reason("height", f"Too tall: {measured}, but {deciding.allows}."))
-        _note_height_permit(row, candidates)
-    if row.status == PASSES and (missing_plan or missing_height):
+        sentence = f"Too tall: {measured}, but {deciding.allows}."
+        if row.status == FAILS:
+            findings.reasons.append(Reason("height", sentence))
+            _note_height_permit(row, candidates)
+    if row.status in (PASSES, CLOSE) and (missing_plan or missing_height):
         row.status = NOT_CHECKED
     others = [(other.source, other.feet) for other in limits if other is not deciding]
     higher = rules.pitched_roof_height.get(kind)
@@ -2497,12 +2514,14 @@ def _check_height(facts, findings, older_lot=False):
         if whole_roof == "unknown":
             roof_rule = (f"The roof shape is unknown. The height limit is {_feet(usual)}, "
                          f"or {_feet(higher)} for a qualifying pitched roof.")
-            if fails_usual and row.status == PASSES:
+            if fails_usual and row.status in (PASSES, CLOSE):
                 row.status = NOT_CHECKED
         else:
             roof_rule = pitched_roof_height_explanation(
                 rules.label, usual, higher, whole_roof == FLAT,
                 height if fails_usual else None)
+    if row.status == CLOSE:
+        _add_close_call(findings, "height", sentence)
     row.explanation = " ".join(filter(None, [
         note,
         "Some building heights are unknown." if missing_height else None,
@@ -2726,18 +2745,19 @@ def _check_height_near_street(facts, findings):
     row.shapes = {"gap": worst.line, "part": worst.roof.outline}
     row.buildings = [i for i, outline in enumerate(facts.all_buildings)
                      if outline.equals(worst.home.shape)][:1]
-    if worst.roof.height > STREET_HEIGHT_RATIO * (worst.distance + CENTERLINE_MARGIN):
-        row.status = FAILS
+    row.status = judge(worst.roof.height, worst.allowed, STREET_HEIGHT_RATIO * CENTERLINE_MARGIN, "max")
+    if row.status != PASSES:
         which = (f"the part of the home about {_feet(worst.roof.height)} tall is" if several
                  else f"the home, about {_feet(worst.roof.height)} tall, is")
-        findings.reasons.append(Reason(
-            "height",
-            f"Too tall this close to the street: {which} about {_feet(worst.distance)} from "
-            f"the center of {label}; at most {_feet(worst.allowed)} is allowed there.",
-        ))
+        sentence = (f"Too tall this close to the street: {which} about {_feet(worst.distance)} "
+                    f"from the center of {label}; at most {_feet(worst.allowed)} is allowed there.")
+        if row.status == FAILS:
+            findings.reasons.append(Reason("height", sentence))
     missing_height = _missing_home_height(facts, known)
-    if row.status == PASSES and (unplaced or missing_height):
+    if row.status in (PASSES, CLOSE) and (unplaced or missing_height):
         row.status = NOT_CHECKED
+    if row.status == CLOSE:
+        _add_close_call(findings, "height", sentence)
     row.explanation = " ".join(filter(None, [
         "Some building heights are unknown." if missing_height else None,
         height_near_street_explanation(worst.roof, worst.distance, worst.allowed, label,
@@ -2803,16 +2823,18 @@ def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:
         f"The sloping limit there is {_feet(limit)}.")
     if incomplete:
         row.explanation += " The city has no roof height for some parts of the home."
-    if over > HEIGHT_MARGIN:
+    status = judge(peak, limit, HEIGHT_MARGIN, "max")
+    sentence = (f"Too tall near a residential rear lot line: a roof part about "
+                f"{_feet(distance)} from the line is {_feet(peak)} tall, where the "
+                f"height limit is {_feet(limit)}.")
+    if status == FAILS:
         row.status = FAILS
-        findings.reasons.append(Reason(
-            "height", f"Too tall near a residential rear lot line: a roof part about "
-            f"{_feet(distance)} from the line is {_feet(peak)} tall, where the "
-            f"height limit is {_feet(limit)}."))
+        findings.reasons.append(Reason("height", sentence))
     elif not incomplete:
-        row.status = PASSES
-        if explanation := close_explanation(row):
-            row.explanation += f" {explanation}"
+        row.status = status
+        if status == CLOSE:
+            _add_close_call(findings, "height", sentence)
+            row.explanation += f" {close_explanation(row)}"
 
 
 def _polygons(shape):
@@ -2891,7 +2913,8 @@ def _check_open_space(facts, findings):
     covered = unary_union(facts.all_buildings).intersection(facts.shape)
     share = covered.area / facts.shape.area
     findings.measurements["coverage"] = share
-    too_much = bool(rules.max_coverage) and share > rules.max_coverage + COVERAGE_MARGIN
+    coverage_status = (judge(share, rules.max_coverage, COVERAGE_MARGIN, "max")
+                       if rules.max_coverage else PASSES)
     # A floor in sq ft is turned into a share of this lot, so one number and
     # one margin cover both parts of the rule.
     need_open = max(rules.min_open_space or 0.0,
@@ -2902,17 +2925,22 @@ def _check_open_space(facts, findings):
         open_area, credit = open_and_usable_area(facts, covered)
         open_share = (open_area + credit) / facts.shape.area
         findings.measurements["open_space"] = open_share
-    too_little = (not too_much and need_open > 0
-                  and open_share < need_open - COVERAGE_MARGIN)
+    open_status = (judge(open_share, need_open, COVERAGE_MARGIN, "min")
+                   if need_open > 0 else PASSES)
+    too_much = coverage_status == FAILS
+    too_little = not too_much and open_status == FAILS
     if too_little:
         row = open_row
-    elif too_much:
+    elif too_much or coverage_status == CLOSE:
         row = cover_row
+    elif open_status == CLOSE:
+        row = open_row
     if row is cover_row:
         row.measured, row.required = share, rules.max_coverage
     else:
         row.measured, row.required, row.limit = open_share, need_open, "min"
-    row.status = FAILS if (too_much or too_little) else PASSES
+    row.status = (FAILS if (too_much or too_little)
+                  else coverage_status if row is cover_row else open_status)
     row.buildings = list(range(len(facts.all_buildings)))
     findings.results.append(row)
     stall_credit = kind in rules.parking_space_credit_for
@@ -2925,24 +2953,22 @@ def _check_open_space(facts, findings):
             row.explanation = ("The paving map does not distinguish individual stalls. "
                                "One space can count if the lot provides at least two.")
             return
-    if too_much:
-        findings.reasons.append(Reason(
-            "open_space",
-            f"Buildings cover too much of the lot: about {share:.0%}, but "
-            f"the {rules.label} allows {rules.max_coverage:.0%}.",
-        ))
-    elif too_little and need_open > (rules.min_open_space or 0.0):
-        findings.reasons.append(Reason(
-            "open_space",
-            f"Not enough open space: only about {open_area:,.0f} sq ft of the lot is "
-            f"left open {OPEN_SPACE_LEFT_OUT}, but the {rules.label} requires at least "
-            f"{rules.min_open_space_area:,.0f} sq ft.",
-        ))
-    elif too_little:
-        findings.reasons.append(Reason(
-            "open_space",
-            f"Not enough open space: only about {open_share:.0%} of the lot is left "
-            f"open {OPEN_SPACE_LEFT_OUT}, but {need_open:.0%} must be left open."
-            + (f" That counts {credit:,.0f} sq ft of parking, as the {rules.label} allows."
-               if credit else ""),
-        ))
+    if row.status == PASSES:
+        return
+    if row is cover_row:
+        sentence = (f"Buildings cover too much of the lot: about {share:.0%}, but "
+                    f"the {rules.label} allows {rules.max_coverage:.0%}.")
+    elif need_open > (rules.min_open_space or 0.0):
+        sentence = (f"Not enough open space: only about {open_area:,.0f} sq ft of the lot is "
+                    f"left open {OPEN_SPACE_LEFT_OUT}, but the {rules.label} requires at least "
+                    f"{rules.min_open_space_area:,.0f} sq ft.")
+    else:
+        sentence = (f"Not enough open space: only about {open_share:.0%} of the lot is left "
+                    f"open {OPEN_SPACE_LEFT_OUT}, but {need_open:.0%} must be left open."
+                    + (f" That counts {credit:,.0f} sq ft of parking, as the {rules.label} allows."
+                       if credit else ""))
+    if row.status == FAILS:
+        findings.reasons.append(Reason("open_space", sentence))
+    else:
+        _add_close_call(findings, "open_space", sentence)
+        row.explanation = " ".join(filter(None, [row.explanation, close_explanation(row)]))

@@ -1353,3 +1353,83 @@ def test_no_street_nearest_line_just_short_is_close():
     assert not [reason for reason in findings.reasons if reason.kind == "yards"]
     assert _yard_close_calls(findings) == [
         f"The home is about 7.0 ft from a lot line; at least 8.0 ft is required. {WITHIN_ERROR}"]
+
+
+@pytest.mark.parametrize("ratio,status", [(0.37, "close"), (0.385, "close"), (0.40, "fails")])
+def test_floor_space_over_the_limit_is_close_within_the_slack(ratio, status):
+    # R-8 allows 35% of the lot; the 10% slack puts the clear-break line at 38.5%.
+    lot = box(0, 0, 80, 120)
+    kinds, findings = check(lot, box(20, 35, 60, 75), "R-8", neighbors=between_neighbors(lot),
+                            floor_area=lot.area * ratio)
+    row = _rows(findings)["floor_area"]
+    assert row.status == status
+    assert ("floor_area" in kinds) == (status == "fails")
+    assert [call.kind for call in findings.close_calls] == (
+        ["floor_area"] if status == "close" else [])
+    if status == "close":
+        assert row.explanation.count("too close to call") == 1
+        [call] = findings.close_calls
+        assert call.text.startswith("Too much building for the lot: about ")
+        assert call.text.endswith(WITHIN_ERROR)
+
+
+def test_close_floor_space_in_a_tract_zone_can_be_allowed_by_a_permit():
+    lot = box(0, 0, 100, 150)
+    # CRMU-L allows 100% of the lot; 105% is within the slack.
+    _, findings = check(lot, box(30, 40, 70, 100), "CRMU/L", home_type="multi", units=10,
+                        floor_area=lot.area * 1.05, neighbors=between_neighbors(lot))
+    row = _rows(findings)["floor_area"]
+    assert row.status == "close"
+    assert row.permit_tags == ("tract",) and row.permit_can_allow
+
+
+@pytest.mark.parametrize("height,status", [(38, "close"), (46, "fails")])
+def test_height_over_the_limit_is_close_within_the_slack(height, status):
+    lot = box(0, 0, 80, 120)
+    kinds, findings = check(lot, box(20, 35, 60, 75), "R-8", neighbors=between_neighbors(lot),
+                            height=height)
+    row = _rows(findings)["height"]
+    assert row.status == status
+    assert ("height" in kinds) == (status == "fails")
+    assert [call.kind for call in findings.close_calls if call.kind == "height"] == (
+        ["height"] if status == "close" else [])
+
+
+@pytest.mark.parametrize("coverage,status", [(3200, "close"), (4000, "fails")])
+def test_coverage_over_the_maximum_is_close_within_the_slack(coverage, status):
+    # RT allows buildings to cover 30% of the lot, with 3 points of slack.
+    lot = box(0, 0, 100, 100)
+    home = box(10, 10, 10 + coverage / 40, 50)
+    kinds, findings = check(lot, home, "RT", home_type="townhouse")
+    row = _rows(findings)["coverage"]
+    assert row.status == status
+    assert ("open_space" in kinds) == (status == "fails")
+    assert [call.kind for call in findings.close_calls if call.kind == "open_space"] == (
+        ["open_space"] if status == "close" else [])
+
+
+@pytest.mark.parametrize("width,status", [(67, "close"), (75, "fails")])
+def test_open_space_under_the_minimum_is_close_within_the_slack(width, status):
+    # RA needs 35% open; 2 points under is within the 3-point slack.
+    lot = box(0, 0, 100, 100)
+    kinds, findings = check(lot, box(0, 0, width, 100), "RA")
+    row = _rows(findings)["open_space"]
+    assert row.status == status
+    assert ("open_space" in kinds) == (status == "fails")
+    assert [call.kind for call in findings.close_calls if call.kind == "open_space"] == (
+        ["open_space"] if status == "close" else [])
+
+
+def test_marginal_older_lot_floor_space_close_under_one_limit_is_not_checked():
+    # 1,950 sq ft in RB (asks 1,980) is too close to call, so floor space is judged
+    # under RB's 0.75 and the older-lot 1.5. 1.4 times the lot fails the first and
+    # passes the second; 0.8 times is only close under the first and passes the second;
+    # 0.7 times passes both.
+    lot, home = box(0, 0, 50, 39), box(10, 10, 40, 30)
+    for floor_area, status in [(1950 * 1.4, "not_checked"), (1950 * 0.8, "not_checked"),
+                               (1950 * 0.7, "passes")]:
+        kinds, findings = check(lot, home, "RB", floor_area=floor_area)
+        row = _rows(findings)["floor_area"]
+        assert row.status == status
+        assert "floor_area" not in kinds
+        assert not [call for call in findings.close_calls if call.kind == "floor_area"]
