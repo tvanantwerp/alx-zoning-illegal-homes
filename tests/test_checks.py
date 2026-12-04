@@ -1373,8 +1373,12 @@ def test_floor_space_over_the_limit_is_close_within_the_slack(ratio, status):
     if status == "close":
         assert row.explanation.count("too close to call") == 1
         [call] = findings.close_calls
-        assert call.text.startswith("Too much building for the lot: about ")
-        assert call.text.endswith(WITHIN_ERROR)
+        assert call.text == (
+            f"About {lot.area * ratio:,.0f} sq ft of floor space on a 9,600 sq ft lot. The "
+            f"R-8 zone allows floor space up to 35% of the lot (3,360 sq ft). {WITHIN_ERROR}")
+    else:
+        [reason] = [reason for reason in findings.reasons if reason.kind == "floor_area"]
+        assert reason.text.startswith("Too much building for the lot: about ")
 
 
 def test_close_floor_space_in_a_tract_zone_can_be_allowed_by_a_permit():
@@ -1395,8 +1399,10 @@ def test_height_over_the_limit_is_close_within_the_slack(height, status):
     row = _rows(findings)["height"]
     assert row.status == status
     assert ("height" in kinds) == (status == "fails")
-    assert [call.kind for call in findings.close_calls if call.kind == "height"] == (
-        ["height"] if status == "close" else [])
+    assert [call.text for call in findings.close_calls if call.kind == "height"] == (
+        [f"About 32 ft tall measured the ordinance's way (roof peak about 38 ft); the R-8 "
+         f"zone allows 30 ft. {WITHIN_ERROR}"]
+        if status == "close" else [])
 
 
 @pytest.mark.parametrize("coverage,status", [(3200, "close"), (4000, "fails")])
@@ -1408,8 +1414,9 @@ def test_coverage_over_the_maximum_is_close_within_the_slack(coverage, status):
     row = _rows(findings)["coverage"]
     assert row.status == status
     assert ("open_space" in kinds) == (status == "fails")
-    assert [call.kind for call in findings.close_calls if call.kind == "open_space"] == (
-        ["open_space"] if status == "close" else [])
+    assert [call.text for call in findings.close_calls if call.kind == "open_space"] == (
+        [f"Buildings cover about 32% of the lot; the RT zone allows 30%. {WITHIN_ERROR}"]
+        if status == "close" else [])
 
 
 @pytest.mark.parametrize("width,status", [(67, "close"), (75, "fails")])
@@ -1420,8 +1427,20 @@ def test_open_space_under_the_minimum_is_close_within_the_slack(width, status):
     row = _rows(findings)["open_space"]
     assert row.status == status
     assert ("open_space" in kinds) == (status == "fails")
-    assert [call.kind for call in findings.close_calls if call.kind == "open_space"] == (
-        ["open_space"] if status == "close" else [])
+    assert [call.text for call in findings.close_calls if call.kind == "open_space"] == (
+        [f"About 33% of the lot is left open {checks.OPEN_SPACE_LEFT_OUT}; 35% must be "
+         f"left open. {WITHIN_ERROR}"] if status == "close" else [])
+
+
+def test_close_open_space_in_square_feet_states_the_numbers_without_saying_not_enough():
+    # RM asks for at least 300 sq ft of open space, more than 35% of this 800 sq ft
+    # lot; about 285 sq ft is left open.
+    lot = box(0, 0, 20, 40)
+    _, findings = check(lot, box(0, 0, 20, 25.75), "RM", neighbors=between_neighbors(lot))
+    assert _rows(findings)["open_space"].status == "close"
+    [call] = [call for call in findings.close_calls if call.kind == "open_space"]
+    assert call.text.startswith("About ") and "sq ft of the lot is left open" in call.text
+    assert "Not enough" not in call.text and call.text.endswith(WITHIN_ERROR)
 
 
 def test_marginal_older_lot_floor_space_close_under_one_limit_is_not_checked():

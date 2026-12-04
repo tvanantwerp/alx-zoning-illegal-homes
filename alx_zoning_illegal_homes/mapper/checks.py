@@ -2300,13 +2300,14 @@ def _check_floor_area(facts, findings, older_lot=False):
                   else f"The {facts.rules.label} allows floor space")
         counting = (f", counting about {_square_feet(added)} in garages, sheds and other "
                     "outbuildings beyond what the zoning rules leave out" if added else "")
-        sentence = (f"Too much building for the lot: about {_square_feet(floor_area)} "
-                    f"of floor space on a {_square_feet(facts.area)} lot{counting}. {allows} up to "
-                    f"{limit:.0%} of the lot ({_square_feet(limit * facts.area)}).")
+        numbers = (f"{_square_feet(floor_area)} of floor space on a {_square_feet(facts.area)} "
+                   f"lot{counting}. {allows} up to {limit:.0%} of the lot "
+                   f"({_square_feet(limit * facts.area)}).")
         if row.status == FAILS:
-            findings.reasons.append(Reason("floor_area", sentence))
+            findings.reasons.append(Reason("floor_area",
+                                           f"Too much building for the lot: about {numbers}"))
         else:
-            _add_close_call(findings, "floor_area", sentence)
+            _add_close_call(findings, "floor_area", f"About {numbers}")
     found = outbuildings_explanation(
         facts.rules.label, [(building.label, building.floor_area) for building in outbuildings],
         allowance, added, house_allowance=house_allowance) if outbuildings else None
@@ -2539,13 +2540,12 @@ def _check_height(facts, findings, older_lot=False):
     if shrunk:
         row.detail = f"roof peak {_feet(estimate.peak)}"
     row.status = judge(height, limit, HEIGHT_MARGIN, "max")
-    if row.status != PASSES:
-        measured = (f"about {_feet(height)} measured the ordinance's way (roof peak about "
-                    f"{_feet(estimate.peak)})" if shrunk else f"about {_feet(height)}")
-        sentence = f"Too tall: {measured}, but {deciding.allows}."
-        if row.status == FAILS:
-            findings.reasons.append(Reason("height", sentence))
-            _note_height_permit(row, candidates)
+    measured = (f" measured the ordinance's way (roof peak about {_feet(estimate.peak)})"
+                if shrunk else "")
+    if row.status == FAILS:
+        findings.reasons.append(Reason(
+            "height", f"Too tall: about {_feet(height)}{measured}, but {deciding.allows}."))
+        _note_height_permit(row, candidates)
     if row.status in (PASSES, CLOSE) and (missing_plan or missing_height):
         row.status = NOT_CHECKED
     others = [(other.source, other.feet) for other in limits if other is not deciding]
@@ -2565,7 +2565,8 @@ def _check_height(facts, findings, older_lot=False):
                 rules.label, usual, higher, whole_roof == FLAT,
                 height if fails_usual else None)
     if row.status == CLOSE:
-        _add_close_call(findings, "height", sentence)
+        _add_close_call(findings, "height",
+                        f"About {_feet(height)} tall{measured}; {deciding.allows}.")
     row.explanation = " ".join(filter(None, [
         note,
         "Some building heights are unknown." if missing_height else None,
@@ -2792,18 +2793,17 @@ def _check_height_near_street(facts, findings):
     row.buildings = [i for i, outline in enumerate(facts.all_buildings)
                      if outline.equals(worst.home.shape)][:1]
     row.status = judge(worst.roof.height, worst.allowed, STREET_HEIGHT_RATIO * CENTERLINE_MARGIN, "max")
-    if row.status != PASSES:
-        which = (f"the part of the home about {_feet(worst.roof.height)} tall is" if several
-                 else f"the home, about {_feet(worst.roof.height)} tall, is")
-        sentence = (f"Too tall this close to the street: {which} about {_feet(worst.distance)} "
-                    f"from the center of {label}; at most {_feet(worst.allowed)} is allowed there.")
-        if row.status == FAILS:
-            findings.reasons.append(Reason("height", sentence))
+    which = (f"the part of the home about {_feet(worst.roof.height)} tall is" if several
+             else f"the home, about {_feet(worst.roof.height)} tall, is")
+    where = (f"{which} about {_feet(worst.distance)} from the center of {label}; at most "
+             f"{_feet(worst.allowed)} is allowed there.")
+    if row.status == FAILS:
+        findings.reasons.append(Reason("height", f"Too tall this close to the street: {where}"))
     missing_height = _missing_home_height(facts, known)
     if row.status in (PASSES, CLOSE) and (unplaced or missing_height):
         row.status = NOT_CHECKED
     if row.status == CLOSE:
-        _add_close_call(findings, "height", sentence)
+        _add_close_call(findings, "height", where[0].upper() + where[1:])
     row.explanation = " ".join(filter(None, [
         "Some building heights are unknown." if missing_height else None,
         height_near_street_explanation(worst.roof, worst.distance, worst.allowed, label,
@@ -2870,16 +2870,17 @@ def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:
     if incomplete:
         row.explanation += " The city has no roof height for some parts of the home."
     status = judge(peak, limit, HEIGHT_MARGIN, "max")
-    sentence = (f"Too tall near a residential rear lot line: a roof part about "
-                f"{_feet(distance)} from the line is {_feet(peak)} tall, where the "
-                f"height limit is {_feet(limit)}.")
     if status == FAILS:
         row.status = FAILS
-        findings.reasons.append(Reason("height", sentence))
+        findings.reasons.append(Reason("height", (
+            f"Too tall near a residential rear lot line: a roof part about {_feet(distance)} "
+            f"from the line is {_feet(peak)} tall, where the height limit is {_feet(limit)}.")))
     elif not incomplete:
         row.status = status
         if status == CLOSE:
-            _add_close_call(findings, "height", sentence)
+            _add_close_call(findings, "height", (
+                f"A roof part about {_feet(distance)} from the residential rear lot line is "
+                f"{_feet(peak)} tall, where the height limit is {_feet(limit)}."))
             row.explanation += f" {close_explanation(row)}"
 
 
@@ -3002,19 +3003,26 @@ def _check_open_space(facts, findings):
             return
     if row.status == PASSES:
         return
+    failing = row.status == FAILS
     if row is cover_row:
         sentence = (f"Buildings cover too much of the lot: about {share:.0%}, but "
-                    f"the {rules.label} allows {rules.max_coverage:.0%}.")
-    elif need_open > (rules.min_open_space or 0.0):
-        sentence = (f"Not enough open space: only about {open_area:,.0f} sq ft of the lot is "
-                    f"left open {OPEN_SPACE_LEFT_OUT}, but the {rules.label} requires at least "
-                    f"{rules.min_open_space_area:,.0f} sq ft.")
+                    f"the {rules.label} allows {rules.max_coverage:.0%}." if failing else
+                    f"Buildings cover about {share:.0%} of the lot; the {rules.label} allows "
+                    f"{rules.max_coverage:.0%}.")
     else:
-        sentence = (f"Not enough open space: only about {open_share:.0%} of the lot is left "
-                    f"open {OPEN_SPACE_LEFT_OUT}, but {need_open:.0%} must be left open."
-                    + (f" That counts {credit:,.0f} sq ft of parking, as the {rules.label} allows."
-                       if credit else ""))
-    if row.status == FAILS:
+        counted = ""
+        if need_open > (rules.min_open_space or 0.0):
+            left = f"{open_area:,.0f} sq ft of the lot is left open {OPEN_SPACE_LEFT_OUT}"
+            needed = f"the {rules.label} requires at least {rules.min_open_space_area:,.0f} sq ft."
+        else:
+            left = f"{open_share:.0%} of the lot is left open {OPEN_SPACE_LEFT_OUT}"
+            needed = f"{need_open:.0%} must be left open."
+            if credit:
+                counted = (f" That counts {credit:,.0f} sq ft of parking, as the "
+                           f"{rules.label} allows.")
+        sentence = (f"Not enough open space: only about {left}, but {needed}" if failing
+                    else f"About {left}; {needed}") + counted
+    if failing:
         findings.reasons.append(Reason("open_space", sentence))
     else:
         _add_close_call(findings, "open_space", sentence)

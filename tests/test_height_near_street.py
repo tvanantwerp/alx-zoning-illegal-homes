@@ -52,7 +52,9 @@ def test_a_little_over_is_too_close_to_call():
     assert row.status == "close" and "height" not in kinds
     assert "5 ft of distance" in row.explanation
     assert "a little over" in row.explanation
-    assert [call.kind for call in findings.close_calls] == ["height"]
+    assert [call.text for call in findings.close_calls] == [
+        "The home, about 68 ft tall, is about 30 ft from the center of Main; at most 60 ft "
+        "is allowed there. That's within the map's measuring error, so it's too close to call."]
 
 
 def test_three_feet_over_is_too_close_to_call_and_far_over_fails():
