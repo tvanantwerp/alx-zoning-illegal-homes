@@ -1439,6 +1439,62 @@ def test_marginal_older_lot_floor_space_close_under_one_limit_is_not_checked():
         assert not [call for call in findings.close_calls if call.kind == "floor_area"]
 
 
+def test_marginal_older_lot_clear_break_under_one_limit_and_close_under_the_other_is_close():
+    # As above, 1.6 times the lot clearly breaks RB's 0.75 and is only a little over
+    # the older-lot 1.5. A home measured at about 37 ft (a 44 ft roof peak) clearly
+    # breaks RB's 30 ft and is only a little over the older-lot 35 ft. Neither is a
+    # clear break, since the older-lot limits may apply.
+    lot, home = box(0, 0, 50, 39), box(10, 10, 40, 30)
+    kinds, findings = check(lot, home, "RB", floor_area=1950 * 1.6, height=44)
+    rows = _rows(findings)
+    assert rows["floor_area"].status == "close" and rows["height"].status == "close"
+    assert not {"floor_area", "height"} & kinds
+    calls = {call.kind: call.text for call in findings.close_calls}
+    assert calls["height"] == (
+        "Height is about 37 ft, over the RB zone's limit of 30 ft. But this lot may fall "
+        "short of the zone's minimums for new lots, and then the older-lot limit of 35 ft "
+        f"would apply, which it is only a little over. {WITHIN_ERROR}")
+    assert calls["floor_area"].startswith("Floor space is about 3,120 sq ft, over the RB ")
+    for rule in ("floor_area", "height"):
+        assert "measuring error" in rows[rule].explanation
+
+
+@pytest.mark.parametrize("first,second,combined", [
+    ("passes", "passes", "passes"),
+    ("fails", "close", "close"),
+    ("close", "fails", "close"),
+    ("fails", "passes", "not_checked"),
+    ("passes", "fails", "not_checked"),
+    ("close", "passes", "not_checked"),
+    ("passes", "close", "not_checked"),
+    ("not_checked", "passes", "not_checked"),
+    ("passes", "not_checked", "passes"),
+    ("no_rule", "fails", "no_rule"),
+])
+def test_verdict_under_either_limit(first, second, combined):
+    assert checks._verdict_under_either_limit(first, second) == combined
+
+
+@pytest.mark.parametrize("shed_height,status,kind_list", [
+    (40, "close", "close_calls"), (48, "fails", "reasons")])
+def test_undecided_limit_keeps_outbuilding_height_results(shed_height, status, kind_list):
+    # The home, measured at about 32 ft (a 38 ft roof peak), is a little over RB's
+    # 30 ft and under the older-lot 35 ft, so the height row can't be judged. The
+    # garage's own height result against the home (section 2-123.1) has nothing to do
+    # with that and must stay listed.
+    lot, home, shed = box(0, 0, 50, 39), box(10, 10, 40, 30), box(42, 31, 49, 38)
+    _, findings = check(lot, home, "RB", height=38, all_buildings=[home, shed],
+                        outbuildings=[checks.Outbuilding(1, 49, "garage or shed", shed_height)])
+    rows = _rows(findings)
+    assert rows["height"].status == "not_checked"
+    assert rows["accessory_height"].status == status
+    listed = getattr(findings, kind_list)
+    assert [entry.text for entry in listed if entry.kind == "height"] == [
+        entry.text for entry in listed if entry.text.startswith("Accessory building height")]
+    assert any(entry.text.startswith("Accessory building height") for entry in listed)
+    assert "measuring error" in rows["height"].explanation
+
+
 def test_every_use_of_slack_is_a_judgment_or_says_why_not():
     """Each *_MARGIN in checks.py goes to judge(), or a comment on or above says why not."""
     source = Path(checks.__file__).read_text().splitlines()

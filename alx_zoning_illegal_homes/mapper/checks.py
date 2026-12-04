@@ -332,18 +332,13 @@ def check_lot(facts: LotFacts) -> Findings:
     if marginal:
         older_lot = False
     for check_bulk in (_check_floor_area, _check_height):
+        listed = len(findings.reasons), len(findings.close_calls)
         check_bulk(facts, findings, older_lot)
         if marginal:
             alternative = Findings()
             check_bulk(facts, alternative, True)
-            row, other = findings.results[-1], alternative.results[-1]
-            if _verdicts_differ(row.status, other.status):
-                row.status = NOT_CHECKED
-                row.explanation = ("The lot falls below a minimum by less than the measurement "
-                                   "margin. The outcome depends on whether the older-lot limit applies.")
-                findings.reasons = [reason for reason in findings.reasons if reason.kind != row.rule]
-                findings.close_calls = [call for call in findings.close_calls
-                                        if call.kind != row.rule]
+            _judge_under_either_limit(facts, findings, listed, findings.results[-1],
+                                      alternative.results[-1])
     _check_height_near_street(facts, findings)
     if facts.rules.residential_rear_stepback:
         _check_height_at_rear(facts, findings)
@@ -358,16 +353,52 @@ def check_lot(facts: LotFacts) -> Findings:
     return findings
 
 
-def _verdicts_differ(first: str, second: str) -> bool:
-    """Whether two results for the same row would send the reader different ways.
+def _verdict_under_either_limit(first: str, second: str) -> str:
+    """The answer for a row judged under two limits when the map can't tell which applies.
 
-    Failing against not failing differs, and so does too close to call
-    against passing. Failing against too close to call does not: both
-    point the same way.
+    `first` is the answer under one limit and `second` under the other.
+    When they agree, or either isn't a pass, a close call or a fail,
+    `first` stands. A clear break under one limit and a close call under
+    the other is too close to call, not a clear break. Any other mix (a
+    pass against a fail or a close call) can't be judged: not checked.
     """
-    if first == second:
-        return False
-    return {first, second} != {FAILS, CLOSE}
+    judged = (PASSES, CLOSE, FAILS)
+    if first == second or first not in judged or second not in judged:
+        return first
+    if {first, second} == {FAILS, CLOSE}:
+        return CLOSE
+    return NOT_CHECKED
+
+
+def _judge_under_either_limit(facts, findings, listed: tuple[int, int],
+                              row: RuleResult, other: RuleResult) -> None:
+    """Settle a floor space or height row on a lot that may or may not count as an older lot.
+
+    `row` was judged under the zone's own limit and `other` under the
+    older-lot limit. `listed` is how many reasons and close calls
+    `findings` held before `row` was judged, so only the ones `row` added
+    are replaced; outbuilding results of the same kind stay.
+    """
+    verdict = _verdict_under_either_limit(row.status, other.status)
+    if verdict == row.status:
+        return
+    del findings.reasons[listed[0]:]
+    del findings.close_calls[listed[1]:]
+    row.status = verdict
+    if verdict == NOT_CHECKED:
+        row.explanation = ("The lot falls below a minimum by less than the map's measuring "
+                           "error. The outcome depends on whether the older-lot limit applies.")
+        return
+    show = _feet if row.unit == "ft" else _square_feet
+    row.explanation = ("The lot falls below a minimum by less than the map's measuring error, "
+                       "so the older-lot limit may apply. Under the zone's own limit this "
+                       "breaks the rule; under the older-lot limit it is within the map's "
+                       "measuring error.")
+    _add_close_call(findings, row.rule, (
+        f"{row.name} is about {show(row.measured)}, over the {facts.rules.label}'s limit of "
+        f"{show(row.required)}. But this lot may fall short of the zone's minimums for new "
+        f"lots, and then the older-lot limit of {show(other.required)} would apply, which "
+        "it is only a little over."))
 
 
 def _auxiliary_unit_count(facts: LotFacts) -> int | None:
