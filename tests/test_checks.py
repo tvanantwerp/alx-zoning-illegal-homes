@@ -1540,7 +1540,6 @@ SLACK_OUTSIDE_JUDGE = {
     "_lot_line_alley_credit": "Finds the alley paving a lot line runs along.",
     "_check_yards": "Decides whether a building outline crosses the lot line, in which "
                     "case its yards aren't checked at all.",
-    "_front_row": "Decides whether to look for a front porch before the yard is judged.",
     "_front_with_porch": "Decides whether a low roof at the front leaves the 10 ft a porch "
                          "must, so whether the porch rule applies; the yard is judged later.",
     "_block_average_front_row": "Counts which neighbors are set back from the street, to "

@@ -1444,7 +1444,7 @@ def _front_row(facts, record, record_close, gap, home):
         return _yard_row(facts, "front", NOT_CHECKED, gap,
                          explanation=front_yard_explanation(rules))
     porch = None
-    if home.sections and gap.gap + DISTANCE_MARGIN < rules.front_yard:
+    if home.sections and gap.gap < rules.front_yard:
         fronts = [_front_with_porch(facts, home, front, rules.front_yard)
                   for front in _street_fronts(facts, home, {})]
         if any(front.porch_depth for front in fronts):
@@ -1495,8 +1495,14 @@ def _street_fronts(facts, home, neighbors_by_street) -> list[StreetFront]:
 
 
 def _front_with_porch(facts, home, front, minimum):
-    """Use the wall behind a likely porch if the porch meets section 7-202(E)."""
-    if (not home.sections or front.gap.gap + DISTANCE_MARGIN >= minimum
+    """Use the wall behind a likely porch if the porch meets section 7-202(E).
+
+    The porch is looked for whenever the front yard is short at all, even by
+    less than the map's measuring error, so a porch that qualifies is set
+    aside before the yard is judged. The 10 ft the porch must leave in front
+    of it gets the usual slack for distances.
+    """
+    if (not home.sections or front.gap.gap >= minimum
             or front.gap.gap + DISTANCE_MARGIN < MIN_YARD_IN_FRONT_OF_PORCH):
         return front
     tall_roof = unary_union([shape for shape, height in home.sections

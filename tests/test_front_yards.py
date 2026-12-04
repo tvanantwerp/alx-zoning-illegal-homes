@@ -351,6 +351,46 @@ def test_front_projection_that_exceeds_a_porch_limit_is_judged(porch_front, wall
     assert row.status == FAILS and row.measured == pytest.approx(porch_front)
 
 
+def test_porch_within_the_slack_of_a_fixed_front_yard_is_still_looked_for():
+    # A 25 ft front yard. The porch roof is 23 ft from the front line, only 2 ft
+    # short, and the wall behind it is 32 ft back, so the porch rule clears it.
+    main = box(10, 32, 50, 80)
+    porch = box(20, 23, 40, 32)
+    home = unary_union([main, porch])
+    rules = replace(ZONES["RS"], front_yard=25)
+    row, findings = _with_block_face("RS", home, [], rules=rules, home_type="townhouse",
+                                     sections=[(main, 22), (porch, 12)])
+    assert row.status == PASSES and row.measured == pytest.approx(32)
+    assert "one-story porch" in row.explanation
+    assert not [call for call in findings.close_calls if call.kind == "yards"]
+
+
+def test_porch_that_leaves_the_wall_a_little_short_is_close():
+    # A 25 ft front yard. The porch is set aside, but the wall behind it is 23 ft
+    # back, within the slack.
+    main = box(10, 23, 50, 80)
+    porch = box(20, 14, 40, 23)
+    home = unary_union([main, porch])
+    rules = replace(ZONES["RS"], front_yard=25)
+    row, findings = _with_block_face("RS", home, [], rules=rules, home_type="townhouse",
+                                     sections=[(main, 22), (porch, 12)])
+    assert row.status == CLOSE and row.measured == pytest.approx(23)
+    assert "one-story porch" in row.explanation and WITHIN_ERROR in row.explanation
+    assert [call.kind for call in findings.close_calls] == ["yards"]
+
+
+def test_front_projection_too_tall_for_a_porch_stays_close():
+    # A 25 ft front yard. The projection 23 ft back is too tall to be a porch,
+    # so it sets the yard, which is within the slack.
+    main = box(10, 32, 50, 80)
+    porch = box(20, 23, 40, 32)
+    home = unary_union([main, porch])
+    rules = replace(ZONES["RS"], front_yard=25)
+    row, _ = _with_block_face("RS", home, [], rules=rules, home_type="townhouse",
+                              sections=[(main, 30), (porch, 18)])
+    assert row.status == CLOSE and row.measured == pytest.approx(23)
+
+
 def test_eligible_porch_does_not_excuse_a_wall_too_close_to_the_front():
     main = box(10, 16, 50, 65)
     porch = box(20, 10, 40, 16)
