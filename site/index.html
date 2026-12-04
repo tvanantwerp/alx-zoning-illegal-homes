@@ -811,11 +811,19 @@ function describe(properties, full) {
   }
   const more = (all, shown) => !full && all.length > shown.length
     ? `<div class="notes">+ ${all.length - shown.length} more. Click for all.</div>` : "";
+  const facts = [
+    properties.lot_area ? `Lot: ${properties.lot_area.toLocaleString()} sq ft` : null,
+    properties.width ? `Width: ${Math.round(properties.width)} ft` : null,
+    properties.frontage ? `Street frontage: ${Math.round(properties.frontage)} ft` : null,
+    properties.height ? `Height: about ${Math.round(properties.height)} ft` : null,
+  ].filter(Boolean).join(" · ");
+  const factsLine = full && facts ? `<div class="notes">${facts}</div>` : "";
   if (!reasons.length && closeCalls.length) {
     const shownClose = full ? closeCalls : closeCalls.slice(0, 3);
     html += `<div class="verdict close">Too close to call:</div>` + list(shownClose) + more(closeCalls, shownClose);
     if (judgedBy) html += `<div class="notes">${escapeHtml(judgedBy)}${full ? "" : " " + escapeHtml(compared)}</div>`;
-    return html + otherView + (full && notes.length ? `<div class="notes">${notes.map(escapeHtml).join("<br><br>")}</div>` : "");
+    return html + factsLine + otherView +
+      (full && notes.length ? `<div class="notes">${notes.map(escapeHtml).join("<br><br>")}</div>` : "");
   }
   if (!reasons.length) {
     const verdict = !district ? "No problems found with current rules."
@@ -834,14 +842,7 @@ function describe(properties, full) {
   }
   if (judgedBy) html += `<div class="notes">${escapeHtml(judgedBy)}${full ? "" : " " + escapeHtml(compared)}</div>`;
   if (full) {
-    const facts = [
-      properties.lot_area ? `Lot: ${properties.lot_area.toLocaleString()} sq ft` : null,
-      properties.width ? `Width: ${Math.round(properties.width)} ft` : null,
-      properties.frontage ? `Street frontage: ${Math.round(properties.frontage)} ft` : null,
-      properties.height ? `Height: about ${Math.round(properties.height)} ft` : null,
-    ].filter(Boolean).join(" · ");
-    if (facts) html += `<div class="notes">${facts}</div>`;
-    html += otherView;
+    html += factsLine + otherView;
     if (notes.length) html += `<div class="notes">${notes.map(escapeHtml).join("<br><br>")}</div>`;
   }
   return html;
