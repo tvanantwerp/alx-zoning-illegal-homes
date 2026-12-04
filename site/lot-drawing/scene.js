@@ -317,19 +317,19 @@ export function drawLot(container, lot, results) {
     tag(v3(at, 0.5), text, tagClass(width), "width");
   }
 
-  // Buildings. Homes named by a flagged rule are tinted (red, or violet for close calls); anything over a flagged height limit is solid above it.
+  // Buildings. Homes named by a flagged rule are tinted (red, or violet for close calls); anything over a flagged height limit is solid above it, in the height rule's own color.
   const rulesFor = new Map();
   for (const row of flagged) for (const i of row.buildings || []) rulesFor.set(i, [...(rulesFor.get(i) || []), row.rule]);
   /** Accent when any failing rule names these rules, the close color when only close calls do. */
   const hueOf = (rules) => (rules.some((id) => (flaggedRule(id) || {}).status === "fails") ? C.accent : C.close);
-  const extrude = (poly, from, to, color, rules) => {
+  const extrude = (poly, from, to, color, rules, edge = rules ? hueOf(rules) : C.ink) => {
     const geo = new THREE.ExtrudeGeometry(shapeOf(poly), { depth: to - from, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
     mesh.position.y = from;
     scene.add(mesh);
     const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo),
-      new THREE.LineBasicMaterial({ color: rules ? hueOf(rules) : C.ink, transparent: true, opacity: rules ? 1 : 0.55 }));
+      new THREE.LineBasicMaterial({ color: edge, transparent: true, opacity: rules ? 1 : 0.55 }));
     lines.position.y = from;
     if (rules) mark(lines, rules);
     else scene.add(lines);
@@ -341,7 +341,7 @@ export function drawLot(container, lot, results) {
       for (const poly of outline) {
         if (limit && h > limit) {
           extrude(poly, 0, limit, base, rules);
-          extrude(poly, limit, h, hueOf(rules || ["height"]), rules || ["height"]);
+          extrude(poly, limit, h, hue(heightRow), rules || ["height"], hue(heightRow));
         } else {
           extrude(poly, 0, h, base, rules);
         }
