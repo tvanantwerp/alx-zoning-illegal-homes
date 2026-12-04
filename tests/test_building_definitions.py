@@ -53,3 +53,17 @@ def test_accessory_height_remains_unchecked_if_one_building_lacks_data():
                                       Outbuilding(2, 80, "garage or shed")])
     assert rows["accessory_height"].status == "not_checked"
     assert rows["accessory_area"].status == "passes"
+
+
+def test_accessory_size_just_over_the_limit_is_too_close_to_call():
+    home = Home(HOUSE, height=18, stories=1, gross_floor_area=900)
+    outbuildings = [Outbuilding(1, 320, "garage or shed", 20)]
+    facts = LotFacts(LOT, LOT.area, ZONES["R-8"], "single", [home],
+                     classify(LOT, None, [MAIN], "MAIN"),
+                     all_buildings=[HOUSE, box(70, 70, 80, 80)], outbuildings=outbuildings)
+    found = check_lot(facts)
+    rows = {row.rule: row for row in found.results}
+    assert rows["accessory_area"].status == "close"
+    assert rows["accessory_height"].status == "close"
+    assert {reason.kind for reason in found.close_calls} >= {"floor_area", "height"}
+    assert not {"floor_area", "height"} & {reason.kind for reason in found.reasons}

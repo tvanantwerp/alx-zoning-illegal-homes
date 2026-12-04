@@ -7,14 +7,15 @@ from alx_zoning_illegal_homes.mapper.checks import Outbuilding
 from .helpers import between_neighbors, check
 
 
-def _accessory_yards(buildings, historic=False, zone="R-12"):
-    lot = box(0, 0, 100, 150)
-    home = box(30, 40, 70, 80)
+def _accessory_yards(buildings, historic=False, zone="R-12", lot=None, home=None):
+    lot = lot if lot is not None else box(0, 0, 100, 150)
+    home = home if home is not None else box(30, 40, 70, 80)
     kinds, findings = check(
         lot, home, zone, neighbors=between_neighbors(lot), historic=historic,
         all_buildings=[home, *(shape for shape, _, _ in buildings)],
         outbuildings=[Outbuilding(i, area, "garage or shed", height)
                       for i, (_, area, height) in enumerate(buildings, start=1)])
+    _accessory_yards.findings = findings
     return kinds, next(row for row in findings.results if row.rule == "yard:accessory")
 
 
@@ -37,7 +38,7 @@ def test_small_sheds_cannot_be_in_a_required_front_yard():
 
 
 @pytest.mark.parametrize("height,x,expected", [
-    (12, 2, "not_checked"), (None, 4, "not_checked"), (12, 0.5, "fails"),
+    (12, 2, "not_checked"), (None, 4, "not_checked"), (12, 0.5, "close"),
 ])
 def test_rear_garage_checks_measurable_conditions_and_reports_unknowns(height, x, expected):
     _, row = _accessory_yards([(box(x, 105, x + 20, 125), 320, height)])
@@ -55,7 +56,7 @@ def test_shed_beside_a_shared_wall_needs_no_side_yard():
     lot = box(0, 0, 30, 110)
     home = box(0, 15, 30, 55)
     attached = unary_union([box(-20, 15, 0, 55), box(30, 15, 50, 55)])
-    left_shed, right_shed = box(1, 95, 9, 103), box(21, 95, 29, 103)
+    left_shed, right_shed = box(1, 90, 9, 98), box(21, 90, 29, 98)
     kinds, findings = check(
         lot, home, "RA", home_type="townhouse", neighbors=between_neighbors(lot),
         attached=attached, all_buildings=[home, left_shed, right_shed],
@@ -74,3 +75,48 @@ def test_shed_still_needs_the_side_yard_the_home_needs():
         all_buildings=[home, shed], outbuildings=[Outbuilding(1, 64, "garage or shed", 8)])
     row = next(row for row in findings.results if row.rule == "yard:accessory")
     assert "yards" in kinds and row.status == "fails"
+
+
+SMALL_LOT = box(0, 0, 50, 100)
+SMALL_HOME = box(15, 30, 35, 60)
+
+
+def _small_lot_garage(x, area, height):
+    return _accessory_yards([(box(x, 68, x + 12, 88), area, height)], zone="R-2-5",
+                            lot=SMALL_LOT, home=SMALL_HOME)
+
+
+@pytest.mark.parametrize("x,area,height,expected", [
+    (0.9, 200, 10, "close"),
+    (0.0, 200, 10, "close"),
+    (2.0, 200, 10, "not_checked"),
+    (4.0, 253, 10, "close"),
+    (4.0, 515, 10, "fails"),
+    (4.0, 200, 15, "close"),
+    (1.5, 200, 20, "fails"),
+])
+def test_rear_garage_on_a_small_lot_gets_the_usual_slack(x, area, height, expected):
+    _, row = _small_lot_garage(x, area, height)
+    assert row.status == expected
+
+
+def test_shed_just_over_100_sq_ft_is_too_close_to_call():
+    _, row = _accessory_yards([(box(0.6, 105, 10.6, 115), 102, 7)])
+    assert row.status == "close"
+
+
+def test_close_garage_lists_a_close_call_and_no_reason():
+    kinds, row = _small_lot_garage(0.9, 200, 10)
+    findings = _accessory_yards.findings
+    assert row.status == "close"
+    assert "yards" not in kinds
+    assert "yards" in {reason.kind for reason in findings.close_calls}
+
+
+def test_garage_maybe_in_the_side_yard_and_failing_the_exception_is_close():
+    # 400 sq ft is over the 250 sq ft garage limit, but the garage is only
+    # just inside the side yard, so it may not be in the yard at all.
+    kinds, row = _small_lot_garage(4.5, 400, 10)
+    assert row.status == "close"
+    assert "yards" not in kinds
+    assert "yards" in {reason.kind for reason in _accessory_yards.findings.close_calls}
