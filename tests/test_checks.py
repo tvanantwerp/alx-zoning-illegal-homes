@@ -1,8 +1,12 @@
 """Rule checks on made-up lots where the right answer is obvious."""
+import re
+from pathlib import Path
+
 import pytest
 from shapely.geometry import box
 from shapely.ops import unary_union
 
+from alx_zoning_illegal_homes.mapper import checks
 from alx_zoning_illegal_homes.mapper.checks import _keep_worst
 from alx_zoning_illegal_homes.mapper.rule_results import WITHIN_ERROR, RuleResult
 from alx_zoning_illegal_homes.mapper.rules import (
@@ -1433,3 +1437,14 @@ def test_marginal_older_lot_floor_space_close_under_one_limit_is_not_checked():
         assert row.status == status
         assert "floor_area" not in kinds
         assert not [call for call in findings.close_calls if call.kind == "floor_area"]
+
+
+def test_every_use_of_slack_is_a_judgment_or_says_why_not():
+    """Each *_MARGIN in checks.py is passed to judge(), or its line says it picks a rule."""
+    source = Path(checks.__file__).read_text().splitlines()
+    loose = [n for n, line in enumerate(source, 1)
+             if re.search(r"\b[A-Z_]*MARGIN\b", line)
+             and not re.match(r"\s*[A-Z_]*MARGIN\s*=", line)
+             and "judge(" not in line
+             and "# slack picks the rule" not in line]
+    assert not loose, f"slack used outside judge() without a reason, lines {loose}"

@@ -1055,7 +1055,7 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
         attached = [home_shapes[i] for i in touching if home_lots[i] != lot_id]
 
         paved, parking = _paving_on(shape, paving_tree, paving_shapes, paving_is_parking)
-        near_alleys = alley_tree.query(shape, predicate="dwithin", distance=checks.DISTANCE_MARGIN)
+        near_alleys = alley_tree.query(shape, predicate="dwithin", distance=checks.DISTANCE_MARGIN)  # slack picks the rule, not a judgment: nearby alley search
         alleys = unary_union(alley_shapes[near_alleys]) if len(near_alleys) else None
 
         units = len(homes)
