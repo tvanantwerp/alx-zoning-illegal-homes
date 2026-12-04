@@ -378,9 +378,14 @@ def _judge_under_either_limit(facts, findings, listed: tuple[int, int],
     older-lot limit. `listed` is how many reasons and close calls
     `findings` held before `row` was judged, so only the ones `row` added
     are replaced; outbuilding results of the same kind stay.
+
+    A clear break under one limit and a close call under the other is too
+    close to call, and the row and its close call say which limit it
+    clearly breaks.
     """
     verdict = _verdict_under_either_limit(row.status, other.status)
-    if verdict == row.status:
+    split = {row.status, other.status} == {FAILS, CLOSE}
+    if verdict == row.status and not split:
         return
     del findings.reasons[listed[0]:]
     del findings.close_calls[listed[1]:]
@@ -390,15 +395,18 @@ def _judge_under_either_limit(facts, findings, listed: tuple[int, int],
                            "error. The outcome depends on whether the older-lot limit applies.")
         return
     show = _feet if row.unit == "ft" else _square_feet
+    breaks, close = "breaks the rule", "is within the map's measuring error"
+    zone_breaks = other.status == CLOSE
     row.explanation = ("The lot falls below a minimum by less than the map's measuring error, "
                        "so the older-lot limit may apply. Under the zone's own limit this "
-                       "breaks the rule; under the older-lot limit it is within the map's "
-                       "measuring error.")
+                       f"{breaks if zone_breaks else close}; under the older-lot limit it "
+                       f"{close if zone_breaks else breaks}.")
     _add_close_call(findings, row.rule, (
-        f"{row.name} is about {show(row.measured)}, over the {facts.rules.label}'s limit of "
+        f"{row.name} is about {show(row.measured)}, "
+        f"{'over' if zone_breaks else 'a little over'} the {facts.rules.label}'s limit of "
         f"{show(row.required)}. But this lot may fall short of the zone's minimums for new "
         f"lots, and then the older-lot limit of {show(other.required)} would apply, which "
-        "it is only a little over."))
+        f"it is {'only a little' if zone_breaks else 'clearly'} over."))
 
 
 def _auxiliary_unit_count(facts: LotFacts) -> int | None:

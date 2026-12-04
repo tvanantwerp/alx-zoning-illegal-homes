@@ -1490,7 +1490,25 @@ def test_marginal_older_lot_clear_break_under_one_limit_and_close_under_the_othe
         f"would apply, which it is only a little over. {WITHIN_ERROR}")
     assert calls["floor_area"].startswith("Floor space is about 3,120 sq ft, over the RB ")
     for rule in ("floor_area", "height"):
-        assert "measuring error" in rows[rule].explanation
+        assert ("Under the zone's own limit this breaks the rule; under the older-lot limit "
+                "it is within the map's measuring error.") in rows[rule].explanation
+
+
+def test_marginal_older_lot_close_under_the_zone_and_a_clear_break_under_the_older_lot():
+    # An RA townhouse on a lot too close to call (1,950 sq ft, where 1,980 is asked).
+    # Measured at 47 ft (a 54.5 ft roof peak), it is a little over RA's 45 ft and
+    # clearly over the older-lot 35 ft.
+    lot, home = box(0, 0, 50, 39), box(10, 10, 40, 30)
+    kinds, findings = check(lot, home, "RA", home_type="townhouse", height=54.5)
+    row = _rows(findings)["height"]
+    assert row.status == "close" and "height" not in kinds
+    calls = [call.text for call in findings.close_calls if call.kind == "height"]
+    assert calls == [
+        "Height is about 47 ft, a little over the RA zone's limit of 45 ft. But this lot may "
+        "fall short of the zone's minimums for new lots, and then the older-lot limit of "
+        f"35 ft would apply, which it is clearly over. {WITHIN_ERROR}"]
+    assert ("Under the zone's own limit this is within the map's measuring error; under the "
+            "older-lot limit it breaks the rule.") in row.explanation
 
 
 @pytest.mark.parametrize("first,second,combined", [
