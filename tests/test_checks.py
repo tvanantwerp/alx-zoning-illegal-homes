@@ -1494,6 +1494,21 @@ def test_marginal_older_lot_clear_break_under_one_limit_and_close_under_the_othe
                 "it is within the map's measuring error.") in rows[rule].explanation
 
 
+@pytest.mark.parametrize("peak,status", [(44, "close"), (38, "not_checked")])
+def test_marginal_older_lot_height_keeps_what_the_row_already_said(peak, status):
+    # On RB's lot too close to call, a 44 ft roof peak is close under either
+    # limit, and a 38 ft one is close under RB's and passes the older-lot one.
+    lot, home = box(0, 0, 50, 39), box(10, 10, 40, 30)
+    _, findings = check(lot, home, "RB", height=peak)
+    row = _rows(findings)["height"]
+    assert row.status == status
+    assert row.explanation.startswith("The lot falls below a minimum by less than the map's "
+                                      "measuring error")
+    assert f"Roof peak about {peak} ft" in row.explanation
+    if status == "not_checked":
+        assert WITHIN_ERROR not in row.explanation
+
+
 def test_marginal_older_lot_close_under_the_zone_and_a_clear_break_under_the_older_lot():
     # An RA townhouse on a lot too close to call (1,950 sq ft, where 1,980 is asked).
     # Measured at 47 ft (a 54.5 ft roof peak), it is a little over RA's 45 ft and

@@ -157,6 +157,17 @@ def test_close_lot_size_in_r_2_5_stays_close_when_the_rule_does_not_excuse_it():
     assert "too close to call" in found["lot_area"].explanation
 
 
+def test_close_row_on_a_lot_the_rule_does_not_excuse_says_what_the_rule_asks():
+    # As above: lot size is too close to call and width clearly short.
+    lot = box(0, 0, 40, 122.5)
+    _, findings = check(lot, box(8, 30, 32, 70), "R-2-5", neighbors=between_neighbors(lot))
+    explanation = rows(findings)["lot_area"].explanation
+    assert explanation.startswith("About 4,900 sq ft, a little under the 5,000 sq ft minimum. "
+                                  "That's within the map's measuring error")
+    assert "Section 12-402 lets an older lot" in explanation
+    assert "This lot meets neither." in explanation
+
+
 def test_close_lot_note_says_the_lot_may_fall_short():
     lot = box(0, 0, 48.7, 110)   # 48.7 ft wide against R-2-5's 50 ft: too close to call
     _, findings = check(lot, box(10, 30, 38, 60), "R-2-5", neighbors=between_neighbors(lot))

@@ -381,7 +381,8 @@ def _judge_under_either_limit(facts, findings, listed: tuple[int, int],
 
     A clear break under one limit and a close call under the other is too
     close to call, and the row and its close call say which limit it
-    clearly breaks.
+    clearly breaks. The new verdict is put ahead of what the row already
+    said, less the row's own close call sentence, which the verdict replaces.
     """
     verdict = _verdict_under_either_limit(row.status, other.status)
     split = {row.status, other.status} == {FAILS, CLOSE}
@@ -389,18 +390,23 @@ def _judge_under_either_limit(facts, findings, listed: tuple[int, int],
         return
     del findings.reasons[listed[0]:]
     del findings.close_calls[listed[1]:]
+    said = row.explanation or ""
+    if row.status == CLOSE:
+        said = said.replace(close_explanation(row), "").strip()
     row.status = verdict
     if verdict == NOT_CHECKED:
-        row.explanation = ("The lot falls below a minimum by less than the map's measuring "
-                           "error. The outcome depends on whether the older-lot limit applies.")
+        row.explanation = " ".join(filter(None, [
+            "The lot falls below a minimum by less than the map's measuring error. The "
+            "outcome depends on whether the older-lot limit applies.", said]))
         return
     show = _feet if row.unit == "ft" else _square_feet
     breaks, close = "breaks the rule", "is within the map's measuring error"
     zone_breaks = other.status == CLOSE
-    row.explanation = ("The lot falls below a minimum by less than the map's measuring error, "
-                       "so the older-lot limit may apply. Under the zone's own limit this "
-                       f"{breaks if zone_breaks else close}; under the older-lot limit it "
-                       f"{close if zone_breaks else breaks}.")
+    row.explanation = " ".join(filter(None, [
+        "The lot falls below a minimum by less than the map's measuring error, so the "
+        f"older-lot limit may apply. Under the zone's own limit this "
+        f"{breaks if zone_breaks else close}; under the older-lot limit it "
+        f"{close if zone_breaks else breaks}.", said]))
     _add_close_call(findings, row.rule, (
         f"{row.name} is about {show(row.measured)}, "
         f"{'over' if zone_breaks else 'a little over'} the {facts.rules.label}'s limit of "
@@ -1040,12 +1046,13 @@ def _meets_block_face(count: tuple[int, int, int]) -> str:
 def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
     """Apply the rule for undersized lots in R-20 to R-2-5 (section 12-402).
 
-    `short` are the lot size, width and frontage rows the lot fails. A lot
-    with at least 90% of every minimum, or at least the size, width and
-    frontage of half the developed same-zone lots on its block face, may
-    hold a home that meets the zone's other rules. Its short rows get the
-    older-lot status, which counts as passing. A lot that meets neither
-    needs a special use permit, so its rows keep failing.
+    `short` are the lot size, width and frontage rows the lot fails or is
+    too close to call on. A lot with at least 90% of every minimum, or at
+    least the size, width and frontage of half the developed same-zone lots
+    on its block face, may hold a home that meets the zone's other rules.
+    Its short rows get the older-lot status, which counts as passing. A lot
+    that meets neither needs a special use permit, so its rows keep failing,
+    or stay too close to call, and say what the rule asks.
 
     A test is met only when every measurement it needs was taken and clears
     the bar outright; a measurement within the margin for error, or one the
@@ -1070,13 +1077,11 @@ def _judge_substandard_lot(facts, findings, short: list[RuleResult]) -> None:
     for row in short:
         if outcome in ("minimum", "block_face"):
             row.status = OLDER_LOT
-        elif row.status == CLOSE:
-            # Still too close to call: the rule only matters once the shortfall is clear.
-            continue
-        else:
+        elif row.status != CLOSE:
             _permit_could_allow(row, ("undersized_lot",))
-        row.explanation = substandard_lot_explanation(
-            row, rules.label, outcome, count if count[2] else None)
+        row.explanation = " ".join(filter(None, [
+            close_explanation(row),
+            substandard_lot_explanation(row, rules.label, outcome, count if count[2] else None)]))
     if outcome in ("minimum", "block_face"):
         _drop_lot_findings(findings)
     findings.notes.append(substandard_lot_note(rules.label, outcome, close=only_close))
