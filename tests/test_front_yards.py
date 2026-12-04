@@ -391,6 +391,19 @@ def test_front_projection_too_tall_for_a_porch_stays_close():
     assert row.status == CLOSE and row.measured == pytest.approx(23)
 
 
+def test_porch_is_not_set_aside_when_that_puts_the_wall_too_far_back():
+    # Neighbors stand 17.1 and 17.5 ft back. The porch, 16.6 ft back, is a little
+    # short of that range; the wall behind it, 24.7 ft back, would be well past it.
+    main = box(10, 24.7, 50, 65)
+    porch = box(20, 16.6, 40, 24.7)
+    home = unary_union([main, porch])
+    row, findings = _with_block_face("R-8", home, [17.1, 17.5],
+                                     sections=[(main, 25), (porch, 12)])
+    assert row.status == CLOSE and row.measured == pytest.approx(16.6)
+    assert "one-story porch" not in row.explanation
+    assert not [reason for reason in findings.reasons if reason.kind == "yards"]
+
+
 def test_eligible_porch_does_not_excuse_a_wall_too_close_to_the_front():
     main = box(10, 16, 50, 65)
     porch = box(20, 10, 40, 16)

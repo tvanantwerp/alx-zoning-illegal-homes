@@ -1597,8 +1597,6 @@ def _contextual_front_row(facts, record, record_close, closest, home):
     def needs(front):
         return min(min(n.distance for n in front.neighbors), cap)
 
-    judged = [_front_with_porch(facts, home, front, needs(front)) for front in judged]
-
     # A street contributes its closest boundary or the one it falls beyond.
     # When all neighbors sit past the cap, the ordinance sets only a minimum.
     def limiting_bound(front):
@@ -1609,6 +1607,14 @@ def _contextual_front_row(facts, record, record_close, closest, home):
         if min(setbacks) > cap or measured - lower <= upper - measured:
             return measured - lower, lower, "min"
         return upper - measured, upper, "max"
+
+    # The porch rule lets a porch reach into the front yard. It never counts
+    # against a home, so the porch is set aside only where that helps.
+    def with_porch(front):
+        porched = _front_with_porch(facts, home, front, needs(front))
+        return porched if limiting_bound(porched)[0] >= limiting_bound(front)[0] else front
+
+    judged = [with_porch(front) for front in judged]
 
     worst = min(judged, key=lambda front: limiting_bound(front)[0])
     clearance, required, limit = limiting_bound(worst)
