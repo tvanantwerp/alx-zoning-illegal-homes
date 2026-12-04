@@ -11,7 +11,7 @@ from alx_zoning_illegal_homes.mapper.rule_results import (FAILS, NOT_CHECKED, NO
                                                           PASSES, reason_kind)
 from alx_zoning_illegal_homes.mapper.rules import ZONES, planned_district_rules
 
-from .helpers import between_neighbors, check
+from .helpers import MAIN, between_neighbors, check
 
 LOT = box(0, 0, 100, 150)
 # 30 ft from Main St's centerline, so 60 ft is allowed at its front wall.
@@ -204,3 +204,14 @@ def test_private_riddle_walk_segments_are_excluded(monkeypatch):
     }, geometry=[NEAR_SIDE.line, FAR_SIDE.line])
     monkeypatch.setattr(loader, "load_layer", lambda _: source)
     assert list(loader.load_streets().geometry) == [FAR_SIDE.line]
+
+
+def test_close_measured_height_stays_close_beside_an_unmeasured_home():
+    facts = _facts([MAIN], height=68)
+    facts.homes.append(Home(shape=box(10, 80, 50, 100), floor_area=500))
+    facts.all_buildings.append(facts.homes[-1].shape)
+    findings = check_lot(facts)
+    row = _row(findings)
+    assert row.status == "close" and row.measured == 68
+    assert row.explanation.startswith("Some building heights are unknown.")
+    assert [call.kind for call in findings.close_calls] == ["height"]

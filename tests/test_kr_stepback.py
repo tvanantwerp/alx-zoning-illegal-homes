@@ -54,3 +54,9 @@ def test_rear_stepback_close_call_states_the_numbers_without_saying_too_tall():
         "A roof part about 60 ft from the residential rear lot line is 49 ft tall, where "
         "the height limit is 45 ft. That's within the map's measuring error, so it's too "
         "close to call."]
+
+
+def test_rear_stepback_close_call_stands_when_some_roof_parts_have_no_height():
+    _, row = _stepback(box(0, 100, 50, 150), front_peak=49, rear_sections=False)
+    assert row.status == "close"
+    assert "The city has no roof height for some parts of the home." in row.explanation

@@ -11,9 +11,9 @@ from alx_zoning_illegal_homes.mapper import checks
 from alx_zoning_illegal_homes.mapper.checks import _keep_worst
 from alx_zoning_illegal_homes.mapper.rule_results import WITHIN_ERROR, RuleResult
 from alx_zoning_illegal_homes.mapper.rules import (
-    normalize_zone, planned_district_rules, rules_for)
+    ZONES, normalize_zone, planned_district_rules, rules_for)
 
-from .helpers import between_neighbors, check
+from .helpers import MAIN, between_neighbors, check
 
 
 @pytest.mark.parametrize("zone", [
@@ -1418,6 +1418,24 @@ def test_height_over_the_limit_is_close_within_the_slack(height, status):
         [f"About 32 ft tall measured the ordinance's way (roof peak about 38 ft); the R-8 "
          f"zone allows 30 ft. {WITHIN_ERROR}"]
         if status == "close" else [])
+
+
+def test_close_height_stays_close_beside_a_home_with_no_height():
+    # The measured home is about 32 ft (a 38 ft roof peak) against R-8's 30 ft; the
+    # second home has no height at all.
+    lot = box(0, 0, 80, 120)
+    home, other = box(20, 35, 60, 75), box(20, 85, 40, 100)
+    facts = checks.LotFacts(
+        shape=lot, area=lot.area, rules=ZONES["R-8"], home_type="single",
+        homes=[checks.Home(shape=home, height=38, floor_area=1000),
+               checks.Home(shape=other, floor_area=300)],
+        lines=checks.lot_lines.classify(lot, between_neighbors(lot), [MAIN], "MAIN"),
+        all_buildings=[home, other])
+    findings = checks.check_lot(facts)
+    row = _rows(findings)["height"]
+    assert row.status == "close"
+    assert "Some building heights are unknown." in row.explanation
+    assert [call.kind for call in findings.close_calls] == ["height"]
 
 
 @pytest.mark.parametrize("coverage,status", [(3200, "close"), (4000, "fails")])

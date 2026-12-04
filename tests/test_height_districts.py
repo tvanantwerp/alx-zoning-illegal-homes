@@ -140,3 +140,12 @@ def test_height_sections_on_a_district_boundary_use_their_own_caps():
         all_buildings=[home.shape])
     row = next(r for r in check_lot(facts).results if r.rule == "height")
     assert row.status == "passes" and row.required == 45 and row.measured == 40
+
+
+def test_close_height_where_a_plan_may_set_the_limit_stays_close():
+    # CDX takes its height from a plan the map doesn't have, but the map's 66 ft
+    # applies everywhere, and 69 ft is a little over it.
+    kinds, row, findings = _height("CDX", height_map_limit("HD4", "66'"), 69)
+    assert row.status == "close" and "height" not in kinds
+    assert "Old Town North Small Area Plan, which the map doesn't have" in row.explanation
+    assert [call.kind for call in findings.close_calls] == ["height"]

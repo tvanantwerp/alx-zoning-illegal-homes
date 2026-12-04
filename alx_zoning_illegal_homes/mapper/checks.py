@@ -2501,7 +2501,10 @@ def _check_height(facts, findings, older_lot=False):
 
     That is the zone's limit (or the older-lot limit when `older_lot`) and
     the height district map's limit, whichever is lower. The row shows the
-    home that comes closest to, or goes furthest over, its limit.
+    home that comes closest to, or goes furthest over, its limit. When a
+    home's height is unknown, or a plan the map doesn't have may set a
+    lower limit, a pass becomes "not checked"; a close call or a break
+    stands, since what was measured already shows it.
     """
     rules, kind = facts.rules, facts.home_type
     usual = rules.max_height.get(kind)
@@ -2559,7 +2562,7 @@ def _check_height(facts, findings, older_lot=False):
     if row.status == FAILS:
         findings.reasons.append(Reason(
             "height", f"Too tall: about {_feet(height)}{measured}, but {deciding.allows}."))
-    if row.status in (PASSES, CLOSE) and (missing_plan or missing_height):
+    if row.status == PASSES and (missing_plan or missing_height):
         row.status = NOT_CHECKED
     others = [(other.source, other.feet) for other in limits if other is not deciding]
     higher = rules.pitched_roof_height.get(kind)
@@ -2779,7 +2782,9 @@ def _check_height_near_street(facts, findings):
     at its own height, measured the ordinance's way, so an upper floor that
     steps back passes on its own. It is measured against every street the
     lot faces, not just its main one. The row shows the part that comes
-    closest to, or goes furthest over, what it may be.
+    closest to, or goes furthest over, what it may be. When a home's height
+    is unknown or a street's center couldn't be placed, a pass becomes "not
+    checked"; a close call or a break stands.
     """
     row = RuleResult("height_near_street", "Height near the street", NOT_CHECKED, unit="ft",
                      limit="max", about=HEIGHT_NEAR_STREET_ABOUT)
@@ -2816,7 +2821,7 @@ def _check_height_near_street(facts, findings):
     if row.status == FAILS:
         findings.reasons.append(Reason("height", f"Too tall this close to the street: {where}"))
     missing_height = _missing_home_height(facts, known)
-    if row.status in (PASSES, CLOSE) and (unplaced or missing_height):
+    if row.status == PASSES and (unplaced or missing_height):
         row.status = NOT_CHECKED
     if row.status == CLOSE:
         _add_close_call(findings, "height", where[0].upper() + where[1:])
@@ -2891,7 +2896,7 @@ def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:
         findings.reasons.append(Reason("height", (
             f"Too tall near a residential rear lot line: a roof part about {_feet(distance)} "
             f"from the line is {_feet(peak)} tall, where the height limit is {_feet(limit)}.")))
-    elif not incomplete:
+    elif status == CLOSE or not incomplete:
         row.status = status
         if status == CLOSE:
             _add_close_call(findings, "height", (
