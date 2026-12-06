@@ -396,24 +396,36 @@ def _words(conditions: list[ExceptionCondition], status: str, path: str) -> list
     return [c.words for c in conditions if c.path == path and c.status == status]
 
 
-def exception_explanation(status: str, conditions: list[ExceptionCondition],
+def deciding_exception_path(conditions: list[ExceptionCondition], shed_allowed: bool,
+                            garage_barred: str | None) -> tuple[str | None, str]:
+    """Pick the exception path, small shed or garage, that decides an outbuilding's result.
+
+    Each path takes the worst of its conditions, and the deciding path is the
+    better of the two, the shed path first when they tie. `garage_barred` is
+    None when the garage exception applies at all. Returns `(path, status)`,
+    with a path of "shed" or "garage", or `(None, FAILS)` when neither applies.
+    """
+    paths = [path for path, allowed in (("shed", shed_allowed), ("garage", garage_barred is None))
+             if allowed]
+    results = [(path, worst_status(c.status for c in conditions if c.path == path))
+               for path in paths]
+    return min(results, key=lambda result: EXCEPTION_ORDER[result[1]], default=(None, FAILS))
+
+
+def exception_explanation(path: str | None, status: str, conditions: list[ExceptionCondition],
                           shed_allowed: bool, garage_barred: str | None,
                           say_within_error: bool = True) -> str:
     """Say how an outbuilding in a required yard did against the shed and garage exceptions.
 
-    Each path (small shed, garage) takes the worst of its conditions; the
-    deciding path is the better of the two, the shed path first when they tie.
-    A failing outbuilding gets what each path missed. `garage_barred` says what
-    keeps the garage exception from applying at all, written to follow "The
-    garage exception doesn't cover", or is None when it applies. With
-    `say_within_error` False, a close call leaves out the sentence about the
-    map's measuring error, for a caller that says it once for the whole row.
+    `path` and `status` are the deciding path and its result, from
+    `deciding_exception_path`. A failing outbuilding gets what each path
+    missed. `garage_barred` says what keeps the garage exception from
+    applying at all, written to follow "The garage exception doesn't cover",
+    or is None when it applies. With `say_within_error` False, a close call
+    leaves out the sentence about the map's measuring error, for a caller
+    that says it once for the whole row.
     """
-    paths = ([("shed", worst_status(c.status for c in conditions if c.path == "shed"))]
-             if shed_allowed else [])
-    if garage_barred is None:
-        paths.append(("garage", worst_status(c.status for c in conditions if c.path == "garage")))
-    if status == FAILS or not paths:
+    if status == FAILS or path is None:
         text = ("The outbuilding is in a required yard and doesn't fit the exceptions for "
                 "small sheds or for garages behind the house.")
         if shed_allowed:
@@ -428,7 +440,6 @@ def exception_explanation(status: str, conditions: list[ExceptionCondition],
         else:
             text += f" The garage exception doesn't cover {garage_barred}."
         return text
-    path = min(paths, key=lambda path: EXCEPTION_ORDER[path[1]])[0]
     unknown = " ".join(_words(conditions, NOT_CHECKED, path))
     if status == PASSES:
         return _PATH_FITS[path]

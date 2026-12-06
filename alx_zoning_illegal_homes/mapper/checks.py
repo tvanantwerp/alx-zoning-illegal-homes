@@ -25,7 +25,8 @@ from .rule_results import (
     FLOOR_AREA_MEASURED, HEIGHT_MEASURED, HEIGHT_NEAR_STREET_ABOUT,
     RuleResult,
     eisenhower_older_home_note, eisenhower_special_permit_explanation,
-    EXCEPTION_ORDER, ExceptionCondition, exception_explanation, show_pair, show_value, worst_status,
+    EXCEPTION_ORDER, ExceptionCondition, deciding_exception_path, exception_explanation,
+    show_pair, show_value,
     WITHIN_ERROR, explain_close_calls, judge, format_feet as _feet, front_yard_explanation, frontage_about,
     height_explanation, height_map_explanation, height_near_street_explanation,
     height_near_street_waived_explanation, height_winner_explanation,
@@ -2134,16 +2135,11 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
             add("garage", NOT_CHECKED,
                 "A garage within 3 ft of the lot line needs an alley there "
                 "or a facing wall without doors or windows. The map can't see that.")
-    paths = [worst_status(c.status for c in conditions if c.path == path)
-             for path, allowed in (("shed", shed_allowed), ("garage", garage_barred is None))
-             if allowed]
-    status = min(paths, key=EXCEPTION_ORDER.__getitem__, default=FAILS)
-    explanation = exception_explanation(status, conditions, shed_allowed, garage_barred,
+    path, status = deciding_exception_path(conditions, shed_allowed, garage_barred)
+    explanation = exception_explanation(path, status, conditions, shed_allowed, garage_barred,
                                         say_within_error)
     deciding = None
     if status == CLOSE:
-        path = next(path for path, allowed in (("shed", shed_allowed), ("garage", garage_barred is None))
-                    if allowed and worst_status(c.status for c in conditions if c.path == path) == CLOSE)
         deciding = next((c for c in conditions if c.path == path and c.status == CLOSE
                          and c.measured is not None), None)
     return status, explanation, deciding
