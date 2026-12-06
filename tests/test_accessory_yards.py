@@ -300,3 +300,14 @@ def test_the_outbuilding_furthest_over_its_limit_is_the_one_shown():
                               zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
     assert row.status == "close"
     assert (row.measured, row.required, row.unit) == (262, 250, "sq ft")
+
+
+def test_garage_a_hair_in_front_of_the_front_wall_is_too_close_to_call():
+    # Its front edge is 0.2 ft ahead of the home's front wall (y=30), within the slack.
+    # The director can only approve a spot behind the front wall, so this isn't left unchecked.
+    _, row = _accessory_yards([(box(4, 29.8, 14, 45), 140, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "close"
+    assert "in front of the house's front wall" in row.explanation
+    assert "even the zoning director can't approve" in row.explanation
+    assert "The zoning director can approve that spot" not in row.explanation

@@ -2101,8 +2101,12 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
                 *over(area, garage_limit, "sq ft")), area, garage_limit, "sq ft")
         if judge(-behind, 0, DISTANCE_MARGIN, "min") == PASSES:
             pass
-        elif judge(-behind_front, 0, DISTANCE_MARGIN, "min") == FAILS:
-            add("garage", FAILS, "in front of the house's front wall")
+        elif judge(-behind_front, 0, DISTANCE_MARGIN, "min") != PASSES:
+            # A garage clearly in front of the front wall has already failed as
+            # forward of the main building, so this one is within the slack of it.
+            add("garage", CLOSE,
+                f"about {_show(behind_front, 'ft')} in front of the house's front wall, where "
+                "even the zoning director can't approve a garage")
         else:
             # Section 7-2501(B)(2)(c) lets the zoning director approve a spot
             # behind the front wall instead, and that approval isn't public.
