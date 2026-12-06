@@ -189,9 +189,12 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   says so. A garage beside the house, behind its front wall but not
   completely behind its back wall, is "not checked": the zoning director
   can approve that spot when the lot leaves no room behind the house, and
-  that approval isn't a public record the map can read. Only one
-  outbuilding on a lot may use the garage exception, because the ordinance
-  allows only one garage there. When another large outbuilding stands
+  that approval isn't a public record the map can read. The garage
+  exception covers a garage only when it is the only garage on the lot.
+  An attached garage would also count, but the map can't see one. When
+  two large outbuildings stand in required yards, read strictly neither
+  would qualify; the map leniently gives the exception to one of them and
+  judges the other as a shed. When another large outbuilding stands
   outside the required yards, the map can't tell whether it is also a
   garage, so it leaves the garage "not checked" rather than failing it.
 - **Floor space** compared with lot size. In the KR and OCH zones the limit

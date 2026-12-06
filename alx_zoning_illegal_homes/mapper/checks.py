@@ -2092,8 +2092,8 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
     elif facts.area < 2500:
         garage_barred = "lots under 2,500 sq ft"
     elif garage_use == "taken":
-        garage_barred = ("a second garage: only one garage on a lot may stand in a side or rear "
-                         "yard, and another outbuilding here already does")
+        garage_barred = ("a garage that isn't the only garage on the lot, and the map gives the "
+                         "exception to another large outbuilding here")
     else:
         area = building.floor_area
         add("garage", judge(area, garage_limit, FLOOR_AREA_MARGIN, "max", True),
@@ -2122,8 +2122,9 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
                     *over(height, garage_height, "ft")), height, garage_height, "ft")
         if garage_use == "unknown":
             add("garage", NOT_CHECKED,
-                "The map can't tell whether the lot's other large outbuilding is also a garage. "
-                "Only one garage on a lot may stand in a side or rear yard.")
+                "The garage exception covers a garage only when it is the only garage on the "
+                "lot. The map can't tell whether the lot's other large outbuilding is also a "
+                "garage.")
         distance = judge(nearest, 1, DISTANCE_MARGIN, "min")
         where = (f"about {_show(nearest, 'ft')} from the lot line" if nearest >= 0.05
                  else "touching or over the lot line")
@@ -2295,9 +2296,10 @@ def _check_accessory_yards(facts, findings, width, position):
     in_yards = ([building for building in large if first[building.index][1]]
                 if len(large) > 1 else [])
     if in_yards:
-        # Only one garage may use the side and rear yard exception. Give it to
-        # the outbuilding that leaves the lot's worst result best, and judge
-        # the others as sheds.
+        # The garage exception covers a garage only when it is the only garage
+        # on the lot, so read strictly, two garages in yards would both lose it.
+        # The map reads it leniently: it gives the exception to the outbuilding
+        # that leaves the lot's worst result best, and judges the others as sheds.
         use = "unknown" if len(in_yards) < len(large) else "only"
         taken = {building.index: judge_building(building, "taken")[0] for building in in_yards}
         using = {building.index: judge_building(building, use)[0] for building in in_yards}
