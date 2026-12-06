@@ -2033,7 +2033,8 @@ def _check_yards_without_front(facts, findings, homes):
 
 
 def _accessory_yard_exception(facts, building, shed_area, garage_use, height, behind,
-                              behind_front, nearest) -> tuple[str, str, ExceptionCondition | None]:
+                              behind_front, nearest, say_within_error=True
+                              ) -> tuple[str, str, ExceptionCondition | None]:
     """Check the possible shed and garage exceptions for an accessory in a yard.
 
     The shed path and the garage path each take the worst of their
@@ -2046,7 +2047,9 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
     outbuilding stands outside the required yards and may or may not be a
     garage. Returns `(status, explanation, condition)`
     with a status of `PASSES`, `CLOSE`, `NOT_CHECKED` or `FAILS`, and the
-    measured condition that made a `CLOSE` result, or None.
+    measured condition that made a `CLOSE` result, or None. With
+    `say_within_error` False, the explanation of a close call leaves out the
+    sentence about the map's measuring error.
     """
     historic = facts.in_historic_district
     kind = facts.home_type
@@ -2130,7 +2133,8 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
              for path, allowed in (("shed", shed_allowed), ("garage", garage_barred is None))
              if allowed]
     status = min(paths, key=EXCEPTION_ORDER.__getitem__, default=FAILS)
-    explanation = exception_explanation(status, conditions, shed_allowed, garage_barred)
+    explanation = exception_explanation(status, conditions, shed_allowed, garage_barred,
+                                        say_within_error)
     deciding = None
     if status == CLOSE:
         path = next(path for path, allowed in (("shed", shed_allowed), ("garage", garage_barred is None))
@@ -2211,7 +2215,8 @@ def _check_accessory_yards(facts, findings, width, position):
                 in_yard = True
                 row.status, row.explanation, deciding = _accessory_yard_exception(
                     facts, building, shed_area, garage_use, height,
-                    home_depths.max() - depths.min(), home_depths.min() - depths.min(), nearest)
+                    home_depths.max() - depths.min(), home_depths.min() - depths.min(), nearest,
+                    say_within_error=bool(short))
                 worst = max(short or maybe, key=lambda yard: yard.required - (yard.measured or 0))
                 row.shapes = worst.shapes
                 if not short and row.status != PASSES:
@@ -2219,13 +2224,12 @@ def _check_accessory_yards(facts, findings, width, position):
                     # a close call, and one the map can't check stays unchecked.
                     if row.status == FAILS:
                         row.status = CLOSE
-                    inside = row.explanation.removesuffix(f" {WITHIN_ERROR}")
                     within = f" {WITHIN_ERROR}" if row.status == CLOSE else ""
                     row.explanation = (
                         "The outbuilding may be inside a required yard: it is about "
                         f"{_feet(worst.measured)} from the lot line where the "
                         f"{worst.name.lower()} needs {_feet(worst.required)}.{within} "
-                        f"If it is inside the yard: {inside}")
+                        f"If it is inside the yard: {row.explanation}")
                 elif row.status == FAILS and worst.measured is not None:
                     row.measured, row.required, row.unit = worst.measured, worst.required, "ft"
                     row.explanation += (f" So it needs the yard a house needs: it is about "

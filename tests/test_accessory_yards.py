@@ -282,3 +282,12 @@ def test_garage_beside_the_house_that_may_be_in_the_yard_is_not_checked():
     assert row.status == "not_checked"
     assert "The zoning director can approve that spot" in row.explanation
     assert "too close to call" not in row.explanation
+
+
+def test_garage_beside_the_house_that_may_be_in_the_yard_says_too_close_to_call_once():
+    # A little over the garage size limit, and only just inside the side yard.
+    _, row = _accessory_yards([(box(4.5, 40, 14.5, 55), 253, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "close"
+    assert row.explanation.count("too close to call") == 1
+    assert "The zoning director can approve that spot" in row.explanation

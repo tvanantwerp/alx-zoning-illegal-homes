@@ -397,14 +397,17 @@ def _words(conditions: list[ExceptionCondition], status: str, path: str) -> list
 
 
 def exception_explanation(status: str, conditions: list[ExceptionCondition],
-                          shed_allowed: bool, garage_barred: str | None) -> str:
+                          shed_allowed: bool, garage_barred: str | None,
+                          say_within_error: bool = True) -> str:
     """Say how an outbuilding in a required yard did against the shed and garage exceptions.
 
     Each path (small shed, garage) takes the worst of its conditions; the
     deciding path is the better of the two, the shed path first when they tie.
     A failing outbuilding gets what each path missed. `garage_barred` says what
     keeps the garage exception from applying at all, written to follow "The
-    garage exception doesn't cover", or is None when it applies.
+    garage exception doesn't cover", or is None when it applies. With
+    `say_within_error` False, a close call leaves out the sentence about the
+    map's measuring error, for a caller that says it once for the whole row.
     """
     paths = ([("shed", worst_status(c.status for c in conditions if c.path == "shed"))]
              if shed_allowed else [])
@@ -432,7 +435,8 @@ def exception_explanation(status: str, conditions: list[ExceptionCondition],
     if status == NOT_CHECKED:
         return unknown
     close = ", and ".join(_words(conditions, CLOSE, path))
-    text = f"It may be a {_PATH_NAMES[path]}, but it is {close}. {WITHIN_ERROR}"
+    text = f"It may be a {_PATH_NAMES[path]}, but it is {close}."
+    text += f" {WITHIN_ERROR}" if say_within_error else ""
     return f"{text} {unknown}" if unknown else text
 
 
