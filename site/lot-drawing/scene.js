@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { fmt, showValue } from "./format.js";
+import { yardLabel } from "./labels.js";
 
 /** Colors used when the page doesn't define its own CSS variables. */
 const FALLBACK_COLORS = {
@@ -149,15 +150,6 @@ function sizeLabel(row) {
   if (row.limit === "min") return `${row.name} ${showValue(row.measured, row.unit)} · needs ${showValue(row.required, row.unit)}`;
   const required = row.unit === "sq ft" ? fmt(row.required) : showValue(row.required, row.unit);
   return `${showValue(row.measured, row.unit)} of ${required} allowed`;
-}
-
-/** "{name} {measured} · {detail} {required}", with the required depth placed before any trailing ", …" note. */
-function yardLabel(row) {
-  const required = showValue(row.required, row.unit);
-  const detail = row.detail || "";
-  const comma = detail.indexOf(",");
-  const rest = comma === -1 ? `${detail} ${required}` : `${detail.slice(0, comma)} ${required}${detail.slice(comma)}`;
-  return `${row.name} ${showValue(row.measured, row.unit)} · ${rest.trim()}`;
 }
 
 /**

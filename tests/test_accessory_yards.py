@@ -148,3 +148,180 @@ def test_outbuilding_a_little_forward_with_no_height_stays_not_checked():
     assert row.status == "not_checked"
     assert row.explanation == (
         "The city has no height for this outbuilding. Its yard can depend on height.")
+
+
+def test_too_big_garage_says_so_and_shows_the_house_yard():
+    _, row = _small_lot_garage(4.0, 515, 10)
+    assert row.status == "fails"
+    assert "about 515 sq ft, over the 250 sq ft a garage in a side or rear yard may have" in row.explanation
+    assert "So it needs the yard a house needs" in row.explanation
+    assert row.required == 7
+
+
+def test_garage_touching_the_line_shows_the_garage_distance():
+    _, row = _small_lot_garage(0.0, 200, 10)
+    assert row.status == "close"
+    assert (row.measured, row.required, row.unit, row.limit) == (0, 1, "ft", "min")
+    assert "where a garage must be at least 1 ft away" in row.explanation
+
+
+def test_garage_a_little_too_big_shows_the_garage_size():
+    _, row = _small_lot_garage(4.0, 253, 10)
+    assert row.status == "close"
+    assert (row.measured, row.required, row.unit) == (253, 250, "sq ft")
+
+
+def test_shed_a_little_too_big_is_called_a_small_shed():
+    _, row = _accessory_yards([(box(0.6, 105, 10.6, 115), 102, 7)])
+    assert row.status == "close"
+    assert row.explanation.startswith("It may be a small shed allowed in the yard")
+
+
+def test_historic_lot_says_the_garage_exception_does_not_cover_it():
+    _, row = _accessory_yards([(box(2, 110, 22, 130), 300, 10)], historic=True)
+    assert row.status == "fails"
+    assert "The garage exception doesn't cover lots in the Old and Historic Alexandria" in row.explanation
+
+
+def test_small_lot_says_the_garage_exception_does_not_cover_it():
+    lot, home = box(0, 0, 24, 100), box(5, 20, 19, 60)
+    _, row = _accessory_yards([(box(1.5, 70, 11.5, 90), 150, 10)], zone="R-2-5", lot=lot, home=home)
+    assert "lots under 2,500 sq ft" in row.explanation
+    assert "over the 0 sq ft" not in row.explanation
+
+
+def test_too_big_garage_with_no_height_still_fails_for_its_size():
+    _, row = _small_lot_garage(4.0, 515, None)
+    assert row.status == "fails"
+    assert "about 515 sq ft" in row.explanation
+
+
+def test_garage_beside_the_house_is_not_checked():
+    # Behind the home's front wall (y=30) but not its back wall (y=60).
+    _, row = _accessory_yards([(box(4, 40, 14, 55), 140, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "not_checked"
+    assert "The zoning director can approve that spot" in row.explanation
+
+
+def test_too_big_garage_beside_the_house_still_fails():
+    _, row = _accessory_yards([(box(4, 40, 14, 55), 515, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "fails"
+    assert "about 515 sq ft" in row.explanation
+    assert "beside the house rather than completely behind it" in row.explanation
+
+
+def test_garage_in_front_of_the_house_still_fails():
+    _, row = _accessory_yards([(box(4, 10, 14, 25), 140, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "fails"
+    assert "forward of the main building" in row.explanation
+
+
+def test_second_large_outbuilding_outside_the_yards_leaves_the_garage_not_checked():
+    # A 200 sq ft garage 4 ft from the side line, and a 200 sq ft studio well inside the lot.
+    _, row = _accessory_yards([(box(4, 68, 16, 88), 200, 10), (box(19, 70, 31, 82), 200, 10)],
+                              zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "not_checked"
+    assert row.explanation == (
+        "The garage exception covers a garage only when it is the only garage on the lot. "
+        "The map can't tell whether the lot's other large outbuilding is also a garage.")
+
+
+def test_two_large_outbuildings_in_yards_cannot_both_be_the_garage():
+    _, row = _accessory_yards([(box(4, 68, 16, 88), 200, 10), (box(34, 68, 46, 88), 200, 10)],
+                              zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "fails"
+    assert ("The garage exception doesn't cover a garage that isn't the only garage on the lot, "
+            "and the map gives the exception to another large outbuilding here.") in row.explanation
+
+
+def test_shed_a_hair_over_the_limit_shows_the_decimal():
+    _, row = _accessory_yards([(box(0.6, 105, 10.6, 115), 100.5, 7)])
+    assert row.status == "close"
+    assert "about 100.5 sq ft, over the 100.0 sq ft a small shed may have" in row.explanation
+
+
+def test_failing_garage_leaves_out_what_the_map_cannot_see_at_the_lot_line():
+    # Too big for the garage exception, so doors or windows 2 ft from the line don't matter.
+    _, row = _small_lot_garage(2.0, 515, 10)
+    assert row.status == "fails"
+    assert "doors or windows" not in row.explanation
+
+
+def test_garage_nearly_behind_the_back_wall_is_not_checked():
+    # Its front edge is 1 ft short of the home's back wall (y=60): no worse than beside it.
+    _, row = _accessory_yards([(box(4, 59, 14, 73), 140, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "not_checked"
+    assert "The zoning director can approve that spot" in row.explanation
+
+
+def test_garage_clearly_in_a_yard_keeps_the_exception_over_one_that_may_not_be():
+    # A is clearly in the left side yard; B, larger, may not be in the right one at all.
+    _, row = _accessory_yards([(box(4, 68, 16, 88), 200, 10), (box(33.4, 68, 45.4, 88), 240, 10)],
+                              zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "close"
+
+
+def test_large_garage_is_not_called_one_of_several_sheds():
+    _, row = _accessory_yards([(box(4, 68, 16, 88), 515, 10), (box(20, 70, 26, 80), 60, 8),
+                               (box(27, 70, 33, 80), 60, 8)],
+                              zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "fails"
+    assert "one of several sheds" not in row.explanation
+
+
+def test_garage_that_may_be_in_the_yard_names_the_limit_it_misses():
+    _, row = _small_lot_garage(4.5, 400, 10)
+    assert row.status == "close"
+    assert "over the 250 sq ft a garage in a side or rear yard may have" in row.explanation
+
+
+def test_garage_beside_the_house_that_may_be_in_the_yard_is_not_checked():
+    _, row = _accessory_yards([(box(4.5, 40, 14.5, 55), 140, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "not_checked"
+    assert "The zoning director can approve that spot" in row.explanation
+    assert "too close to call" not in row.explanation
+
+
+def test_garage_beside_the_house_that_may_be_in_the_yard_says_too_close_to_call_once():
+    # A little over the garage size limit, and only just inside the side yard.
+    _, row = _accessory_yards([(box(4.5, 40, 14.5, 55), 253, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "close"
+    assert row.explanation.count("too close to call") == 1
+    assert "The zoning director can approve that spot" in row.explanation
+
+
+def test_the_outbuilding_furthest_over_its_limit_is_the_one_shown():
+    # A 102 sq ft shed is 2% over its 100 sq ft limit; a 262 sq ft garage is
+    # about 5% over its 250 sq ft limit, so the garage is the closer of the two to failing.
+    _, row = _accessory_yards([(box(40, 85, 49, 95), 102, 7), (box(4, 68, 16, 88), 262, 10)],
+                              zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "close"
+    assert (row.measured, row.required, row.unit) == (262, 250, "sq ft")
+
+
+def test_garage_a_hair_in_front_of_the_front_wall_is_too_close_to_call():
+    # Its front edge is 0.2 ft ahead of the home's front wall (y=30), within the slack.
+    # The director can only approve a spot behind the front wall, so this isn't left unchecked.
+    _, row = _accessory_yards([(box(4, 29.8, 14, 45), 140, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "close"
+    assert "in front of the house's front wall" in row.explanation
+    assert "even the zoning director can't approve" in row.explanation
+    assert "The zoning director can approve that spot" not in row.explanation
+
+
+def test_shed_a_hair_over_the_limit_also_says_the_sheds_together_are_over():
+    # A 100.5 sq ft shed in the side yard and a 5 sq ft shed behind the house: as
+    # a shed, the first is a little over its own limit and the two total 105.5 sq ft.
+    _, row = _accessory_yards([(box(0.6, 105, 10.6, 115), 100.5, 7),
+                               (box(45, 90, 47, 92.5), 5, 6)])
+    assert row.status == "close"
+    assert "about 100.5 sq ft, over the 100.0 sq ft a small shed may have" in row.explanation
+    assert "one of several sheds that total about 106 sq ft, over the 100 sq ft allowed in all" \
+        in row.explanation

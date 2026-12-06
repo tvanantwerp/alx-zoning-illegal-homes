@@ -1645,6 +1645,9 @@ SLACK_OUTSIDE_JUDGE = {
                                "raise, for the permit note."),
     "_check_open_space": (1, "Turns a failing open space row into not checked when parking "
                              "stalls the map can't see could make up the shortfall."),
+    "_share_of_slack_past_limit": (3, "Ranks already-judged outbuilding rows by how far past "
+                                      "their limits they are, to pick which one to show; it "
+                                      "decides no result."),
 }
 
 

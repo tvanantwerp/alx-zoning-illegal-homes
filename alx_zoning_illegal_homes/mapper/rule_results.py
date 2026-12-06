@@ -194,7 +194,7 @@ def _older_lot_rule(zone_label: str) -> str:
 
 def _lot_shortfall(row: "RuleResult", zone_label: str) -> str:
     """Say how a lot size, width or frontage row compares with the zone's minimum."""
-    measured, required = _show(row.measured, row.unit), _show(row.required, row.unit)
+    measured, required = show_value(row.measured, row.unit), show_value(row.required, row.unit)
     if row.rule == "lot_area" and row.name == "Land per home":
         return (f"About {measured} of land for each home; the {zone_label} asks "
                 f"{required} for each home on a new lot.")
@@ -334,19 +334,121 @@ def eisenhower_older_home_note(allowance: OlderHomeAllowance, year_built: int) -
             "so it may qualify. The map judges whether this home could be built new.")
 
 
-def _show(value: float, unit: str, precise: bool = False) -> str:
+def show_value(value: float, unit: str, precise: bool = False) -> str:
     """Write a measured or required value in its unit, with one more decimal when `precise`."""
     if unit == "ft":
         return f"{value:,.1f} ft" if precise else format_feet(value)
     if unit == "sq ft":
-        return f"{value:,.0f} sq ft"
+        return f"{value:,.1f} sq ft" if precise else f"{value:,.0f} sq ft"
     if unit == "share":
         return f"{value:.1%}" if precise else f"{value:.0%}"
     return f"{value:,.1f}"
 
 
+def show_pair(measured: float, limit: float, unit: str) -> tuple[str, str]:
+    """Write a measurement and its limit, with one more decimal when they'd otherwise look equal."""
+    shown, limit_shown = show_value(measured, unit), show_value(limit, unit)
+    if shown == limit_shown:
+        return show_value(measured, unit, precise=True), show_value(limit, unit, precise=True)
+    return shown, limit_shown
+
+
 WITHIN_ERROR = "That's within the map's measuring error, so it's too close to call."
 ROUNDING = 1e-9
+
+# How bad each result is when picking the worst of several. An unchecked
+# result is worse than a pass but better than a close call.
+EXCEPTION_ORDER = {PASSES: 0, NOT_CHECKED: 1, CLOSE: 2, FAILS: 3}
+
+
+def worst_status(statuses) -> str:
+    """The worst of several results, counting an unchecked one as worse than a pass."""
+    return max(statuses, key=EXCEPTION_ORDER.__getitem__, default=PASSES)
+
+
+@dataclass
+class ExceptionCondition:
+    """One limit of the small-shed or rear-garage exception, as judged for one outbuilding.
+
+    `words` say what is wrong. For a close or failing limit they are written to
+    follow "it is"; for an unchecked one they are whole sentences.
+    """
+
+    path: str                      # "shed" or "garage"
+    status: str                    # PASSES, CLOSE, NOT_CHECKED or FAILS
+    words: str = ""
+    measured: float | None = None
+    required: float | None = None
+    unit: str = ""                 # "ft" or "sq ft"
+    limit: str = "max"             # "min" or "max"
+    # An unchecked condition a failing result still mentions, because it is a
+    # problem in its own right rather than a detail that no longer matters.
+    told_when_failing: bool = False
+
+
+_PATH_NAMES = {"shed": "small shed allowed in the yard",
+               "garage": "garage allowed in a side or rear yard"}
+_PATH_FITS = {"shed": "The outbuilding fits the small shed limits in section 7-202(C)(2).",
+              "garage": "The outbuilding fits the measured garage limits in section 7-2501."}
+
+
+def _words(conditions: list[ExceptionCondition], status: str, path: str) -> list[str]:
+    return [c.words for c in conditions if c.path == path and c.status == status]
+
+
+def deciding_exception_path(conditions: list[ExceptionCondition], shed_allowed: bool,
+                            garage_barred: str | None) -> tuple[str | None, str]:
+    """Pick the exception path, small shed or garage, that decides an outbuilding's result.
+
+    Each path takes the worst of its conditions, and the deciding path is the
+    better of the two, the shed path first when they tie. `garage_barred` is
+    None when the garage exception applies at all. Returns `(path, status)`,
+    with a path of "shed" or "garage", or `(None, FAILS)` when neither applies.
+    """
+    paths = [path for path, allowed in (("shed", shed_allowed), ("garage", garage_barred is None))
+             if allowed]
+    results = [(path, worst_status(c.status for c in conditions if c.path == path))
+               for path in paths]
+    return min(results, key=lambda result: EXCEPTION_ORDER[result[1]], default=(None, FAILS))
+
+
+def exception_explanation(path: str | None, status: str, conditions: list[ExceptionCondition],
+                          shed_allowed: bool, garage_barred: str | None,
+                          say_within_error: bool = True) -> str:
+    """Say how an outbuilding in a required yard did against the shed and garage exceptions.
+
+    `path` and `status` are the deciding path and its result, from
+    `deciding_exception_path`. A failing outbuilding gets what each path
+    missed. `garage_barred` says what keeps the garage exception from
+    applying at all, written to follow "The garage exception doesn't cover",
+    or is None when it applies. With `say_within_error` False, a close call
+    leaves out the sentence about the map's measuring error, for a caller
+    that says it once for the whole row.
+    """
+    if status == FAILS or path is None:
+        text = ("The outbuilding is in a required yard and doesn't fit the exceptions for "
+                "small sheds or for garages behind the house.")
+        if shed_allowed:
+            text += f" As a small shed, it is {', and '.join(_words(conditions, FAILS, 'shed'))}."
+        else:
+            text += " Small sheds aren't allowed in yards for this kind of home."
+        if garage_barred is None:
+            text += f" As a garage, it is {', and '.join(_words(conditions, FAILS, 'garage'))}."
+            unknown = " ".join(c.words for c in conditions if c.path == "garage"
+                               and c.status == NOT_CHECKED and c.told_when_failing)
+            text += f" {unknown}" if unknown else ""
+        else:
+            text += f" The garage exception doesn't cover {garage_barred}."
+        return text
+    unknown = " ".join(_words(conditions, NOT_CHECKED, path))
+    if status == PASSES:
+        return _PATH_FITS[path]
+    if status == NOT_CHECKED:
+        return unknown
+    close = ", and ".join(_words(conditions, CLOSE, path))
+    text = f"It may be a {_PATH_NAMES[path]}, but it is {close}."
+    text += f" {WITHIN_ERROR}" if say_within_error else ""
+    return f"{text} {unknown}" if unknown else text
 
 
 def judge(measured: float, limit: float, slack: float, kind: str = "min",
@@ -377,10 +479,7 @@ def close_explanation(row: RuleResult) -> str | None:
         side, word = "over", "limit"
     else:
         side, word = "under", "minimum"
-    measured, required = _show(row.measured, row.unit), _show(row.required, row.unit)
-    if measured == required:
-        measured = _show(row.measured, row.unit, precise=True)
-        required = _show(row.required, row.unit, precise=True)
+    measured, required = show_pair(row.measured, row.required, row.unit)
     text = f"About {measured}, a little {side} the {required} {word}. {WITHIN_ERROR}"
     if row.rule.startswith("yard:"):
         text += " " + YARD_EAVES_NOTE

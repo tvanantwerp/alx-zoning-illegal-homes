@@ -183,7 +183,20 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   500, 100 and 65 sq ft limits, and 5 ft on height. A garage drawn touching
   a lot line is too close to call, not a clear break. A garage 1 to 3 ft
   from a lot line stays "not checked" when the exception depends on doors,
-  windows or an alley, because the map can't see those.
+  windows or an alley, because the map can't see those. The result names
+  the limit a garage or shed missed, with its numbers. One that fits
+  neither exception must meet the same yards as the house, and the result
+  says so. A garage beside the house, behind its front wall but not
+  completely behind its back wall, is "not checked": the zoning director
+  can approve that spot when the lot leaves no room behind the house, and
+  that approval isn't a public record the map can read. The garage
+  exception covers a garage only when it is the only garage on the lot.
+  An attached garage would also count, but the map can't see one. When
+  two large outbuildings stand in required yards, read strictly neither
+  would qualify; the map leniently gives the exception to one of them and
+  judges the other as a shed. When another large outbuilding stands
+  outside the required yards, the map can't tell whether it is also a
+  garage, so it leaves the garage "not checked" rather than failing it.
 - **Floor space** compared with lot size. In the KR and OCH zones the limit
   is looser within 1,000 ft of a Metro station. Where a floor space limit
   applies, the map counts garages, sheds and other outbuildings. Outside

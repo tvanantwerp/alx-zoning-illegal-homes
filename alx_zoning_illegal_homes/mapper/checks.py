@@ -25,6 +25,8 @@ from .rule_results import (
     FLOOR_AREA_MEASURED, HEIGHT_MEASURED, HEIGHT_NEAR_STREET_ABOUT,
     RuleResult,
     eisenhower_older_home_note, eisenhower_special_permit_explanation,
+    EXCEPTION_ORDER, ExceptionCondition, deciding_exception_path, exception_explanation,
+    show_pair, show_value,
     WITHIN_ERROR, explain_close_calls, judge, format_feet as _feet, front_yard_explanation, frontage_about,
     height_explanation, height_map_explanation, height_near_street_explanation,
     height_near_street_waived_explanation, height_winner_explanation,
@@ -2031,70 +2033,143 @@ def _check_yards_without_front(facts, findings, homes):
     findings.results.append(row)
 
 
-_EXCEPTION_ORDER = {PASSES: 0, NOT_CHECKED: 1, CLOSE: 2, FAILS: 3}
-
-
-def _worst_status(statuses) -> str:
-    """The worst of several results, counting an unchecked one as worse than a pass."""
-    return max(statuses, key=_EXCEPTION_ORDER.__getitem__, default=PASSES)
-
-
-def _accessory_yard_exception(facts, building, shed_area, other_garages,
-                              height, behind, nearest) -> tuple[str, str]:
+def _accessory_yard_exception(facts, building, shed_area, garage_use, height, behind,
+                              behind_front, nearest, say_within_error=True
+                              ) -> tuple[str, str, ExceptionCondition | None]:
     """Check the possible shed and garage exceptions for an accessory in a yard.
 
     The shed path and the garage path each take the worst of their
     conditions, and the exception's result is the better of the two paths.
-    `behind` is how well the outbuilding sits behind the home's rear wall,
-    as a `judge` result. Returns `(status, explanation)` with a status of
-    `PASSES`, `CLOSE`, `NOT_CHECKED` or `FAILS`.
+    `behind` is how far, in feet, the outbuilding reaches forward of the
+    home's back wall, and `behind_front` how far forward of its front wall
+    (zero or less when it is wholly behind). `shed_area` is the floor space
+    of all the lot's outbuildings within the shed limit. `garage_use` is
+    "only" when the garage exception is this outbuilding's to use and
+    "taken" when another outbuilding on the lot uses it, or "unknown" when
+    another large outbuilding stands outside the required yards and may or
+    may not be a garage. Returns `(status, explanation, condition)` with a
+    status of `PASSES`, `CLOSE`, `NOT_CHECKED` or `FAILS`, and the measured
+    condition that made a `CLOSE` result, or None. With
+    `say_within_error` False, the explanation of a close call leaves out the
+    sentence about the map's measuring error.
     """
     historic = facts.in_historic_district
     kind = facts.home_type
     shed_limit, shed_height = (65, 8) if historic else (100, 10)
     shed_allowed = kind in {"single", "semi", "two_unit"} or (historic and kind == "townhouse")
     unknown_height = "The city's height data is missing, so the exception couldn't be checked."
-    paths = []
+    conditions = []
+
+    def add(path, status, words, measured=None, required=None, unit="", limit="max",
+            told_when_failing=False):
+        conditions.append(ExceptionCondition(path, status, words if status != PASSES else "",
+                                             measured, required, unit, limit, told_when_failing))
+
+    def over(measured, limit, unit):
+        shown, limit_shown = show_pair(measured, limit, unit)
+        return f"about {shown}", f"over the {limit_shown}"
+
     if shed_allowed:
-        conditions = [judge(building.floor_area, shed_limit, FLOOR_AREA_MARGIN, "max", True),
-                      judge(shed_area, shed_limit, FLOOR_AREA_MARGIN, "max", True)]
+        area = building.floor_area
+        own = judge(area, shed_limit, FLOOR_AREA_MARGIN, "max", True)
+        add("shed", own, "{}, {} a small shed may have".format(*over(area, shed_limit, "sq ft")),
+            area, shed_limit, "sq ft")
+        # `shed_area` counts only outbuildings within the shed limit, so one a
+        # little over it adds its own floor space to the total.
+        total = shed_area if area <= shed_limit else shed_area + area
+        if own != FAILS and total > area:
+            add("shed", judge(total, shed_limit, FLOOR_AREA_MARGIN, "max", True),
+                "one of several sheds that total {}, {} allowed in all".format(
+                    *over(total, shed_limit, "sq ft")), total, shed_limit, "sq ft")
         if height is None:
-            conditions.append(NOT_CHECKED)
+            add("shed", NOT_CHECKED, unknown_height)
         else:
-            conditions.append(judge(height, shed_height, HEIGHT_MARGIN, "max"))
-        status = _worst_status(conditions)
-        text = ("The outbuilding fits the small shed limits in section 7-202(C)(2)."
-                if status == PASSES else unknown_height if status == NOT_CHECKED else "")
-        paths.append((status, text))
-    garage_limit = 500 if facts.area >= 8000 else 250 if facts.area >= 2500 else 0
+            add("shed", judge(height, shed_height, HEIGHT_MARGIN, "max"),
+                "{} tall, {} a small shed may be".format(*over(height, shed_height, "ft")),
+                height, shed_height, "ft")
+    garage_limit = 500 if facts.area >= 8000 else 250
     garage_height = 13.5 if facts.area >= 8000 else 11.5
-    if not historic and kind in facts.rules.house_floor_area_allowance_for and not other_garages:
+    garage_barred = None
+    if historic:
+        garage_barred = "lots in the Old and Historic Alexandria or Parker-Gray districts"
+    elif kind not in facts.rules.house_floor_area_allowance_for:
+        garage_barred = f"this kind of home in the {facts.rules.label}"
+    elif facts.area < 2500:
+        garage_barred = "lots under 2,500 sq ft"
+    elif garage_use == "taken":
+        garage_barred = ("a garage that isn't the only garage on the lot, and the map gives the "
+                         "exception to another large outbuilding here")
+    else:
+        area = building.floor_area
+        add("garage", judge(area, garage_limit, FLOOR_AREA_MARGIN, "max", True),
+            "{}, {} a garage in a side or rear yard may have on a lot this size".format(
+                *over(area, garage_limit, "sq ft")), area, garage_limit, "sq ft")
+        if judge(-behind, 0, DISTANCE_MARGIN, "min") == PASSES:
+            pass
+        elif judge(-behind_front, 0, DISTANCE_MARGIN, "min") != PASSES:
+            # A garage clearly in front of the front wall has already failed as
+            # forward of the main building, so this one is within the slack of it.
+            add("garage", CLOSE,
+                f"about {show_value(behind_front, 'ft')} in front of the house's front wall, where "
+                "even the zoning director can't approve a garage")
+        else:
+            # Section 7-2501(B)(2)(c) lets the zoning director approve a spot
+            # behind the front wall instead, and that approval isn't public.
+            add("garage", NOT_CHECKED,
+                "The garage stands beside the house rather than completely behind it. The "
+                "zoning director can approve that spot when the lot leaves no room behind the "
+                "house, but the map can't see whether that happened.", told_when_failing=True)
+        if height is None:
+            add("garage", NOT_CHECKED, unknown_height)
+        else:
+            add("garage", judge(height, garage_height, HEIGHT_MARGIN, "max"),
+                "{} tall, {} a garage in a side or rear yard may be on a lot this size".format(
+                    *over(height, garage_height, "ft")), height, garage_height, "ft")
+        if garage_use == "unknown":
+            add("garage", NOT_CHECKED,
+                "The garage exception covers a garage only when it is the only garage on the "
+                "lot. The map can't tell whether the lot's other large outbuilding is also a "
+                "garage.")
         distance = judge(nearest, 1, DISTANCE_MARGIN, "min")
-        conditions = [judge(building.floor_area, garage_limit, FLOOR_AREA_MARGIN, "max", True),
-                      behind, distance]
-        if height is not None:
-            conditions.append(judge(height, garage_height, HEIGHT_MARGIN, "max"))
-        status = _worst_status(conditions)
-        text = ""
-        if status != FAILS and distance == PASSES and nearest < 3:
-            status = _worst_status([status, NOT_CHECKED])
-            text = ("A garage within 3 ft of the lot line needs an alley there "
-                    "or a facing wall without doors or windows. The map can't see that.")
-        elif status == NOT_CHECKED or (status == PASSES and height is None):
-            status, text = NOT_CHECKED, unknown_height
-        elif status == PASSES:
-            text = "The outbuilding fits the measured garage limits in section 7-2501."
-        paths.append((status, text))
-    if paths:
-        best = min(paths, key=lambda path: _EXCEPTION_ORDER[path[0]])
-        if best[0] == CLOSE:
-            return CLOSE, ("The outbuilding is in a required yard, and it is close to the "
-                           "limits for sheds and freestanding garages in sections 7-202 and "
-                           f"7-2501. {WITHIN_ERROR}")
-        if best[0] != FAILS:
-            return best
-    return FAILS, ("The outbuilding is in a required yard and falls outside the measured "
-                   "size, location or setback limits for sheds and freestanding garages.")
+        where = (f"about {show_value(nearest, 'ft')} from the lot line" if nearest >= 0.05
+                 else "touching or over the lot line")
+        add("garage", distance, f"{where}, where a garage must be at least 1 ft away",
+            max(nearest, 0), 1, "ft", "min")
+        if distance == PASSES and nearest < 3:
+            add("garage", NOT_CHECKED,
+                "A garage within 3 ft of the lot line needs an alley there "
+                "or a facing wall without doors or windows. The map can't see that.")
+    path, status = deciding_exception_path(conditions, shed_allowed, garage_barred)
+    explanation = exception_explanation(path, status, conditions, shed_allowed, garage_barred,
+                                        say_within_error)
+    deciding = None
+    if status == CLOSE:
+        deciding = next((c for c in conditions if c.path == path and c.status == CLOSE
+                         and c.measured is not None), None)
+    return status, explanation, deciding
+
+
+def _share_of_slack_past_limit(row: RuleResult) -> float:
+    """How far an outbuilding row is past its limit, counted in the map's measuring slack.
+
+    0 is right at the limit and 1 is as far past it as a close call can be.
+    Rows here measure floor space against an upper limit, height against an
+    upper limit, or distance against a minimum, so this works for both kinds of
+    limit and compares square feet with feet fairly. Counting in slack rather
+    than as a share of the limit itself matches how "too close to call" is
+    decided, and keeps a small limit (a garage 1 ft from the lot line) from
+    making a tiny shortfall look huge. A row without numbers ranks lowest.
+    """
+    if row.measured is None or row.required is None:
+        return -math.inf
+    if row.unit == "sq ft":
+        slack = row.required * FLOOR_AREA_MARGIN
+    elif row.limit == "max":
+        slack = HEIGHT_MARGIN
+    else:
+        slack = DISTANCE_MARGIN
+    past = row.measured - row.required if row.limit == "max" else row.required - row.measured
+    return past / slack
 
 
 def _check_accessory_yards(facts, findings, width, position):
@@ -2124,17 +2199,17 @@ def _check_accessory_yards(facts, findings, width, position):
     limit = 65 if facts.in_historic_district else 100
     small = [building for building in buildings if building.floor_area <= limit]
     shed_area = sum(building.floor_area for building in small)
-    garage_count = len(buildings) - len(small)
     # Where the home needs no side yard (a shared wall, an interior townhouse
     # lot, a narrow lot), there is no required side yard for an outbuilding to sit in.
     no_side_yard = {row.rule for row in findings.results
                     if row.rule in {"yard:left", "yard:right"} and row.status == NOT_REQUIRED}
-    results = {}
 
     def ignore_reason(*_):
         pass
 
-    for building in buildings:
+    def judge_building(building, garage_use):
+        """The row for one outbuilding, and whether it stands in a required side or rear yard."""
+        in_yard = False
         outline = facts.all_buildings[building.index]
         accessory = Home(outline, height=building.height)
         estimate = building_height(accessory)
@@ -2165,24 +2240,32 @@ def _check_accessory_yards(facts, findings, width, position):
             if short or maybe:
                 nearest = min((edge.gap for key, edge in gap.items() if key != "front"),
                               default=float("inf"))
-                behind = judge(depths.min(), home_depths.max(), DISTANCE_MARGIN, "min")
-                row.status, row.explanation = _accessory_yard_exception(
-                    facts, building, shed_area, garage_count - (building not in small),
-                    height, behind, nearest)
+                in_yard = True
+                row.status, row.explanation, deciding = _accessory_yard_exception(
+                    facts, building, shed_area, garage_use, height,
+                    home_depths.max() - depths.min(), home_depths.min() - depths.min(), nearest,
+                    say_within_error=bool(short))
                 worst = max(short or maybe, key=lambda yard: yard.required - (yard.measured or 0))
                 row.shapes = worst.shapes
                 if not short and row.status != PASSES:
-                    # It may not be in the yard at all, so a failed exception is only a close call.
-                    row.status = CLOSE
+                    # It may not be in the yard at all, so a failed exception is only
+                    # a close call, and one the map can't check stays unchecked.
+                    if row.status == FAILS:
+                        row.status = CLOSE
+                    within = f" {WITHIN_ERROR}" if row.status == CLOSE else ""
                     row.explanation = (
                         "The outbuilding may be inside a required yard: it is about "
                         f"{_feet(worst.measured)} from the lot line where the "
-                        f"{worst.name.lower()} needs {_feet(worst.required)}, and it doesn't "
-                        f"clearly fit the exceptions for sheds and freestanding garages. {WITHIN_ERROR}")
+                        f"{worst.name.lower()} needs {_feet(worst.required)}.{within} "
+                        f"If it is inside the yard: {row.explanation}")
                 elif row.status == FAILS and worst.measured is not None:
                     row.measured, row.required, row.unit = worst.measured, worst.required, "ft"
-                    row.explanation += (f" It is about {_feet(row.measured)} from the lot line "
-                                        f"where the {worst.name.lower()} needs {_feet(row.required)}.")
+                    row.explanation += (f" So it needs the yard a house needs: it is about "
+                                        f"{_feet(row.measured)} from the lot line where the "
+                                        f"{worst.name.lower()} needs {_feet(row.required)}.")
+                elif row.status == CLOSE and deciding is not None:
+                    row.measured, row.required = deciding.measured, deciding.required
+                    row.unit, row.limit = deciding.unit, deciding.limit
             else:
                 row.explanation = "The map found no garage or shed inside the measured yard setbacks."
                 side_yard = facts.rules.side_yard.get(facts.home_type)
@@ -2197,8 +2280,37 @@ def _check_accessory_yards(facts, findings, width, position):
                 row.explanation = (f"{forward_note} {WITHIN_ERROR}" if row.status == PASSES
                                    else f"{forward_note} {row.explanation}")
                 row.status = CLOSE
-        _keep_worst(results, row)
-    row = results["yard:accessory"]
+        return row, in_yard
+
+    def badness(row):
+        """Rank a row by its result, then by how far past its limit it is.
+
+        Unlike the home's own yard rows, an outbuilding the map couldn't judge
+        outranks one that passes: a passing shed mustn't hide an unchecked garage.
+        """
+        return EXCEPTION_ORDER[row.status], _share_of_slack_past_limit(row)
+
+    first = {building.index: judge_building(building, "only") for building in buildings}
+    judged = {index: row for index, (row, _) in first.items()}
+    large = [building for building in buildings if building not in small]
+    in_yards = ([building for building in large if first[building.index][1]]
+                if len(large) > 1 else [])
+    if in_yards:
+        # The garage exception covers a garage only when it is the only garage
+        # on the lot, so read strictly, two garages in yards would both lose it.
+        # The map reads it leniently: it gives the exception to the outbuilding
+        # that leaves the lot's worst result best, and judges the others as sheds.
+        use = "unknown" if len(in_yards) < len(large) else "only"
+        taken = {building.index: judge_building(building, "taken")[0] for building in in_yards}
+        using = {building.index: judge_building(building, use)[0] for building in in_yards}
+
+        def outcome(user):
+            rows = {**judged, **taken, user.index: using[user.index]}
+            return rows, badness(max(rows.values(), key=badness))
+
+        user = min(in_yards, key=lambda building: (outcome(building)[1], -building.floor_area))
+        judged = outcome(user)[0]
+    row = max((judged[building.index] for building in buildings), key=badness)
     findings.results.append(row)
     if row.status == FAILS:
         findings.reasons.append(Reason("yards", row.explanation))

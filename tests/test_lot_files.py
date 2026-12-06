@@ -5,7 +5,7 @@ import geopandas as gpd
 import pytest
 from shapely.geometry import LineString, MultiPolygon, Polygon, box
 
-from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
+from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, Outbuilding, check_lot
 from alx_zoning_illegal_homes.mapper.lot_files import lot_drawing, replace_lot_files, write_lot_files
 from alx_zoning_illegal_homes.mapper.lot_lines import classify
 from alx_zoning_illegal_homes.mapper.rules import ZONES
@@ -71,6 +71,15 @@ def test_sections_of_different_heights_become_parts():
     # Same-height sections are merged into one part.
     assert [len(part["outline"]) for part in parts] == [1, 1]
     assert drawn["height"] == 20   # the home's measured height is kept for labels
+
+
+def test_outbuildings_are_drawn_at_their_own_height():
+    facts = facts_for(box(0, 0, 40, 100), building=box(10, 20, 30, 50))
+    facts.all_buildings += [box(2, 80, 12, 92), box(25, 80, 35, 90)]
+    facts.outbuildings = [Outbuilding(1, 120, "garage or shed", 9.0),
+                          Outbuilding(2, 100, "garage or shed", None)]
+    drawn = lot_drawing(7, record_for(facts), facts)["buildings"]
+    assert [building["height"] for building in drawn] == [20, 9, 12]
 
 
 def test_sections_of_one_height_add_no_parts():
