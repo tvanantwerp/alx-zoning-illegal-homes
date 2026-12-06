@@ -339,10 +339,18 @@ def _show(value: float, unit: str, precise: bool = False) -> str:
     if unit == "ft":
         return f"{value:,.1f} ft" if precise else format_feet(value)
     if unit == "sq ft":
-        return f"{value:,.0f} sq ft"
+        return f"{value:,.1f} sq ft" if precise else f"{value:,.0f} sq ft"
     if unit == "share":
         return f"{value:.1%}" if precise else f"{value:.0%}"
     return f"{value:,.1f}"
+
+
+def show_pair(measured: float, limit: float, unit: str) -> tuple[str, str]:
+    """Write a measurement and its limit, with one more decimal when they'd otherwise look equal."""
+    shown, limit_shown = _show(measured, unit), _show(limit, unit)
+    if shown == limit_shown:
+        return _show(measured, unit, precise=True), _show(limit, unit, precise=True)
+    return shown, limit_shown
 
 
 WITHIN_ERROR = "That's within the map's measuring error, so it's too close to call."
@@ -373,6 +381,9 @@ class ExceptionCondition:
     required: float | None = None
     unit: str = ""                 # "ft" or "sq ft"
     limit: str = "max"             # "min" or "max"
+    # An unchecked condition a failing result still mentions, because it is a
+    # problem in its own right rather than a detail that no longer matters.
+    told_when_failing: bool = False
 
 
 _PATH_NAMES = {"shed": "small shed allowed in the yard",
@@ -408,7 +419,8 @@ def exception_explanation(status: str, conditions: list[ExceptionCondition],
             text += " Small sheds aren't allowed in yards for this kind of home."
         if garage_barred is None:
             text += f" As a garage, it is {', and '.join(_words(conditions, FAILS, 'garage'))}."
-            unknown = " ".join(_words(conditions, NOT_CHECKED, "garage"))
+            unknown = " ".join(c.words for c in conditions if c.path == "garage"
+                               and c.status == NOT_CHECKED and c.told_when_failing)
             text += f" {unknown}" if unknown else ""
         else:
             text += f" The garage exception doesn't cover {garage_barred}."
@@ -452,10 +464,7 @@ def close_explanation(row: RuleResult) -> str | None:
         side, word = "over", "limit"
     else:
         side, word = "under", "minimum"
-    measured, required = _show(row.measured, row.unit), _show(row.required, row.unit)
-    if measured == required:
-        measured = _show(row.measured, row.unit, precise=True)
-        required = _show(row.required, row.unit, precise=True)
+    measured, required = show_pair(row.measured, row.required, row.unit)
     text = f"About {measured}, a little {side} the {required} {word}. {WITHIN_ERROR}"
     if row.rule.startswith("yard:"):
         text += " " + YARD_EAVES_NOTE

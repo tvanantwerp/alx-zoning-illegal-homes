@@ -25,7 +25,7 @@ from .rule_results import (
     FLOOR_AREA_MEASURED, HEIGHT_MEASURED, HEIGHT_NEAR_STREET_ABOUT,
     RuleResult,
     eisenhower_older_home_note, eisenhower_special_permit_explanation,
-    EXCEPTION_ORDER, ExceptionCondition, _show, exception_explanation, worst_status,
+    EXCEPTION_ORDER, ExceptionCondition, _show, exception_explanation, show_pair, worst_status,
     WITHIN_ERROR, explain_close_calls, judge, format_feet as _feet, front_yard_explanation, frontage_about,
     height_explanation, height_map_explanation, height_near_street_explanation,
     height_near_street_waived_explanation, height_winner_explanation,
@@ -2055,24 +2055,29 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
     unknown_height = "The city's height data is missing, so the exception couldn't be checked."
     conditions = []
 
-    def add(path, status, words, measured=None, required=None, unit="", limit="max"):
+    def add(path, status, words, measured=None, required=None, unit="", limit="max",
+            told_when_failing=False):
         conditions.append(ExceptionCondition(path, status, words if status != PASSES else "",
-                                             measured, required, unit, limit))
+                                             measured, required, unit, limit, told_when_failing))
+
+    def over(measured, limit, unit):
+        shown, limit_shown = show_pair(measured, limit, unit)
+        return f"about {shown}", f"over the {limit_shown}"
 
     if shed_allowed:
         area = building.floor_area
         add("shed", judge(area, shed_limit, FLOOR_AREA_MARGIN, "max", True),
-            f"about {_show(area, 'sq ft')}, over the {_show(shed_limit, 'sq ft')} a small shed may have",
+            "{}, {} a small shed may have".format(*over(area, shed_limit, "sq ft")),
             area, shed_limit, "sq ft")
         add("shed", judge(shed_area, shed_limit, FLOOR_AREA_MARGIN, "max", True),
-            f"one of several sheds that total about {_show(shed_area, 'sq ft')}, over the "
-            f"{_show(shed_limit, 'sq ft')} allowed in all", shed_area, shed_limit, "sq ft")
+            "one of several sheds that total {}, {} allowed in all".format(
+                *over(shed_area, shed_limit, "sq ft")), shed_area, shed_limit, "sq ft")
         if height is None:
             add("shed", NOT_CHECKED, unknown_height)
         else:
             add("shed", judge(height, shed_height, HEIGHT_MARGIN, "max"),
-                f"about {_show(height, 'ft')} tall, over the {_show(shed_height, 'ft')} a small "
-                "shed may be", height, shed_height, "ft")
+                "{} tall, {} a small shed may be".format(*over(height, shed_height, "ft")),
+                height, shed_height, "ft")
     garage_limit = 500 if facts.area >= 8000 else 250
     garage_height = 13.5 if facts.area >= 8000 else 11.5
     garage_barred = None
@@ -2088,8 +2093,8 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
     else:
         area = building.floor_area
         add("garage", judge(area, garage_limit, FLOOR_AREA_MARGIN, "max", True),
-            f"about {_show(area, 'sq ft')}, over the {_show(garage_limit, 'sq ft')} a garage in a "
-            "side or rear yard may have on a lot this size", area, garage_limit, "sq ft")
+            "{}, {} a garage in a side or rear yard may have on a lot this size".format(
+                *over(area, garage_limit, "sq ft")), area, garage_limit, "sq ft")
         placement = judge(-behind, 0, DISTANCE_MARGIN, "min")
         if placement == FAILS and judge(-behind_front, 0, DISTANCE_MARGIN, "min") != FAILS:
             # Section 7-2501(B)(2)(c) lets the zoning director approve a spot
@@ -2097,7 +2102,7 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
             add("garage", NOT_CHECKED,
                 "The garage stands beside the house rather than completely behind it. The "
                 "zoning director can approve that spot when the lot leaves no room behind the "
-                "house, but the map can't see whether that happened.")
+                "house, but the map can't see whether that happened.", told_when_failing=True)
         else:
             add("garage", placement,
                 f"about {_show(behind, 'ft')} short of being completely behind the back wall "
@@ -2107,8 +2112,8 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
             add("garage", NOT_CHECKED, unknown_height)
         else:
             add("garage", judge(height, garage_height, HEIGHT_MARGIN, "max"),
-                f"about {_show(height, 'ft')} tall, over the {_show(garage_height, 'ft')} a garage "
-                "in a side or rear yard may be on a lot this size", height, garage_height, "ft")
+                "{} tall, {} a garage in a side or rear yard may be on a lot this size".format(
+                    *over(height, garage_height, "ft")), height, garage_height, "ft")
         if garage_use == "unknown":
             add("garage", NOT_CHECKED,
                 "The map can't tell whether the lot's other large outbuilding is also a garage. "

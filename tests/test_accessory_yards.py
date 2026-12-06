@@ -232,3 +232,16 @@ def test_two_large_outbuildings_in_yards_cannot_both_be_the_garage():
                               zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
     assert row.status == "fails"
     assert "only one garage on a lot may stand in a side or rear yard" in row.explanation
+
+
+def test_shed_a_hair_over_the_limit_shows_the_decimal():
+    _, row = _accessory_yards([(box(0.6, 105, 10.6, 115), 100.5, 7)])
+    assert row.status == "close"
+    assert "about 100.5 sq ft, over the 100.0 sq ft a small shed may have" in row.explanation
+
+
+def test_failing_garage_leaves_out_what_the_map_cannot_see_at_the_lot_line():
+    # Too big for the garage exception, so doors or windows 2 ft from the line don't matter.
+    _, row = _small_lot_garage(2.0, 515, 10)
+    assert row.status == "fails"
+    assert "doors or windows" not in row.explanation
