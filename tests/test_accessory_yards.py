@@ -291,3 +291,12 @@ def test_garage_beside_the_house_that_may_be_in_the_yard_says_too_close_to_call_
     assert row.status == "close"
     assert row.explanation.count("too close to call") == 1
     assert "The zoning director can approve that spot" in row.explanation
+
+
+def test_the_outbuilding_furthest_over_its_limit_is_the_one_shown():
+    # A 102 sq ft shed is 2% over its 100 sq ft limit; a 262 sq ft garage is
+    # about 5% over its 250 sq ft limit, so the garage is the closer of the two to failing.
+    _, row = _accessory_yards([(box(40, 85, 49, 95), 102, 7), (box(4, 68, 16, 88), 262, 10)],
+                              zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "close"
+    assert (row.measured, row.required, row.unit) == (262, 250, "sq ft")

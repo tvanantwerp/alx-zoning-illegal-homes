@@ -2144,6 +2144,29 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
     return status, explanation, deciding
 
 
+def _share_of_slack_past_limit(row: RuleResult) -> float:
+    """How far an outbuilding row is past its limit, counted in the map's measuring slack.
+
+    0 is right at the limit and 1 is as far past it as a close call can be.
+    Rows here measure floor space against an upper limit, height against an
+    upper limit, or distance against a minimum, so this works for both kinds of
+    limit and compares square feet with feet fairly. Counting in slack rather
+    than as a share of the limit itself matches how "too close to call" is
+    decided, and keeps a small limit (a garage 1 ft from the lot line) from
+    making a tiny shortfall look huge. A row without numbers ranks lowest.
+    """
+    if row.measured is None or row.required is None:
+        return -math.inf
+    if row.unit == "sq ft":
+        slack = row.required * FLOOR_AREA_MARGIN
+    elif row.limit == "max":
+        slack = HEIGHT_MARGIN
+    else:
+        slack = DISTANCE_MARGIN
+    past = row.measured - row.required if row.limit == "max" else row.required - row.measured
+    return past / slack
+
+
 def _check_accessory_yards(facts, findings, width, position):
     """Check the yards around detached garages and sheds under sections 7-103 and 7-202."""
     buildings = [building for building in facts.outbuildings
@@ -2255,11 +2278,12 @@ def _check_accessory_yards(facts, findings, width, position):
         return row, in_yard
 
     def badness(row):
-        # Unlike the home's own yard rows, an outbuilding the map couldn't judge
-        # outranks one that passes: a passing shed mustn't hide an unchecked garage.
-        return (EXCEPTION_ORDER[row.status],
-                -(row.measured - row.required) if row.measured is not None
-                and row.required is not None else -math.inf)
+        """Rank a row by its result, then by how far past its limit it is.
+
+        Unlike the home's own yard rows, an outbuilding the map couldn't judge
+        outranks one that passes: a passing shed mustn't hide an unchecked garage.
+        """
+        return EXCEPTION_ORDER[row.status], _share_of_slack_past_limit(row)
 
     first = {building.index: judge_building(building, "only") for building in buildings}
     judged = {index: row for index, (row, _) in first.items()}
