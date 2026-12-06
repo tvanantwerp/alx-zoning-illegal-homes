@@ -148,3 +148,49 @@ def test_outbuilding_a_little_forward_with_no_height_stays_not_checked():
     assert row.status == "not_checked"
     assert row.explanation == (
         "The city has no height for this outbuilding. Its yard can depend on height.")
+
+
+def test_too_big_garage_says_so_and_shows_the_house_yard():
+    _, row = _small_lot_garage(4.0, 515, 10)
+    assert row.status == "fails"
+    assert "about 515 sq ft, over the 250 sq ft a garage in a side or rear yard may have" in row.explanation
+    assert "So it needs the yard a house needs" in row.explanation
+    assert row.required == 7
+
+
+def test_garage_touching_the_line_shows_the_garage_distance():
+    _, row = _small_lot_garage(0.0, 200, 10)
+    assert row.status == "close"
+    assert (row.measured, row.required, row.unit, row.limit) == (0, 1, "ft", "min")
+    assert "where a garage must be at least 1 ft away" in row.explanation
+
+
+def test_garage_a_little_too_big_shows_the_garage_size():
+    _, row = _small_lot_garage(4.0, 253, 10)
+    assert row.status == "close"
+    assert (row.measured, row.required, row.unit) == (253, 250, "sq ft")
+
+
+def test_shed_a_little_too_big_is_called_a_small_shed():
+    _, row = _accessory_yards([(box(0.6, 105, 10.6, 115), 102, 7)])
+    assert row.status == "close"
+    assert row.explanation.startswith("It may be a small shed allowed in the yard")
+
+
+def test_historic_lot_says_the_garage_exception_does_not_cover_it():
+    _, row = _accessory_yards([(box(2, 110, 22, 130), 300, 10)], historic=True)
+    assert row.status == "fails"
+    assert "The garage exception doesn't cover lots in the Old and Historic Alexandria" in row.explanation
+
+
+def test_small_lot_says_the_garage_exception_does_not_cover_it():
+    lot, home = box(0, 0, 24, 100), box(5, 20, 19, 60)
+    _, row = _accessory_yards([(box(1.5, 70, 11.5, 90), 150, 10)], zone="R-2-5", lot=lot, home=home)
+    assert "lots under 2,500 sq ft" in row.explanation
+    assert "over the 0 sq ft" not in row.explanation
+
+
+def test_too_big_garage_with_no_height_still_fails_for_its_size():
+    _, row = _small_lot_garage(4.0, 515, None)
+    assert row.status == "fails"
+    assert "about 515 sq ft" in row.explanation

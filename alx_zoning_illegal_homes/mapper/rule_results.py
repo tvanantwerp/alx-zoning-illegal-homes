@@ -348,6 +348,79 @@ def _show(value: float, unit: str, precise: bool = False) -> str:
 WITHIN_ERROR = "That's within the map's measuring error, so it's too close to call."
 ROUNDING = 1e-9
 
+# How bad each result is when picking the worst of several. An unchecked
+# result is worse than a pass but better than a close call.
+EXCEPTION_ORDER = {PASSES: 0, NOT_CHECKED: 1, CLOSE: 2, FAILS: 3}
+
+
+def worst_status(statuses) -> str:
+    """The worst of several results, counting an unchecked one as worse than a pass."""
+    return max(statuses, key=EXCEPTION_ORDER.__getitem__, default=PASSES)
+
+
+@dataclass
+class ExceptionCondition:
+    """One limit of the small-shed or rear-garage exception, as judged for one outbuilding.
+
+    `words` say what is wrong. For a close or failing limit they are written to
+    follow "it is"; for an unchecked one they are whole sentences.
+    """
+
+    path: str                      # "shed" or "garage"
+    status: str                    # PASSES, CLOSE, NOT_CHECKED or FAILS
+    words: str = ""
+    measured: float | None = None
+    required: float | None = None
+    unit: str = ""                 # "ft" or "sq ft"
+    limit: str = "max"             # "min" or "max"
+
+
+_PATH_NAMES = {"shed": "small shed allowed in the yard",
+               "garage": "garage allowed in a side or rear yard"}
+_PATH_FITS = {"shed": "The outbuilding fits the small shed limits in section 7-202(C)(2).",
+              "garage": "The outbuilding fits the measured garage limits in section 7-2501."}
+
+
+def _words(conditions: list[ExceptionCondition], status: str, path: str) -> list[str]:
+    return [c.words for c in conditions if c.path == path and c.status == status]
+
+
+def exception_explanation(status: str, conditions: list[ExceptionCondition],
+                          shed_allowed: bool, garage_barred: str | None) -> str:
+    """Say how an outbuilding in a required yard did against the shed and garage exceptions.
+
+    Each path (small shed, garage) takes the worst of its conditions; the
+    deciding path is the better of the two, the shed path first when they tie.
+    A failing outbuilding gets what each path missed. `garage_barred` says what
+    keeps the garage exception from applying at all, written to follow "The
+    garage exception doesn't cover", or is None when it applies.
+    """
+    paths = ([("shed", worst_status(c.status for c in conditions if c.path == "shed"))]
+             if shed_allowed else [])
+    if garage_barred is None:
+        paths.append(("garage", worst_status(c.status for c in conditions if c.path == "garage")))
+    if status == FAILS or not paths:
+        text = ("The outbuilding is in a required yard and doesn't fit the exceptions for "
+                "small sheds or for garages behind the house.")
+        if shed_allowed:
+            text += f" As a small shed, it is {', and '.join(_words(conditions, FAILS, 'shed'))}."
+        else:
+            text += " Small sheds aren't allowed in yards for this kind of home."
+        if garage_barred is None:
+            text += f" As a garage, it is {', and '.join(_words(conditions, FAILS, 'garage'))}."
+        else:
+            text += f" The garage exception doesn't cover {garage_barred}."
+        return text
+    path = min(paths, key=lambda path: EXCEPTION_ORDER[path[1]])[0]
+    unknown = " ".join(_words(conditions, NOT_CHECKED, path))
+    if status == PASSES:
+        return _PATH_FITS[path]
+    if status == NOT_CHECKED:
+        return unknown
+    close = ", and ".join(_words(conditions, CLOSE, path))
+    text = f"It may be a {_PATH_NAMES[path]}, but it is {close}. {WITHIN_ERROR}"
+    return f"{text} {unknown}" if unknown else text
+
 
 def judge(measured: float, limit: float, slack: float, kind: str = "min",
           relative: bool = False) -> str:
