@@ -217,3 +217,18 @@ def test_garage_in_front_of_the_house_still_fails():
                               lot=SMALL_LOT, home=SMALL_HOME)
     assert row.status == "fails"
     assert "forward of the main building" in row.explanation
+
+
+def test_second_large_outbuilding_outside_the_yards_leaves_the_garage_not_checked():
+    # A 200 sq ft garage 4 ft from the side line, and a 200 sq ft studio well inside the lot.
+    _, row = _accessory_yards([(box(4, 68, 16, 88), 200, 10), (box(19, 70, 31, 82), 200, 10)],
+                              zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "not_checked"
+    assert "can't tell whether the lot's other large outbuilding is also a garage" in row.explanation
+
+
+def test_two_large_outbuildings_in_yards_cannot_both_be_the_garage():
+    _, row = _accessory_yards([(box(4, 68, 16, 88), 200, 10), (box(34, 68, 46, 88), 200, 10)],
+                              zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "fails"
+    assert "only one garage on a lot may stand in a side or rear yard" in row.explanation
