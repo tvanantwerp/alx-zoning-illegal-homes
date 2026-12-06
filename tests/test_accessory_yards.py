@@ -245,3 +245,40 @@ def test_failing_garage_leaves_out_what_the_map_cannot_see_at_the_lot_line():
     _, row = _small_lot_garage(2.0, 515, 10)
     assert row.status == "fails"
     assert "doors or windows" not in row.explanation
+
+
+def test_garage_nearly_behind_the_back_wall_is_not_checked():
+    # Its front edge is 1 ft short of the home's back wall (y=60): no worse than beside it.
+    _, row = _accessory_yards([(box(4, 59, 14, 73), 140, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "not_checked"
+    assert "The zoning director can approve that spot" in row.explanation
+
+
+def test_garage_clearly_in_a_yard_keeps_the_exception_over_one_that_may_not_be():
+    # A is clearly in the left side yard; B, larger, may not be in the right one at all.
+    _, row = _accessory_yards([(box(4, 68, 16, 88), 200, 10), (box(33.4, 68, 45.4, 88), 240, 10)],
+                              zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "close"
+
+
+def test_large_garage_is_not_called_one_of_several_sheds():
+    _, row = _accessory_yards([(box(4, 68, 16, 88), 515, 10), (box(20, 70, 26, 80), 60, 8),
+                               (box(27, 70, 33, 80), 60, 8)],
+                              zone="R-2-5", lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "fails"
+    assert "one of several sheds" not in row.explanation
+
+
+def test_garage_that_may_be_in_the_yard_names_the_limit_it_misses():
+    _, row = _small_lot_garage(4.5, 400, 10)
+    assert row.status == "close"
+    assert "over the 250 sq ft a garage in a side or rear yard may have" in row.explanation
+
+
+def test_garage_beside_the_house_that_may_be_in_the_yard_is_not_checked():
+    _, row = _accessory_yards([(box(4.5, 40, 14.5, 55), 140, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "not_checked"
+    assert "The zoning director can approve that spot" in row.explanation
+    assert "too close to call" not in row.explanation
