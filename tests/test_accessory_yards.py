@@ -314,3 +314,14 @@ def test_garage_a_hair_in_front_of_the_front_wall_is_too_close_to_call():
     assert "in front of the house's front wall" in row.explanation
     assert "even the zoning director can't approve" in row.explanation
     assert "The zoning director can approve that spot" not in row.explanation
+
+
+def test_shed_a_hair_over_the_limit_also_says_the_sheds_together_are_over():
+    # A 100.5 sq ft shed in the side yard and a 5 sq ft shed behind the house: as
+    # a shed, the first is a little over its own limit and the two total 105.5 sq ft.
+    _, row = _accessory_yards([(box(0.6, 105, 10.6, 115), 100.5, 7),
+                               (box(45, 90, 47, 92.5), 5, 6)])
+    assert row.status == "close"
+    assert "about 100.5 sq ft, over the 100.0 sq ft a small shed may have" in row.explanation
+    assert "one of several sheds that total about 106 sq ft, over the 100 sq ft allowed in all" \
+        in row.explanation

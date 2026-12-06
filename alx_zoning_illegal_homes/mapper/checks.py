@@ -2042,13 +2042,14 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
     conditions, and the exception's result is the better of the two paths.
     `behind` is how far, in feet, the outbuilding reaches forward of the
     home's back wall, and `behind_front` how far forward of its front wall
-    (zero or less when it is wholly behind). `garage_use` is "only" when the
-    garage exception is this outbuilding's to use and "taken" when another
-    outbuilding on the lot uses it, or "unknown" when another large
-    outbuilding stands outside the required yards and may or may not be a
-    garage. Returns `(status, explanation, condition)`
-    with a status of `PASSES`, `CLOSE`, `NOT_CHECKED` or `FAILS`, and the
-    measured condition that made a `CLOSE` result, or None. With
+    (zero or less when it is wholly behind). `shed_area` is the floor space
+    of all the lot's outbuildings within the shed limit. `garage_use` is
+    "only" when the garage exception is this outbuilding's to use and
+    "taken" when another outbuilding on the lot uses it, or "unknown" when
+    another large outbuilding stands outside the required yards and may or
+    may not be a garage. Returns `(status, explanation, condition)` with a
+    status of `PASSES`, `CLOSE`, `NOT_CHECKED` or `FAILS`, and the measured
+    condition that made a `CLOSE` result, or None. With
     `say_within_error` False, the explanation of a close call leaves out the
     sentence about the map's measuring error.
     """
@@ -2070,13 +2071,16 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
 
     if shed_allowed:
         area = building.floor_area
-        add("shed", judge(area, shed_limit, FLOOR_AREA_MARGIN, "max", True),
-            "{}, {} a small shed may have".format(*over(area, shed_limit, "sq ft")),
+        own = judge(area, shed_limit, FLOOR_AREA_MARGIN, "max", True)
+        add("shed", own, "{}, {} a small shed may have".format(*over(area, shed_limit, "sq ft")),
             area, shed_limit, "sq ft")
-        if area <= shed_limit:
-            add("shed", judge(shed_area, shed_limit, FLOOR_AREA_MARGIN, "max", True),
+        # `shed_area` counts only outbuildings within the shed limit, so one a
+        # little over it adds its own floor space to the total.
+        total = shed_area if area <= shed_limit else shed_area + area
+        if own != FAILS and total > area:
+            add("shed", judge(total, shed_limit, FLOOR_AREA_MARGIN, "max", True),
                 "one of several sheds that total {}, {} allowed in all".format(
-                    *over(shed_area, shed_limit, "sq ft")), shed_area, shed_limit, "sq ft")
+                    *over(total, shed_limit, "sq ft")), total, shed_limit, "sq ft")
         if height is None:
             add("shed", NOT_CHECKED, unknown_height)
         else:
