@@ -25,7 +25,7 @@ from .rule_results import (
     FLOOR_AREA_MEASURED, HEIGHT_MEASURED, HEIGHT_NEAR_STREET_ABOUT,
     RuleResult,
     eisenhower_older_home_note, eisenhower_special_permit_explanation,
-    EXCEPTION_ORDER, ExceptionCondition, _show, exception_explanation, show_pair, worst_status,
+    EXCEPTION_ORDER, ExceptionCondition, exception_explanation, show_pair, show_value, worst_status,
     WITHIN_ERROR, explain_close_calls, judge, format_feet as _feet, front_yard_explanation, frontage_about,
     height_explanation, height_map_explanation, height_near_street_explanation,
     height_near_street_waived_explanation, height_winner_explanation,
@@ -2105,7 +2105,7 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
             # A garage clearly in front of the front wall has already failed as
             # forward of the main building, so this one is within the slack of it.
             add("garage", CLOSE,
-                f"about {_show(behind_front, 'ft')} in front of the house's front wall, where "
+                f"about {show_value(behind_front, 'ft')} in front of the house's front wall, where "
                 "even the zoning director can't approve a garage")
         else:
             # Section 7-2501(B)(2)(c) lets the zoning director approve a spot
@@ -2126,7 +2126,7 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
                 "lot. The map can't tell whether the lot's other large outbuilding is also a "
                 "garage.")
         distance = judge(nearest, 1, DISTANCE_MARGIN, "min")
-        where = (f"about {_show(nearest, 'ft')} from the lot line" if nearest >= 0.05
+        where = (f"about {show_value(nearest, 'ft')} from the lot line" if nearest >= 0.05
                  else "touching or over the lot line")
         add("garage", distance, f"{where}, where a garage must be at least 1 ft away",
             max(nearest, 0), 1, "ft", "min")

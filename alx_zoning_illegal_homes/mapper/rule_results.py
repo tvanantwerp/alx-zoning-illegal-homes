@@ -194,7 +194,7 @@ def _older_lot_rule(zone_label: str) -> str:
 
 def _lot_shortfall(row: "RuleResult", zone_label: str) -> str:
     """Say how a lot size, width or frontage row compares with the zone's minimum."""
-    measured, required = _show(row.measured, row.unit), _show(row.required, row.unit)
+    measured, required = show_value(row.measured, row.unit), show_value(row.required, row.unit)
     if row.rule == "lot_area" and row.name == "Land per home":
         return (f"About {measured} of land for each home; the {zone_label} asks "
                 f"{required} for each home on a new lot.")
@@ -334,7 +334,7 @@ def eisenhower_older_home_note(allowance: OlderHomeAllowance, year_built: int) -
             "so it may qualify. The map judges whether this home could be built new.")
 
 
-def _show(value: float, unit: str, precise: bool = False) -> str:
+def show_value(value: float, unit: str, precise: bool = False) -> str:
     """Write a measured or required value in its unit, with one more decimal when `precise`."""
     if unit == "ft":
         return f"{value:,.1f} ft" if precise else format_feet(value)
@@ -347,9 +347,9 @@ def _show(value: float, unit: str, precise: bool = False) -> str:
 
 def show_pair(measured: float, limit: float, unit: str) -> tuple[str, str]:
     """Write a measurement and its limit, with one more decimal when they'd otherwise look equal."""
-    shown, limit_shown = _show(measured, unit), _show(limit, unit)
+    shown, limit_shown = show_value(measured, unit), show_value(limit, unit)
     if shown == limit_shown:
-        return _show(measured, unit, precise=True), _show(limit, unit, precise=True)
+        return show_value(measured, unit, precise=True), show_value(limit, unit, precise=True)
     return shown, limit_shown
 
 
