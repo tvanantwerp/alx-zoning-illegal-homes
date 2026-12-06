@@ -194,3 +194,26 @@ def test_too_big_garage_with_no_height_still_fails_for_its_size():
     _, row = _small_lot_garage(4.0, 515, None)
     assert row.status == "fails"
     assert "about 515 sq ft" in row.explanation
+
+
+def test_garage_beside_the_house_is_not_checked():
+    # Behind the home's front wall (y=30) but not its back wall (y=60).
+    _, row = _accessory_yards([(box(4, 40, 14, 55), 140, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "not_checked"
+    assert "The zoning director can approve that spot" in row.explanation
+
+
+def test_too_big_garage_beside_the_house_still_fails():
+    _, row = _accessory_yards([(box(4, 40, 14, 55), 515, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "fails"
+    assert "about 515 sq ft" in row.explanation
+    assert "beside the house rather than completely behind it" in row.explanation
+
+
+def test_garage_in_front_of_the_house_still_fails():
+    _, row = _accessory_yards([(box(4, 10, 14, 25), 140, 10)], zone="R-2-5",
+                              lot=SMALL_LOT, home=SMALL_HOME)
+    assert row.status == "fails"
+    assert "forward of the main building" in row.explanation

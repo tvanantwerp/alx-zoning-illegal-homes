@@ -2088,6 +2088,19 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
         add("garage", judge(area, garage_limit, FLOOR_AREA_MARGIN, "max", True),
             f"about {_show(area, 'sq ft')}, over the {_show(garage_limit, 'sq ft')} a garage in a "
             "side or rear yard may have on a lot this size", area, garage_limit, "sq ft")
+        placement = judge(-behind, 0, DISTANCE_MARGIN, "min")
+        if placement == FAILS and judge(-behind_front, 0, DISTANCE_MARGIN, "min") != FAILS:
+            # Section 7-2501(B)(2)(c) lets the zoning director approve a spot
+            # behind the front wall instead, and that approval isn't public.
+            add("garage", NOT_CHECKED,
+                "The garage stands beside the house rather than completely behind it. The "
+                "zoning director can approve that spot when the lot leaves no room behind the "
+                "house, but the map can't see whether that happened.")
+        else:
+            add("garage", placement,
+                f"about {_show(behind, 'ft')} short of being completely behind the back wall "
+                "of the house" if placement == CLOSE
+                else "not completely behind the back wall of the house")
         if height is None:
             add("garage", NOT_CHECKED, unknown_height)
         else:
@@ -2103,10 +2116,6 @@ def _accessory_yard_exception(facts, building, shed_area, garage_use, height, be
             add("garage", NOT_CHECKED,
                 "A garage within 3 ft of the lot line needs an alley there "
                 "or a facing wall without doors or windows. The map can't see that.")
-        placement = judge(-behind, 0, DISTANCE_MARGIN, "min")
-        add("garage", placement,
-            f"about {_show(behind, 'ft')} short of being completely behind the back wall of the house"
-            if placement == CLOSE else "not completely behind the back wall of the house")
     paths = [worst_status(c.status for c in conditions if c.path == path)
              for path, allowed in (("shed", shed_allowed), ("garage", garage_barred is None))
              if allowed]

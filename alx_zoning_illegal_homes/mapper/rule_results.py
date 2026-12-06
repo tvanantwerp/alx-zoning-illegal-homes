@@ -408,6 +408,8 @@ def exception_explanation(status: str, conditions: list[ExceptionCondition],
             text += " Small sheds aren't allowed in yards for this kind of home."
         if garage_barred is None:
             text += f" As a garage, it is {', and '.join(_words(conditions, FAILS, 'garage'))}."
+            unknown = " ".join(_words(conditions, NOT_CHECKED, "garage"))
+            text += f" {unknown}" if unknown else ""
         else:
             text += f" The garage exception doesn't cover {garage_barred}."
         return text
