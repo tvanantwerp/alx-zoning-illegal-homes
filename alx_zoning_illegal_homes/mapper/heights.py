@@ -156,7 +156,7 @@ class RoofHeight:
     ordinance can be read as giving it. `dormer_share` is the width of its
     dormers as a share of the roof's, on the side where that is greatest.
     `ridge_faces` are the measured faces that rise to its ridge, left empty
-    for a roof that could be called flat.
+    where they cover too little of the home to speak for its roof.
     """
 
     peak: float
@@ -172,7 +172,12 @@ class RoofHeight:
 
     @property
     def ridge(self) -> float | None:
-        """Which way its ridge runs, in degrees counterclockwise from east, or None when unclear."""
+        """Which way its ridge runs, in degrees counterclockwise from east.
+
+        None when that is unclear, or when the roof could be called flat.
+        """
+        if any(reading.flat for reading in self.other_readings):
+            return None
         return ridge_direction(self.ridge_faces, self.peak)
 
     @property
@@ -561,8 +566,6 @@ def measured_roof(faces: list, outline, apartment: bool = False,
                      f"roof, halfway between where it starts and the peak.{note}")
     if could_be_flat:
         found.other_readings.append(OtherReading(peak, could_be_flat, flat=True))
-    if any(reading.flat for reading in found.other_readings):
-        found.ridge_faces = []
     return replace(found, outline=outline)
 
 
@@ -624,6 +627,11 @@ def building_height(home, apartment: bool = False,
                                         "The roof height and shape are unknown.", outline=shape))
     if not estimated:
         return None
+    for roof in estimated:
+        # A small tower, or a treetop taken for a roof, says nothing about the main roof's ridge.
+        over_home = sum(face.shape.intersection(home.shape).area for face in roof.ridge_faces)
+        if over_home < MIN_PEAK_SHARE * home.shape.area:
+            roof.ridge_faces = []
     # On a flat-roofed house or townhouse, a raised part this size is as likely
     # a rooftop room as a stair or elevator penthouse, and a room counts toward height.
     return BuildingHeight(_exclude_rooftop_parts(estimated, home.shape) if apartment

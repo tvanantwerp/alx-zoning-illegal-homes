@@ -17,7 +17,8 @@ from . import lot_lines
 from .heights import FLAT, MIN_PART_AREA, BuildingHeight, RoofHeight, building_height
 from .lot_lines import (LotLines, StreetCenterline, front_for_yard, largest_polygon,
                         lot_width, lot_width_line, parallel_shared_walls)
-from .ridges import ACROSS, neighbors_slope_range, ridge_and_streets, street_angles
+from .ridges import (ACROSS, has_both_sides, has_other_ridge, line_angles,
+                     neighbors_slope_range, ridge_and_streets)
 from .rule_results import (
     CORNER_NO_REAR, CROSSES_LOT_LINE, FAILS, MAPPING_ERROR, NO_FLOOR_AREA, NO_HEIGHT,
     NO_OUTLINES, NO_REAR_FOUND, NO_RULE, NO_SIDE_LINE, NO_STREET, NOT_CHECKED, NOT_REQUIRED,
@@ -265,9 +266,12 @@ class LotFacts:
     # lot's location, as NamedStreetSetbacks keyed by street name.
     street_setbacks: dict = field(default_factory=dict)
     townhouse_development: TownhouseDevelopment | None = None
-    # How steep nearby homes' roofs are on other lots, in degrees, flat roofs
-    # left out. Filled in only in zones that compare a roof's slope with them.
+    # How steep nearby homes' roofs are on other lots, in degrees, with 0 for
+    # flat ones. Filled in only in zones that compare a roof's slope with them.
     neighbor_slopes: list[float] = field(default_factory=list)
+    # The measured roof faces of homes on other lots that touch this lot's
+    # homes. Filled in only in the same zones.
+    attached_roofs: list = field(default_factory=list)
 
 
 @dataclass
@@ -2739,13 +2743,24 @@ def _faces_known_street(facts: LotFacts, home: Home) -> bool:
 def _ridge_and_streets(facts: LotFacts, home: Home, roof: RoofHeight) -> str | None:
     """Whether a roof's ridge runs along a street the lot faces, across them all, or None when unclear.
 
-    It is never said to run across when the home may face something other than the street.
+    It is unclear when the home may face something other than the street. A
+    ridge is said to run across only when everything agrees: it is square to
+    the front lot line too, since the centerline points straight at a home
+    at the head of a dead end, the roof slopes down on both sides of it, and
+    no other ridge about as high runs another way.
     """
-    if not facts.lines.faces_address_street:
+    if not _faces_known_street(facts, home):
         return None
-    found = ridge_and_streets(roof.ridge, [
-        angle for center in facts.lines.centerlines.values() for angle in street_angles(center.near)])
-    return None if found == ACROSS and not _faces_known_street(facts, home) else found
+    lines = facts.lines
+    centers = [angle for center in lines.centerlines.values() for angle in line_angles(center.near)]
+    found = ridge_and_streets(roof.ridge, centers)
+    if found != ACROSS:
+        return found
+    fronts = [angle for front in lines.fronts.values() for angle in line_angles(front)]
+    sure = (ridge_and_streets(roof.ridge, fronts) == ACROSS
+            and has_both_sides(roof.ridge_faces, facts.attached_roofs, roof.ridge)
+            and not has_other_ridge(home.roof, roof.ridge_faces, roof.ridge, roof.peak))
+    return ACROSS if sure else None
 
 
 def _check_height(facts, findings, older_lot=False):
@@ -2848,7 +2863,6 @@ def _check_height(facts, findings, older_lot=False):
             roof_rule = pitched_roof_height_explanation(
                 rules.label, usual, higher, whole_roof.shape == FLAT,
                 _ridge_and_streets(facts, tallest, whole_roof), whole_roof.measured,
-                _faces_known_street(facts, tallest),
                 height if under_usual == FAILS else None)
     if row.status in (FAILS, CLOSE) and not other_reading:
         _note_height_permit(row, candidates)

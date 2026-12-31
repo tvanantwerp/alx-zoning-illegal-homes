@@ -2,11 +2,12 @@
 import pytest
 from shapely.geometry import LineString, Polygon, box
 
+from alx_zoning_illegal_homes.mapper.analyze import _roof_slope
 from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, check_lot
-from alx_zoning_illegal_homes.mapper.heights import building_height
+from alx_zoning_illegal_homes.mapper.heights import PITCHED, building_height
 from alx_zoning_illegal_homes.mapper.lot_lines import classify
 from alx_zoning_illegal_homes.mapper.ridges import (
-    ACROSS, ALONG, neighbors_slope_range, ridge_and_streets, street_angles)
+    ACROSS, ALONG, neighbors_slope_range, ridge_and_streets, line_angles)
 from alx_zoning_illegal_homes.mapper.rules import ZONES
 from alx_zoning_illegal_homes.scan.faces import Face
 from tests.helpers import MAIN, between_neighbors, check, flat_face, gable_faces
@@ -74,8 +75,8 @@ def test_a_roof_that_could_count_as_flat_has_no_ridge():
 
 def test_a_bent_street_runs_both_ways():
     bent = LineString([(0, 0), (50, 0.5), (100, 0), (100, 300), (103, 303)])
-    assert street_angles(bent) == pytest.approx([0, 90], abs=1)
-    assert street_angles(LineString([(0, 0), (0, 4)])) == [90]
+    assert line_angles(bent) == pytest.approx([0, 90], abs=1)
+    assert line_angles(LineString([(0, 0), (0, 4)])) == [90]
 
 
 def test_the_end_of_a_row_running_back_from_the_street_may_face_a_court():
@@ -83,7 +84,7 @@ def test_the_end_of_a_row_running_back_from_the_street_may_face_a_court():
     behind = box(80, 120, 120, 180)
     roof = gable_faces(HOUSE, 34, 46)
     _, row, _ = _height_row(home_type="townhouse", height=46, roof=roof, attached=behind)
-    assert row.status == "passes" and "can't tell which street" in row.explanation
+    assert row.status == "passes" and "can't tell whether this roof's ridge runs along the street" in row.explanation
     beside = box(120, 60, 160, 120)
     _, row, _ = _height_row(home_type="townhouse", height=46, roof=roof, attached=beside)
     assert row.status == "fails" and row.required == 35
@@ -98,7 +99,8 @@ def test_a_ridge_against_the_streets(ridge, streets, found):
 
 @pytest.mark.parametrize("slope,neighbors,found", [
     (35, [30, 28], None), (12, [30, 34], (30, 34)), (20, [12, 40], None),
-    (39, [30], None), (41, [30], (30, 30)), (12, [], None), (None, [30], None)])
+    (39, [30], None), (41, [30], (30, 30)), (12, [], None), (None, [30], None),
+    (12, [0, 30, 34], None), (45, [0, 30], (0, 30)), (35, [0, 0], None)])
 def test_a_slope_stands_out_only_outside_the_neighbors_range(slope, neighbors, found):
     assert neighbors_slope_range(slope, neighbors) == found
 
@@ -151,14 +153,14 @@ def test_an_unclear_ridge_keeps_45_ft_and_says_it_may_be_35():
     square = _hip_faces(HOUSE, 34, 46, inset=30)
     kinds, row, _ = _height_row(height=46, roof=square)
     assert "height" not in kinds and row.required == 45
-    assert "can't tell which way" in row.explanation
+    assert "can't tell whether this roof's ridge runs along the street" in row.explanation
     assert "At about 40 ft, it would fail the 35 ft limit." in row.explanation
 
 
 def test_a_home_addressed_to_a_street_the_map_cannot_find_keeps_45_ft():
     _, row, _ = _height_row(height=46, roof=gable_faces(HOUSE, 34, 46), address_street="MEWS")
     assert row.status == "passes" and row.required == 45
-    assert "can't tell which street" in row.explanation
+    assert "can't tell whether this roof's ridge runs along the street" in row.explanation
 
 
 def test_an_older_lot_keeps_its_own_limit_whatever_the_slope():
@@ -171,13 +173,64 @@ def test_an_older_lot_keeps_its_own_limit_whatever_the_slope():
     assert "rule for older lots" in row.explanation and "degrees" not in row.explanation
 
 
-def test_homes_sharing_a_lot_may_face_a_court_so_a_ridge_across_the_street_is_unclear():
+@pytest.mark.parametrize("ridge", ["north", "east"])
+def test_homes_sharing_a_lot_may_face_a_court_so_their_ridges_are_unclear(ridge):
     east = box(140, 60, 180, 120)
     lot = LotFacts(shape=LOT, area=LOT.area, rules=ZONES["RM"], home_type="townhouse",
-                   homes=[Home(shape, height=46, floor_area=1000, roof=gable_faces(shape, 34, 46))
+                   homes=[Home(shape, height=46, floor_area=1000, roof=gable_faces(shape, 34, 46, ridge=ridge))
                           for shape in (HOUSE, east)],
                    lines=classify(LOT, between_neighbors(LOT), [MAIN], "MAIN"),
                    units=2, all_buildings=[HOUSE, east])
     row = next(row for row in check_lot(lot).results if row.rule == "height")
     assert row.status == "passes" and row.required == 45
-    assert "can't tell which street" in row.explanation
+    assert "can't tell whether this roof's ridge runs along the street" in row.explanation
+
+
+def test_a_home_at_the_head_of_a_dead_end_is_not_said_to_have_its_ridge_across():
+    # The centerline points straight at the lot and stops short of it.
+    dead_end = ("COURT", LineString([(100, -400), (100, -60)]))
+    lines = classify(LOT, between_neighbors(LOT), [dead_end], "COURT")
+    assert lines.primary_street == "COURT"
+    lot = LotFacts(shape=LOT, area=LOT.area, rules=ZONES["RM"], home_type="single",
+                   homes=[Home(HOUSE, height=46, floor_area=1000,
+                               roof=gable_faces(HOUSE, 34, 46, ridge="east"))],
+                   lines=lines, units=1, all_buildings=[HOUSE])
+    row = next(row for row in check_lot(lot).results if row.rule == "height")
+    assert row.status == "passes" and row.required == 45
+
+
+@pytest.mark.parametrize("lower_peak,required", [(46, 45), (43, 45), (38, 35)])
+def test_another_gable_along_the_street_leaves_the_ridge_unclear(lower_peak, required):
+    # The main ridge runs across the street, and a second gable's runs along it.
+    main, second = box(80, 60, 120, 95), box(80, 95, 120, 120)
+    roof = [*gable_faces(main, 34, 46), *gable_faces(second, 30, lower_peak, ridge="east")]
+    _, row, _ = _height_row(height=46, roof=roof)
+    assert row.required == required
+
+
+@pytest.mark.parametrize("other_half,required", [(True, 35), (False, 45)])
+def test_half_a_gable_runs_across_only_when_the_neighbor_has_the_other_half(other_half, required):
+    # Without it, the roof may lean on the neighbor's taller wall.
+    half, next_door = box(80, 60, 100, 120), box(100, 60, 120, 120)
+    west, east = gable_faces(HOUSE, 34, 46)
+    _, findings = check(LOT, half, "RM", "semi", neighbors=between_neighbors(LOT), height=46,
+                        attached=next_door, roof=[west],
+                        attached_roofs=[east] if other_half else [flat_face(next_door, 50)])
+    assert next(row for row in findings.results if row.rule == "height").required == required
+
+
+def test_a_small_piece_above_the_main_roof_sets_neither_ridge_nor_slope():
+    corner, small = box(80, 60, 110, 90), box(80, 60, 95, 75)
+    flat = box(80, 75, 120, 120)
+    home = Home(HOUSE, height=30, sections=[(HOUSE.difference(corner), 28), (corner, 37)],
+                roof=[flat_face(flat, 28), flat_face(box(95, 60, 120, 75), 28),
+                      flat_face(small, 38, slope=16)])
+    tallest = building_height(home).tallest
+    assert tallest.outline.area == corner.area and tallest.shape == PITCHED
+    assert tallest.ridge is None and tallest.slope is None
+
+
+def test_neighbors_gentle_and_flat_roofs_count_when_comparing_slopes():
+    assert _roof_slope(gable_faces(HOUSE, 26, 30, slope=9.8), HOUSE) == pytest.approx(9.8)
+    assert _roof_slope([flat_face(HOUSE, 30, slope=2)], HOUSE) == 0
+    assert _roof_slope([], HOUSE) is None

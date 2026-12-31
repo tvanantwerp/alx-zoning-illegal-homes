@@ -260,11 +260,12 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   townhouses in CD, allow 35 ft, or 45 ft when the roof's ridge runs
   parallel to the street and its slope fits the neighbors'. The laser scan
   shows both. A flat roof has no ridge, so it is held to 35 ft, and so is one
-  whose ridge runs across the street. On a corner lot the ridge may run along
-  either street. The ordinance doesn't say how close a slope must be to fit.
+  whose ridge clearly runs across the street. On a corner lot the ridge may run
+  along either street. The ordinance doesn't say how close a slope must be to fit.
   A home over 35 ft is too close to call when its roof is more than 10 degrees
-  gentler than the gentlest sloped roof within 100 ft, or steeper than the
-  steepest. Where the map can't tell which way the ridge runs, a sloped roof
+  gentler than the gentlest roof within 100 ft, or steeper than the steepest. A
+  flat roof counts as 0 degrees, and with only flat roofs nearby the slope isn't
+  compared. Where the map can't tell which way the ridge runs, a sloped roof
   gets 45 ft (see below). W-1 takes its height
   from the map; CDX and the CRMU zones take theirs from a small area plan
   the map doesn't have, so only the height district map's limit is checked
@@ -623,8 +624,11 @@ Other details that matter:
   garage or shed, the map uses it even when the scan disagrees.
 - In RM, and for houses and townhouses in CD, the map can't always tell whether
   a sloped roof earns the 45 ft limit. Some roofs have no one ridge, such as
-  pyramids and roofs with equal gables both ways, and some aren't clear in the
-  laser scan. Some homes face a lane or court the map doesn't know as a street.
+  pyramids and roofs with a second ridge about as high that runs another way.
+  Some have only one side, and may lean on a taller neighbor's wall. Some aren't
+  clear in the laser scan. At the head of a dead end, the street's line points
+  straight at the home and says little about which way it faces. Some homes
+  face a lane or court the map doesn't know as a street.
   The map takes that to be possible when a lot doesn't touch the street in its
   address, when several homes share a lot, and when a home ends a row that runs
   back from the street. All of these get 45 ft, and the pop-up says the home

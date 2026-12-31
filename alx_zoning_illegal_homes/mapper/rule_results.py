@@ -533,7 +533,7 @@ def height_explanation(estimate) -> str:
 
 
 def pitched_roof_height_explanation(zone_label: str, usual: float, higher: float, flat: bool,
-                                    ridge: str | None, measured: bool, street_known: bool,
+                                    ridge: str | None, measured: bool,
                                     fails_usual_at: float | None = None) -> str:
     """Explain the RM and CD zones' two height limits and which one the map used.
 
@@ -541,8 +541,7 @@ def pitched_roof_height_explanation(zone_label: str, usual: float, higher: float
     whose ridge runs along the street. `flat` is whether the map takes the
     roof it judged as flat, `ridge` which way its ridge runs (see
     `ridges.ridge_and_streets`), and `measured` whether the laser scan shows
-    it. `street_known` is whether the map found the street the home faces.
-    `fails_usual_at` is the home's height when it would fail the lower
+    it. `fails_usual_at` is the home's height when it would fail the lower
     limit, so whether its roof qualifies matters, and None otherwise.
     """
     rule = (f"The {zone_label} allows {format_feet(usual)}, or up to {format_feet(higher)} "
@@ -559,10 +558,9 @@ def pitched_roof_height_explanation(zone_label: str, usual: float, higher: float
                 f"so the map allows {format_feet(higher)}.")
     if not measured:
         unsure = "The laser scan doesn't show this roof clearly, so the map can't tell which way its ridge runs."
-    elif not street_known:
-        unsure = "The map can't tell which street this home faces, so it can't compare the ridge with it."
     else:
-        unsure = "The map can't tell which way this roof's ridge runs."
+        unsure = ("The map can't tell whether this roof's ridge runs along the street this home "
+                  "faces.")
     held = (f" At about {format_feet(fails_usual_at)}, it would fail the "
             f"{format_feet(usual)} limit." if fails_usual_at is not None else "")
     return (f"{rule} {unsure} It allows {format_feet(higher)}, but this home may be held to "
@@ -575,7 +573,7 @@ def slope_stands_out_explanation(slope: float, around: tuple[float, float], heig
     low, high = (f"{each:.0f}" for each in around)
     nearby = f"{low} to {high}" if low != high else f"about {low}"
     tall, allowed = show_pair(height, limit, "ft")
-    return (f"This roof slopes at about {slope:.0f} degrees and sloped roofs nearby at {nearby} "
+    return (f"This roof slopes at about {slope:.0f} degrees and other roofs nearby at {nearby} "
             "degrees. The zoning rules don't say how close is compatible. If this one isn't, "
             f"the {allowed} limit applies, and the home is about {tall} tall. "
             f"It isn't clear which is right, {TOO_CLOSE}")

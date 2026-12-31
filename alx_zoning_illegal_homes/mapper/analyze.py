@@ -16,7 +16,7 @@ from alx_zoning_illegal_homes.scan.heights import fill_missing_heights
 from . import checks, loader
 from .block_faces import BlockFaces
 from .permits import apply_permits, lot_permits
-from .heights import measured_roof
+from .heights import FLAT, measured_roof
 from .places import near_a_station, near_eisenhower_avenue, station_points
 from .checks import (BlockFaceLot, Home, LotFacts, Outbuilding, TownhouseDevelopment,
                      TownhouseRow, check_lot)
@@ -854,9 +854,11 @@ def _add_neighbors(facts: LotFacts, lot_id: int, block_faces: BlockFaces,
 
 
 def _roof_slope(faces: list, outline) -> float | None:
-    """How steep a home's main roof is, in degrees, or None when it is flat or wasn't measured."""
+    """How steep a home's main roof is, in degrees: 0 for a flat one, or None when not measured."""
     roof = measured_roof(faces, outline) if faces else None
-    return roof.slope if roof is not None else None
+    if roof is None:
+        return None
+    return 0.0 if roof.shape == FLAT else roof.slope
 
 
 def _apply_rezonings(lots: gpd.GeoDataFrame) -> pd.Series:
@@ -1009,7 +1011,7 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     known_slopes = {}
 
     def neighbor_slopes(lot_id, homes):
-        """How steep the roofs near a lot's homes are, on other lots, leaving out flat ones."""
+        """How steep the roofs near a lot's homes are, on other lots."""
         near = home_tree.query(homes, predicate="dwithin", distance=NEIGHBOR_ROOF_REACH)
         near = [index for index in near if home_lots[index] != lot_id]
         for index in near:
@@ -1152,6 +1154,8 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
                                          or (fallback_rules is not None
                                              and fallback_rules.townhouse_development_area_per_home)):
             development = _townhouse_development_for(lot_points.loc[lot_id], projects, project_tree)
+        weighs_roofs = any(each is not None and each.pitched_roof_height.get(home_type)
+                           for each in (rules, fallback_rules))
         facts = LotFacts(
             shape=shape,
             area=_lot_area(lot),
@@ -1181,9 +1185,9 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
             parking=parking,
             row=townhouse_rows.get(lot_id),
             townhouse_development=development,
-            neighbor_slopes=(neighbor_slopes(lot_id, home_union)
-                             if any(each is not None and each.pitched_roof_height.get(home_type)
-                                    for each in (rules, fallback_rules)) else []),
+            neighbor_slopes=neighbor_slopes(lot_id, home_union) if weighs_roofs else [],
+            attached_roofs=[face for i in touching if home_lots[i] != lot_id
+                            for face in home_roofs[i]] if weighs_roofs else [],
             street_setbacks=named_street_setbacks(lot_lon_lat.loc[lot_id].x,
                                                   lot_lon_lat.loc[lot_id].y),
         )

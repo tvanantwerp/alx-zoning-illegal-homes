@@ -18,7 +18,8 @@ def check(lot, home, zone, home_type="single", neighbors=None, attached=None,
           sections=(), year_built=None, historic=False, near_eisenhower=False, stories=None,
           height_map=None, retail=None, row=None, outbuildings=(), street_setbacks=None,
           townhouse_development=None, residential_abutters=None, alleys=None,
-          block_face_lots=BIG_BLOCK_FACE, roof=(), neighbor_slopes=(), address_street="MAIN"):
+          block_face_lots=BIG_BLOCK_FACE, roof=(), neighbor_slopes=(), address_street="MAIN",
+          attached_roofs=()):
     """Check one lot holding one home, fronting Main St to its south.
 
     Pass `rules` to use those instead of the zone's own, `streets` to add
@@ -35,7 +36,8 @@ def check(lot, home, zone, home_type="single", neighbors=None, attached=None,
     `block_face_lots` are the same-zone neighbors the rule for undersized
     lots compares with, as BlockFaceLots. `roof` holds the home's roof faces
     from the laser scan, as `scan.faces.Face`s, and `neighbor_slopes` the
-    slopes of nearby roofs, in degrees. `address_street` is the street in
+    slopes of nearby roofs, in degrees. `attached_roofs` holds the roof faces
+    of the homes in `attached`. `address_street` is the street in
     the lot's address.
     """
     facts = LotFacts(
@@ -62,6 +64,7 @@ def check(lot, home, zone, home_type="single", neighbors=None, attached=None,
         alleys=alleys,
         block_face_lots=list(block_face_lots),
         neighbor_slopes=list(neighbor_slopes),
+        attached_roofs=list(attached_roofs),
     )
     findings = check_lot(facts)
     return {reason.kind for reason in findings.reasons}, findings
