@@ -219,10 +219,31 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   group garages and sheds together, so the map uses floor space to
   estimate which structures qualify.
 - **Height**, measured as the ordinance does: to the top of a flat roof, but
-  only halfway between the eaves and the peak of a gable or hip roof. The
-  city's 3D data gives only the peak, so the map guesses the roof's shape and
-  the height of its eaves from the number of stories in city records (about
-  10 ft per full story, plus 2 ft for a raised ground floor). A roof that
+  only halfway between the eaves and the peak of a gable or hip roof. A federal
+  laser scan flown in December 2022 shows the roofs of about 98% of homes
+  clearly, so the map measures their eaves, peak and shape from it, and their
+  ground level as the average along the walls. A gambrel roof is measured
+  halfway up its upper slope and a mansard roof at its top. In R-20, R-12, R-8,
+  R-5 and R-2-5, and for houses and two-unit houses in RA and RB outside the
+  historic districts, dormers wider in total than 30% of the roof move the
+  measurement up to halfway between their eaves and the peak. The map adds up
+  the dormers on each side and compares them with the width of the whole roof.
+  Widths from the scan are rough, so it counts dormers as wide only above 45%
+  and as narrow only below 20%. Some roofs can be read more than one way.
+  Outside those zones the ordinance can be read as counting any dormer. It also
+  doesn't say how to measure a roof that slopes only one way, one so gentle it
+  could be called flat, or one whose top is partly flat and partly sloped. In
+  all these cases, and for dormers between 20% and 45%, the map measures the
+  main roof halfway up. It then calls the home too close to call when the
+  higher reading would put it over its height limit, or would need a deeper
+  yard than it has. Where the city's peak is more than 2 ft from the scan's,
+  the pop-up gives both.
+
+  For homes the scan doesn't show clearly, and those the city dates to 2022 or
+  later, the map uses the city's 3D data. That gives only the peak, so the map
+  guesses the roof's shape and the height of its eaves from the number of
+  stories in city records (about 10 ft per full story, plus 2 ft for a raised
+  ground floor). A roof that
   rises only a few feet above those eaves counts as flat. Apartment
   buildings with at least five full stories or an unknown story count
   are assumed to have flat roofs. A roof is never taken to rise
@@ -492,8 +513,9 @@ Other details that matter:
 - Other measurements also get some slack:
   - **Distances from a street's center:** 5 ft, because the city's lines
     trace the middle of the pavement.
-  - **Building height:** 5 ft for uncertainty in the city's 3D data and in
-    estimating where a sloped roof's eaves are.
+  - **Building height:** 3 ft when the laser scan shows the home's roof. Other
+    homes get 5 ft, for uncertainty in the city's 3D data and in estimating
+    where a sloped roof's eaves are. Garages and sheds also get 5 ft.
   - **Floor space:** 10% because assessment records and the ordinance count
     different kinds of space.
   - **Lot width and street frontage:** 5% for differences between mapped lot
@@ -566,38 +588,42 @@ Other details that matter:
   may be somewhat higher than the map shows. Every garage or shed counts
   against the outbuilding allowance, though the ordinance's allowance covers
   only detached garages behind the house, sheds and backyard cottages.
-- Height comes from the city's 3D building layer and floor space from the
-  city's building records; neither matches the ordinance's definitions
-  exactly. The 3D layer draws each part of a building as a flat-topped block
-  as tall as its peak, so it can't show a roof's slope; where the eaves are
-  is a guess from the number of stories. Every pitched roof is treated as a
-  gable or hip roof. Gambrel roofs (measured halfway up the upper slope) and
-  mansard roofs (measured at the roof line) come out lower on the map than
-  the ordinance would measure them. Dormers can't be seen either: in R-20,
-  R-12, R-8, R-5 and R-2-5, and for houses and two-unit houses in RA and RB
-  outside the historic districts, dormers wider in total than 30% of the
-  roof move the measurement up to halfway up the dormers, so a house with
-  wide dormers may be taller than the map says. On a flat roof the 3D layer
-  can't tell a parapet (a low wall around the roof's edge) from the roof
-  itself. The ordinance leaves out a parapet of 3 ft or less but counts a
-  taller one; the map counts the top of whatever the 3D layer shows, so a
-  flat-roofed building with a low parapet may be up to 3 ft shorter than
-  the map says. These guesses feed the yard check as well as the height
-  check.
+- The laser scan can't show everything about a roof. The ordinance leaves out a
+  parapet (a low wall around a flat roof's edge) of 3 ft or less but counts a
+  taller one. The scan has too few points on these thin walls to measure them
+  well, so the map leaves them all out. In a test of 318 flat roofs, about 3%
+  seemed to have a parapet over 3 ft. Small or shallow dormers can be missed,
+  and dormers whose front carries straight on up from the wall below aren't
+  told apart from a wing's gable. Where a roof's sides have eaves at different
+  heights the map averages them, so on a roof cut up by many gables the height
+  can be a few feet off. The scan also can't see changes made since December
+  2022 that leave a home's outline alone, such as an added story.
+- For homes measured from the city's 3D building layer instead, that layer
+  draws each part of a building as a flat-topped block as tall as its peak, so
+  it can't show a roof's slope; where the eaves are is a guess from the number
+  of stories. Every pitched roof is treated as a gable or hip roof. Gambrel
+  roofs (measured halfway up the upper slope) and mansard roofs (measured at
+  the roof line) come out lower on the map than the ordinance would measure
+  them. Dormers can't be seen either, so a house with wide dormers may be
+  taller than the map says. On a flat roof the 3D
+  layer can't tell a parapet from the roof itself. The map counts the top of
+  whatever the layer shows, so a flat-roofed building with a low parapet may
+  be up to 3 ft shorter than the map says.
+- Heights feed the yard checks as well as the height check, whichever way they
+  were measured.
 - The laser scan that fills in missing garage and shed heights was flown in
   December 2022. Anything built since then shows as bare ground and gets no
   height. A shed that replaced a building covering the same spot since then
-  would wrongly get the old one's height. Where the city has a height, the map
-  uses it even when the scan disagrees.
-- In RM, and for houses and townhouses in CD, the map can't tell which way a
-  roof's ridge runs or how steep the roof is, so it can't check whether a
+  would wrongly get the old one's height. Where the city has a height for a
+  garage or shed, the map uses it even when the scan disagrees.
+- In RM, and for houses and townhouses in CD, the map doesn't yet check which
+  way a roof's ridge runs or how steep the roof is, so it can't say whether a
   sloped roof earns the 45 ft limit. The 3D layer's tallest block is
   usually the whole main house, not a thin strip along the ridge, and a
   main house's long side says little about its ridge: many Old Town
   rowhouses run deep from front to back while their ridges run along the
   street. So every home the map takes to have a sloped roof gets 45 ft, and
-  its pop-up says it may be held to 35 ft. Flat roofs, as guessed from the
-  number of stories, get 35 ft.
+  its pop-up says it may be held to 35 ft. Flat roofs get 35 ft.
 - When one owner holds both halves of a twin, each half on its own parcel,
   and the city's outline pokes a little over the line between them, the two
   parcels are joined and judged as one lot with a two-unit house on it. In
@@ -691,8 +717,10 @@ disagree, and it isn't clear which is right.
 The US Geological Survey's
 [laser scan of Northern Virginia](https://www.fisheries.noaa.gov/inport/item/73848),
 flown in December 2022, gives a second reading of building heights. The
-measurements are kept in `alx_zoning_illegal_homes/scan/heights.csv`, so the
-map builds without reading the scan. To measure again after the city adds
+measurements are kept in `alx_zoning_illegal_homes/scan/`, so the map builds
+without reading the scan. `heights.csv` has one row per building, and
+`roof_faces.jsonl.xz` holds the flat faces of each home's roof, which the height
+check and the 3D drawing both use. To measure again after the city adds
 buildings to its map, get the city's latest data first. Without the first
 command, this measures the buildings in the copy already in `data/`:
 
@@ -702,15 +730,19 @@ uv run measure-buildings
 ```
 
 The first run downloads about 6 GB into `data/laser_scan/`, which git ignores.
-Later runs reuse it. The file has one row per building, with the city's height
-and the scan's side by side. A label says whether they are the "same" (within
+Later runs reuse it and take about 7 minutes. `heights.csv` gives the city's
+height and the scan's side by side. For homes it also gives the eaves, the roof's
+shape, the height as the ordinance measures it, and the width of any dormers as a
+share of the roof. A label says whether they are the "same" (within
 2 ft), or whether one "differs" from the other, or whether there is "only scan",
 "only city" or "neither". Where the scan gives no height, `reading` says why.
 
-**The map uses a scan height only for a garage or shed with no city height.**
-Everywhere else the two are only set side by side, because it isn't settled
-which is right when they disagree. Many houses have no scan height yet,
-because the method expects one simple roof.
+**For homes, the map uses the scan wherever its reading is clear.** For garages and
+sheds, it uses the scan only where the city has no height, and otherwise the two
+are only set side by side. Where the two disagree on a home, the difference is
+usually in the ground level, which is often several feet too low in the city's
+data. See `docs/audits/2026-12-31-laser-scan-house-roofs.md` for how the scan's
+readings were checked.
 
 The Zoning Ordinance is published at
 [library.municode.com](https://library.municode.com/va/alexandria/codes/zoning).

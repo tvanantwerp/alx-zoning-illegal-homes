@@ -10,6 +10,7 @@ import shapely.ops
 from shapely.ops import unary_union
 
 from alx_zoning_illegal_homes.permits.match import CaseMatch, match_cases
+from alx_zoning_illegal_homes.scan.faces import add_roofs
 from alx_zoning_illegal_homes.scan.heights import fill_missing_heights
 
 from . import checks, loader
@@ -301,7 +302,7 @@ def _place_buildings(lots, buildings, pairs):
         geometry="geometry", crs=lots.crs)
     details = buildings.set_index("building_id")[
         ["is_home", "BUSE", "BTYPE", "BSIZE", "BUNITS", "STORIES", "YEARBLT", "height",
-         "height_from_scan", "footprint", "sections", "ground_floor_retail"]]
+         "height_from_scan", "footprint", "sections", "roof", "ground_floor_retail"]]
     return placed.join(details, on="building_id")
 
 
@@ -764,6 +765,30 @@ def _floor_area(part):
     return None
 
 
+def _load_buildings() -> gpd.GeoDataFrame:
+    """The city's buildings, with what the laser scan adds: shed heights and home roofs."""
+    return add_roofs(fill_missing_heights(loader.load_buildings()))
+
+
+def _home(part, height_areas: list, condo_units: int) -> Home:
+    """One home on a lot. `condo_units` is the lot's count when this is its only home."""
+    return Home(
+        shape=part.geometry,
+        height_areas=height_areas,
+        height=part["height"] if pd.notna(part["height"]) else None,
+        floor_area=_floor_area(part),
+        gross_floor_area=(part.geometry.area * part["STORIES"] * OUTLINE_FLOOR_SHARE
+                          if part["STORIES"] > 0 else None),
+        sections=part["sections"],
+        roof=part["roof"],
+        stories=float(part["STORIES"]) if part["STORIES"] > 0 else None,
+        ground_floor_retail=(bool(part["ground_floor_retail"])
+                             if pd.notna(part["ground_floor_retail"]) else None),
+        dwelling_units=max(int(part["BUNITS"]) if pd.notna(part["BUNITS"]) else 0,
+                           condo_units) or None,
+    )
+
+
 def _outbuilding(index: int, part) -> Outbuilding:
     """A garage, shed or other building that isn't a home, with its floor space.
 
@@ -907,7 +932,7 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     would fare under the ordinary zone that applies without that plan.
     """
     lots = loader.load_lots()
-    buildings = fill_missing_heights(loader.load_buildings())
+    buildings = _load_buildings()
     streets = loader.load_streets()
     historic = loader.load_historic_districts()
 
@@ -1113,22 +1138,8 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
             rules=rules,
             home_type=home_type,
             homes=[
-                Home(
-                    shape=part.geometry,
-                    height_areas=_home_height_areas(lot["address"], height_map.get(index, [])),
-                    height=part["height"] if pd.notna(part["height"]) else None,
-                    floor_area=_floor_area(part),
-                    gross_floor_area=(part.geometry.area * part["STORIES"] * OUTLINE_FLOOR_SHARE
-                                      if part["STORIES"] > 0 else None),
-                    sections=part["sections"],
-                    stories=float(part["STORIES"]) if part["STORIES"] > 0 else None,
-                    ground_floor_retail=(bool(part["ground_floor_retail"])
-                                         if pd.notna(part["ground_floor_retail"]) else None),
-                    dwelling_units=max(
-                        int(part["BUNITS"]) if pd.notna(part["BUNITS"]) else 0,
-                        lot["condo_units"] if len(homes) == 1 else 0,
-                    ) or None,
-                )
+                _home(part, _home_height_areas(lot["address"], height_map.get(index, [])),
+                      lot["condo_units"] if len(homes) == 1 else 0)
                 for index, part in homes.iterrows()
             ],
             lines=lines,

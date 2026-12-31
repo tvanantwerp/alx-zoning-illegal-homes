@@ -9,6 +9,7 @@ from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, Outbuilding, 
 from alx_zoning_illegal_homes.mapper.lot_files import lot_drawing, replace_lot_files, write_lot_files
 from alx_zoning_illegal_homes.mapper.lot_lines import classify
 from alx_zoning_illegal_homes.mapper.rules import ZONES
+from tests.helpers import flat_face, gable_faces
 
 SOUTH = ("MAIN", LineString([(-300, -25), (500, -25)]))
 
@@ -211,3 +212,35 @@ def test_close_lot_gets_a_file(tmp_path):
         [{**record_for(facts), "status": "close", "geometry": facts.shape}], index=[3])
     assert write_lot_files(frame, {3: facts}, tmp_path) == 1
     assert (tmp_path / "3.json").exists()
+
+
+def test_measured_roof_is_drawn_with_its_heights_in_place_of_the_city_blocks():
+    building = box(20, 20, 60, 80)
+    facts = facts_for(box(0, 0, 100, 100), building=building)
+    facts.homes[0].roof = gable_faces(building, 20, 31)
+    facts.building_sections = [[(box(20, 20, 60, 50), 40.0), (box(20, 50, 60, 80), 14.0)]]
+    drawn = lot_drawing(7, record_for(facts), facts)["buildings"][0]
+    assert drawn["height"] == 31 and "parts" not in drawn
+    assert len(drawn["roof"]) == 2
+    outline = {tuple(point) for point in drawn["outline"][0][0]}
+    low = {(x, y) for face in drawn["roof"] for ring in face for x, y, z in ring if z == 20}
+    assert low == outline
+
+
+def test_roof_is_cut_to_the_part_of_the_building_on_the_lot():
+    # One building drawn across two lots; the ridge is on the lot line.
+    whole, half = box(20, 20, 60, 80), box(20, 20, 35, 80)
+    facts = facts_for(box(0, 0, 100, 100), building=half)
+    facts.homes[0].roof = gable_faces(whole, 20, 30)
+    [face] = lot_drawing(7, record_for(facts), facts)["buildings"][0]["roof"]
+    xs, heights = [x for x, _, _ in face[0]], [z for _, _, z in face[0]]
+    assert max(xs) - min(xs) == pytest.approx(15)
+    assert min(heights) == 20 and max(heights) == pytest.approx(27.5)
+
+
+def test_a_chimney_is_drawn_no_taller_than_the_measured_peak():
+    building = box(20, 20, 60, 80)
+    facts = facts_for(box(0, 0, 100, 100), building=building)
+    facts.homes[0].roof = [*gable_faces(building, 20, 30), flat_face(box(30, 30, 35, 36), 95)]
+    drawn = lot_drawing(7, record_for(facts), facts)["buildings"][0]
+    assert drawn["height"] == 30

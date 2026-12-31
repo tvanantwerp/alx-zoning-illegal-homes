@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { fmt, showValue } from "./format.js";
 import { yardLabel } from "./labels.js";
+import { roofShape } from "./roof.js";
 
 /** Colors used when the page doesn't define its own CSS variables. */
 const FALLBACK_COLORS = {
@@ -179,15 +180,17 @@ export function drawLot(container, lot, results) {
     container.appendChild(note);
     return { highlight() {}, dispose() { note.remove(); } };
   }
+  // Lets a sloped roof be cut at the height limit, to color the part above it.
+  renderer.localClippingEnabled = true;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth || 1, container.clientHeight || 1);
   container.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
   const lotBox = bounds(pointsOf(lot.lot));
-  /** A building's pieces, each with its own roof height. A building with no `parts` is one piece. */
+  /** A building's pieces, each a flat-topped block with its own height. A building with no `parts` is one piece. */
   const piecesOf = (b) => b.parts || [{ outline: b.outline, height: b.height ?? DEFAULT_HEIGHT }];
-  const heightOf = (b) => Math.max(...piecesOf(b).map((p) => p.height));
+  const heightOf = (b) => (b.roof ? b.height : Math.max(...piecesOf(b).map((p) => p.height)));
   const heightRow = flaggedRule("height");
   const limit = heightRow && heightRow.required ? heightRow.required : null;
   const maxH = Math.max(0, ...lot.buildings.map(heightOf), limit || 0);
@@ -326,9 +329,35 @@ export function drawLot(container, lot, results) {
     if (rules) mark(lines, rules);
     else scene.add(lines);
   };
+  /** Adds a measured roof on its walls. `keep`, a clipping plane, draws only what's on its side. */
+  const roofed = (b, color, rules, edge = rules ? hueOf(rules) : C.ink, keep = null) => {
+    const { surface, edges } = roofShape(b.roof, b.outline, (rings) => {
+      const [outer, ...holes] = rings.map((ring) => ring.map(v2));
+      return THREE.ShapeUtils.triangulateShape(outer, holes);
+    });
+    const vectors = (points) => new THREE.BufferGeometry().setFromPoints(points.map(([x, y, z]) => v3([x, y], z)));
+    const clippingPlanes = keep ? [keep] : [];
+    const geo = vectors(surface);
+    geo.computeVertexNormals();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, clippingPlanes })));
+    const lines = new THREE.LineSegments(vectors(edges),
+      new THREE.LineBasicMaterial({ color: edge, transparent: true, opacity: rules ? 1 : 0.55, clippingPlanes }));
+    if (rules) mark(lines, rules);
+    else scene.add(lines);
+  };
   lot.buildings.forEach((b, i) => {
     const rules = rulesFor.get(i) || null;
     const base = !b.is_home ? C.shed : rules ? hueOf(rules).clone().lerp(C.paper, 0.5) : C.building;
+    if (b.roof) {
+      if (limit && b.height > limit) {
+        roofed(b, base, rules, undefined, new THREE.Plane(new THREE.Vector3(0, -1, 0), limit));
+        // Darker lines, so the ridges still show against the solid color.
+        roofed(b, hue(heightRow), rules || ["height"], hue(heightRow).clone().lerp(C.ink, 0.6), new THREE.Plane(new THREE.Vector3(0, 1, 0), -limit));
+      } else {
+        roofed(b, base, rules);
+      }
+      return;
+    }
     for (const { outline, height: h } of piecesOf(b)) {
       for (const poly of outline) {
         if (limit && h > limit) {

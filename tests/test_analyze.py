@@ -25,6 +25,7 @@ def place(lot_shapes, building_shapes, is_home=True):
         "height": 25.0,
         "height_from_scan": False,
         "sections": [[] for _ in building_shapes],
+        "roof": [[] for _ in building_shapes],
         "ground_floor_retail": None,
     }, geometry=list(building_shapes))
     buildings["footprint"] = buildings.geometry.area

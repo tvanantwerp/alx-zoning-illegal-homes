@@ -169,6 +169,18 @@ class SubstandardLotRule:
     share_of_block_face: float
 
 
+def dormers_must_be_wide(zone: str, home_type: str, historic: bool) -> bool:
+    """Whether dormers count toward height only when wider than 30% of the roof (section 2-154(D)).
+
+    That holds in R-20 through R-2-5, and for one- and two-unit homes in RA
+    and RB outside the historic districts. For other homes the section can
+    be read as counting any dormer.
+    """
+    if zone in SUBSTANDARD_LOTS.zones:
+        return True
+    return zone in {"RA", "RB"} and home_type in {"single", "semi", "two_unit"} and not historic
+
+
 SUBSTANDARD_LOTS = SubstandardLotRule(
     zones=frozenset({"R-20", "R-12", "R-8", "R-5", "R-2-5"}),
     share_of_minimum=0.90,

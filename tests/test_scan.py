@@ -181,7 +181,7 @@ def test_reading_a_tile_keeps_roofs_marked_as_buildings_and_drops_noise(tmp_path
 
 def _buildings(shapes, city, kind="Garage or shed"):
     frame = gpd.GeoDataFrame({"BTYPE": [kind] * len(shapes), "height": city,
-                              "height_from_scan": False},
+                              "height_from_scan": False, "is_home": False},
                              geometry=list(shapes), crs="EPSG:2283")
     frame["footprint"] = frame.geometry.area
     return frame
@@ -232,7 +232,8 @@ def test_command_measures_each_building_and_writes_both_heights(tmp_path, monkey
     monkeypatch.setattr(collect, "scan_cube", lambda: (-1e9, -1e9, 2e9))
     monkeypatch.setattr(collect, "read_points", lambda names, bounds: points)
     buildings = _buildings(shapes, [8.0, 7.0])
-    table = collect.measure_all(buildings, workers=1)
+    table, homes = collect.measure_all(buildings, workers=1)
+    assert homes == []
     path = tmp_path / "heights.csv"
     heights.write_table(table, path)
     read = heights.load_table(path)
