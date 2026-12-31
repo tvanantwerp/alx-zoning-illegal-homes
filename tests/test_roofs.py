@@ -6,6 +6,7 @@ import shapely
 from shapely.affinity import rotate, translate
 from shapely.geometry import box
 
+from alx_zoning_illegal_homes.mapper import analyze
 from alx_zoning_illegal_homes.mapper.checks import Home
 from alx_zoning_illegal_homes.mapper.heights import FLAT, PITCHED, building_height
 from alx_zoning_illegal_homes.scan import collect, faces, roofs
@@ -123,6 +124,19 @@ def test_treetops_are_not_taken_for_a_roof():
     assert max(face.top for face in roof.faces) < 32
 
 
+def test_treetops_at_several_heights_are_all_dropped():
+    low, high = box(100, 100, 112, 106), box(100, 106, 112, 112)
+    roof = _measure(_points(HOUSE.difference(box(100, 100, 112, 112)), _gable),
+                    _points(low, 60, UNASSIGNED), _points(high, 66, UNASSIGNED))
+    assert max(face.top for face in roof.faces) < 32
+
+
+def test_ground_seen_along_only_a_little_of_the_walls_is_not_trusted():
+    corner = _points(box(85, 85, 99, 104), 0, GROUND)
+    points = np.vstack([corner, _points(HOUSE, _gable)])
+    assert roofs.measure_roof(HOUSE, points).reading == NO_GROUND
+
+
 def test_bare_ground_or_no_ground_is_not_a_clear_reading():
     assert _measure(_points(HOUSE, 0, GROUND)).reading == NOT_THERE
     assert roofs.measure_roof(HOUSE, _points(HOUSE, _gable)).reading == NO_GROUND
@@ -136,18 +150,31 @@ def _dormered(width):
 
 def test_wide_dormers_count_only_where_asked_and_are_noted_elsewhere():
     roof = _measure(*_dormered(20))
-    share = max(face.dormer_share for face in roof.faces)
-    assert share == pytest.approx(0.5, abs=0.08)
+    assert max(face.dormer_width for face in roof.faces) == pytest.approx(20, abs=2)
     plain, counted = _height(roof), _height(roof, count_dormers=True)
     assert plain.height == pytest.approx(25, abs=0.6)
-    assert plain.parts[0].other_height == pytest.approx(29, abs=0.6)
-    assert counted.height == pytest.approx(29, abs=0.6) and counted.other_reading is None
+    [reading] = plain.other_readings
+    assert reading.height == pytest.approx(29, abs=0.6) and not reading.flat
+    assert counted.height == pytest.approx(29, abs=0.6) and not counted.other_readings
     assert "dormers wider than 30%" in counted.why
+    assert counted.tallest.dormer_share == pytest.approx(0.5, abs=0.06)
 
 
 def test_narrow_dormers_do_not_count():
     found = _height(_measure(*_dormered(6)), count_dormers=True)
-    assert found.height == pytest.approx(25, abs=0.6) and found.other_reading is None
+    assert found.height == pytest.approx(25, abs=0.6) and not found.other_readings
+
+
+@pytest.mark.parametrize("shift", [0, 0.5, 1.0])
+def test_a_cross_gable_flush_with_the_wall_is_not_a_dormer(shift):
+    # A 45 degree roof rises as much as one square is wide, so the grid's place matters most here.
+    def roof(x, y):
+        main = 35 - np.abs(x - 115 - shift)
+        cross = 32 - np.abs(y - 120)
+        return np.where((x < 115) & (np.abs(y - 120) < 7), np.maximum(main, cross), main)
+    house = translate(HOUSE, shift)
+    measured = _measure(_points(house, roof), outline=house)
+    assert all(face.dormer_width == 0 for face in measured.faces)
 
 
 def test_gambrel_roof_is_measured_halfway_up_its_upper_slope():
@@ -170,15 +197,17 @@ def test_mansard_roof_is_measured_at_its_top():
 def test_a_roof_that_slopes_one_way_may_be_measured_at_its_highest_point():
     found = _height(_measure(_points(HOUSE, lambda x, y: 20 + (x - 100) / 3)))
     assert found.height == pytest.approx(25, abs=0.5)
-    height, reading = found.other_reading
-    assert height == pytest.approx(30, abs=0.5) and "slopes only one way" in reading
+    [reading] = found.other_readings
+    assert reading.height == pytest.approx(30, abs=0.5) and reading.flat
+    assert "slopes only one way" in reading.why
 
 
 def test_a_gable_with_one_nearly_flat_side_is_not_a_one_way_roof():
     def lopsided(x, _y):
         return np.where(x < 118, 20 + (x - 100) * 0.5, 29 - (x - 118) * 0.07)
     found = _height(_measure(_points(HOUSE, lopsided)))
-    assert found.height == pytest.approx(24.5, abs=0.6) and found.other_reading is None
+    assert found.height == pytest.approx(24.5, abs=0.6)
+    assert not any("one way" in reading.why for reading in found.other_readings)
 
 
 def test_half_of_a_gable_shared_with_a_neighbor_is_still_a_gable():
@@ -187,7 +216,7 @@ def test_half_of_a_gable_shared_with_a_neighbor_is_still_a_gable():
     points = np.vstack([_yard(), _points(half, _gable), _points(neighbor, _gable)])
     roof = roofs.measure_roof(half, points)
     found = _height(roof, half)
-    assert found.height == pytest.approx(25, abs=0.6) and found.other_reading is None
+    assert found.height == pytest.approx(25, abs=0.6) and not found.other_readings
 
 
 def _homes(shapes, **columns):
@@ -215,11 +244,11 @@ def test_faces_survive_the_table(tmp_path):
 
 
 def test_homes_redrawn_or_built_since_the_scan_get_no_roof():
-    away = [translate(HOUSE, 200 * i) for i in range(4)]
+    away = [translate(HOUSE, 200 * i) for i in range(5)]
     table = [(shape.centroid.x, shape.centroid.y, shape.area, ["a roof"]) for shape in away]
-    now = [away[0], away[1].buffer(3), away[2], away[3]]
-    found = faces.add_roofs(_homes(now, YEARBLT=[1950, 1950, 2023, None]), table)
-    assert found["roof"].tolist() == [["a roof"], [], [], ["a roof"]]
+    now = [away[0], away[1].buffer(3), *away[2:]]
+    found = faces.add_roofs(_homes(now, YEARBLT=[1950, 1950, 2022, None, 2021]), table)
+    assert found["roof"].tolist() == [["a roof"], [], [], ["a roof"], ["a roof"]]
     sheds = faces.add_roofs(_homes(now[:1], is_home=False), table)
     assert sheds["roof"].tolist() == [[]]
 
@@ -236,3 +265,15 @@ def test_command_measures_homes_face_by_face(monkeypatch):
     assert row["eaves"] == pytest.approx(20, abs=0.6) and row["shape"] == PITCHED
     assert row["ordinance_height"] == pytest.approx(25, abs=0.6)
     assert len(measured) == 1 and len(measured[0][3]) == 2
+
+
+def test_the_map_build_gives_homes_their_roofs(monkeypatch):
+    home = _measured(HOUSE)
+    buildings = _homes([HOUSE], BTYPE="Detached house", height=[38.0], height_from_scan=False,
+                       sections=[[]], STORIES=2.0, BSIZE=1000.0, BUNITS=1.0, share=1.0,
+                       footprint=HOUSE.area, ground_floor_retail=None)
+    monkeypatch.setattr(analyze.loader, "load_buildings", lambda: buildings)
+    monkeypatch.setattr(faces, "read_faces", lambda: [home])
+    loaded = analyze._load_buildings()
+    built = analyze._home(loaded.iloc[0], [], 0)
+    assert building_height(built).height == pytest.approx(25, abs=0.5)

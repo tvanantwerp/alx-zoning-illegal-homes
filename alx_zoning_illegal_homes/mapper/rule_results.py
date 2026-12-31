@@ -7,7 +7,7 @@ reason, so the table and the reasons never disagree.
 import math
 from dataclasses import dataclass, field, replace
 
-from .heights import FLAT, PEAKS_AGREE, UNKNOWN, RoofHeight
+from .heights import FLAT, PEAKS_AGREE, UNKNOWN, OtherReading, RoofHeight
 from .rules import (MAX_TOWNHOUSE_ROW_LENGTH, MAX_TOWNHOUSES_IN_ROW, OLDER_LOTS,
                     SUBSTANDARD_LOTS, HeightMapLimit, OlderHomeAllowance, PlannedDistrict,
                     ZoneRules)
@@ -353,7 +353,8 @@ def show_pair(measured: float, limit: float, unit: str) -> tuple[str, str]:
     return shown, limit_shown
 
 
-WITHIN_ERROR = "That's within the map's measuring error, so it's too close to call."
+TOO_CLOSE = "so it's too close to call."
+WITHIN_ERROR = f"That's within the map's measuring error, {TOO_CLOSE}"
 ROUNDING = 1e-9
 
 # How bad each result is when picking the worst of several. An unchecked
@@ -497,11 +498,21 @@ def explain_close_calls(results: list[RuleResult]) -> None:
             row.explanation = close_explanation(row)
 
 
-def other_reading_explanation(reading: str, height: float, limit: float) -> str:
-    """Say why a home that meets the limit is too close to call: the rules can be read otherwise."""
-    counted, allowed = show_pair(height, limit, "ft")
-    return (f"{reading} That would make it about {counted}, over the {allowed} limit. It isn't "
-            "clear which reading is right, so it's too close to call.")
+def other_reading_explanation(reading: OtherReading, limit: float) -> str:
+    """Say why a home that meets its limit is too close to call: it could be measured higher."""
+    counted, allowed = show_pair(reading.height, limit, "ft")
+    return (f"{reading.why} That would make it about {counted}, over the {allowed} limit. "
+            f"It isn't clear which is right, {TOO_CLOSE}")
+
+
+def yard_other_reading_explanation(label: str, gap: float, alley_credit: float, needed: float,
+                                   reading: OtherReading) -> str:
+    """Say why a yard that is deep enough for a home's height is still too close to call."""
+    distance, wanted = show_pair(gap + alley_credit, needed, "ft")
+    alley = ", counting half the alley" if alley_credit else ""
+    return (f"{label} yard is about {distance}{alley}. {reading.why} That would make this part of "
+            f"the home about {format_feet(reading.height)} tall, and a home that tall needs a yard "
+            f"of about {wanted}. It isn't clear which is right, {TOO_CLOSE}")
 
 
 def height_explanation(estimate) -> str:

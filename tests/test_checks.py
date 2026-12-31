@@ -1545,7 +1545,7 @@ def test_marginal_older_lot_clear_break_under_one_limit_and_close_under_the_othe
     assert calls["floor_area"].startswith("Floor space is about 3,120 sq ft, over the RB ")
     for rule in ("floor_area", "height"):
         assert ("Under the zone's own limit this breaks the rule; under the older-lot limit "
-                "it is within the map's measuring error.") in rows[rule].explanation
+                "it is too close to call.") in rows[rule].explanation
 
 
 @pytest.mark.parametrize("peak,status", [(44, "close"), (38, "not_checked")])
@@ -1576,7 +1576,7 @@ def test_marginal_older_lot_close_under_the_zone_and_a_clear_break_under_the_old
         "Height is about 47 ft, a little over the RA zone's limit of 45 ft. But this lot may "
         "fall short of the zone's minimums for new lots, and then the older-lot limit of "
         f"35 ft would apply, which it is clearly over. {WITHIN_ERROR}"]
-    assert ("Under the zone's own limit this is within the map's measuring error; under the "
+    assert ("Under the zone's own limit this is too close to call; under the "
             "older-lot limit it breaks the rule.") in row.explanation
 
 
@@ -1643,6 +1643,7 @@ SLACK_OUTSIDE_JUDGE = {
     "_check_accessory_sizes": (2, "Pairs each limit with its slack; judge() gets them below."),
     "_height_slack": (2, "Picks the slack for a height the laser scan shows or a guessed one; "
                          "judge() gets it where the height is judged."),
+    "_check_height_near_street": (1, "Works out the slack; judge() gets it below."),
     "_check_height_at_rear": (1, "Pairs each part's peak with its slack; judge() gets it below."),
     "_check_open_space": (1, "Turns a failing open space row into not checked when parking "
                              "stalls the map can't see could make up the shortfall."),

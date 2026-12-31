@@ -27,7 +27,7 @@ from .rule_results import (
     eisenhower_older_home_note, eisenhower_special_permit_explanation,
     EXCEPTION_ORDER, ExceptionCondition, deciding_exception_path, exception_explanation,
     show_pair, show_value,
-    WITHIN_ERROR, explain_close_calls, judge, format_feet as _feet, front_yard_explanation, frontage_about,
+    TOO_CLOSE, WITHIN_ERROR, explain_close_calls, judge, format_feet as _feet, front_yard_explanation, frontage_about,
     height_explanation, height_map_explanation, height_near_street_explanation,
     height_near_street_waived_explanation, height_winner_explanation,
     named_street_setback_about, named_street_setback_explanation, named_street_setback_reason,
@@ -46,7 +46,7 @@ from .rule_results import (
     ROW_LENGTH_ABOUT, long_row_explanation, long_row_reason, row_length_summary,
     row_no_townhouses_explanation, row_set_by_plan_explanation,
     split_twin_explanation, split_twin_reason, unplaced_divided_explanation,
-    yard_height_explanation)
+    yard_height_explanation, yard_other_reading_explanation)
 from .rules import (HOME_TYPE_NAMES, HOUSE_LIKE, MAX_TOWNHOUSE_ROW_LENGTH,
                     MAX_TOWNHOUSES_IN_ROW, OLDER_LOTS, HeightMapLimit, OlderHomeAllowance,
                     SUBSTANDARD_LOTS, ZoneRules, dormers_must_be_wide, outbuilding_allowance)
@@ -411,16 +411,20 @@ def _judge_under_either_limit(facts, findings, listed: tuple[int, int],
             "outcome depends on whether the older-lot limit applies.", said]))
         return
     show = _feet if row.unit == "ft" else _square_feet
-    breaks, close = "breaks the rule", "is within the map's measuring error"
+    breaks, close = "breaks the rule", "is too close to call"
     zone_breaks = other.status == CLOSE
     row.explanation = " ".join(filter(None, [
         "The lot falls below a minimum by less than the map's measuring error, so the "
         f"older-lot limit may apply. Under the zone's own limit this "
         f"{breaks if zone_breaks else close}; under the older-lot limit it "
         f"{close if zone_breaks else breaks}.", said]))
+    # A home can also be close because the rules can be read as measuring it higher.
+    past = "over" if zone_breaks else (
+        "a little over" if judge(row.measured, row.required, 0.0, row.limit) != PASSES
+        else "possibly over")
     _add_close_call(findings, row.rule, (
         f"{row.name} is about {show(row.measured)}, "
-        f"{'over' if zone_breaks else 'a little over'} the {facts.rules.label}'s limit of "
+        f"{past} the {facts.rules.label}'s limit of "
         f"{show(row.required)}. But this lot may fall short of the zone's minimums for new "
         f"lots, and then the older-lot limit of {show(other.required)} would apply, which "
         f"it is {'only a little' if zone_breaks else 'clearly'} over."))
@@ -754,8 +758,13 @@ def _check_lot_area(facts, findings, position):
 
 
 def _add_close_call(findings, kind: str, sentence: str) -> None:
-    """List a measurement that is within the map's measuring error of a limit."""
-    findings.close_calls.append(Reason(kind, f"{sentence} {WITHIN_ERROR}"))
+    """List a result that is too close to call.
+
+    It is taken to be within the map's measuring error unless the sentence
+    already says why it is too close.
+    """
+    said_why = sentence.endswith(TOO_CLOSE)
+    findings.close_calls.append(Reason(kind, sentence if said_why else f"{sentence} {WITHIN_ERROR}"))
 
 
 def _check_townhouse_development(development, findings, required):
@@ -1834,6 +1843,11 @@ def _side_row(facts, record, record_close, key, gap, shared, touching, parts, wi
     part_gaps = _part_gaps(gap, parts)
     status, required, detail, shown = _judge_yard(
         record, record_close, "side", "Side", gap, part_gaps, rules.side_yard[kind])
+    if status == PASSES:
+        question = _yard_if_read_otherwise(facts, record_close, role, ("side", "Side"),
+                                           part_gaps, rules.side_yard[kind])
+        if question is not None:
+            return question
     row = _yard_row(facts, role, status, shown, required, detail=detail)
     _explain_yard_height(row, rules.side_yard[kind], shown, len(part_gaps) > 1)
     return row
@@ -1888,6 +1902,11 @@ def _rear_row(facts, record, record_close, gap, shared, touching, parts):
     part_gaps = _part_gaps(gap, parts, facts.alleys, credit_alleys=True)
     status, required, detail, shown = _judge_yard(record, record_close, "rear", "Rear", gap,
                                                   part_gaps, rear_yard)
+    if status == PASSES:
+        question = _yard_if_read_otherwise(facts, record_close, "rear", ("rear", "Rear"),
+                                           part_gaps, rear_yard)
+        if question is not None:
+            return question
     explanation = None
     if shown.alley_credit:
         credited = shown.gap + shown.alley_credit
@@ -1990,6 +2009,29 @@ def _judge_yard(record, record_close, name, label, gap, part_gaps, yard):
     if result[0] == CLOSE:
         record_close(name, shortfall, close_text)
     return result
+
+
+def _yard_if_read_otherwise(facts, record_close, role, names, part_gaps, yard) -> RuleResult | None:
+    """A too-close-to-call row for a yard that passes only under one reading of the rules, or None.
+
+    A roof the ordinance can be read as measuring higher would need a deeper
+    yard. `names` are the yard's key and label for `record_close`.
+    """
+    short = []
+    for part in part_gaps:
+        credited = part.gap + part.alley_credit
+        for reading in part.roof.other_readings:
+            needed = yard.required(reading.height)
+            if needed > yard.minimum and judge(credited, needed, DISTANCE_MARGIN, "min") != PASSES:
+                short.append((needed - credited, needed, part, reading))
+    if not short:
+        return None
+    shortfall, needed, part, reading = max(short, key=lambda found: found[0])
+    name, label = names
+    explanation = yard_other_reading_explanation(
+        label, part.gap, part.alley_credit, needed, reading)
+    record_close(name, shortfall, explanation)
+    return _yard_row(facts, role, CLOSE, part, needed, detail="may need", explanation=explanation)
 
 
 def _check_yards_without_front(facts, findings, homes):
@@ -2577,6 +2619,11 @@ def _check_accessory_sizes(facts, findings):
         part, measured = max(measures, key=lambda measure: measure[1])
         row.measured, row.buildings = measured, [part.index]
         status = judge(measured, limit, slack, "max", relative)
+        higher = max((reading.height for reading in principal.other_readings), default=0.0) \
+            if rule == "accessory_height" else 0.0
+        if status == FAILS and higher > limit and judge(measured, higher, slack, "max") != FAILS:
+            # The house itself may count as taller, so this is no clear break.
+            status = CLOSE
         show = _feet if unit == "ft" else _square_feet
         if status == FAILS:
             row.status = FAILS
@@ -2710,9 +2757,22 @@ def _check_height(facts, findings, older_lot=False):
         if note:
             _add_older_lot_note(row, note)
         return
-    tallest, estimate, limits, area = max(
-        candidates, key=lambda found: (found[1].height - min(l.feet for l in found[2]),
-                                       found[1].height, found[3] is not None))
+    def result(found):
+        return judge(found[1].height, min(each.feet for each in found[2]),
+                     _height_slack(found[1]), "max")
+
+    # Homes get different slack, so the one furthest over isn't always the worst.
+    chosen = max(candidates, key=lambda found: (
+        _STATUS_RANK[result(found)], found[1].height - min(each.feet for each in found[2]),
+        found[1].height, found[3] is not None))
+    other_reading = None
+    if result(chosen) == PASSES:
+        questions = [question for found in candidates
+                     if (question := _over_limit_if_read_otherwise(facts, found, older_lot))]
+        if questions:
+            _, reading, limit, chosen = max(questions, key=lambda question: question[0])
+            other_reading = other_reading_explanation(reading, limit)
+    tallest, estimate, limits, area = chosen
     on_map = area is not None and area.height is not None
     # On a tie the earlier limit (the zone's) is named as the one that sets it.
     deciding = min(limits, key=lambda limit: limit.feet)
@@ -2732,7 +2792,9 @@ def _check_height(facts, findings, older_lot=False):
     if row.status == FAILS:
         findings.reasons.append(Reason(
             "height", f"Too tall: about {_feet(height)}{measured}, but {deciding.allows}."))
-    if row.status == PASSES and (missing_plan or missing_height):
+    if other_reading:
+        row.status = CLOSE
+    elif row.status == PASSES and (missing_plan or missing_height):
         row.status = NOT_CHECKED
     others = [(other.source, other.feet) for other in limits if other is not deciding]
     higher = rules.pitched_roof_height.get(kind)
@@ -2750,18 +2812,13 @@ def _check_height(facts, findings, older_lot=False):
             roof_rule = pitched_roof_height_explanation(
                 rules.label, usual, higher, whole_roof == FLAT,
                 height if under_usual == FAILS else None)
-    if row.status in (FAILS, CLOSE):
+    if row.status in (FAILS, CLOSE) and not other_reading:
         _note_height_permit(row, candidates)
-    other_reading = None
-    if row.status == CLOSE:
+    if other_reading:
+        findings.close_calls.append(Reason("height", other_reading))
+    elif row.status == CLOSE:
         _add_close_call(findings, "height",
                         f"About {_feet(height)} tall{measured}; {deciding.allows}.")
-    elif row.status == PASSES:
-        over = _over_limit_if_read_otherwise(candidates)
-        if over is not None:
-            row.status = CLOSE
-            other_reading = other_reading_explanation(*over)
-            findings.close_calls.append(Reason("height", other_reading))
     row.explanation = " ".join(filter(None, [
         note,
         "Some building heights are unknown." if missing_height else None,
@@ -2773,22 +2830,23 @@ def _check_height(facts, findings, older_lot=False):
         other_reading or close_explanation(row)]))
 
 
-def _over_limit_if_read_otherwise(candidates: list) -> tuple[str, float, float] | None:
-    """The home furthest over a limit under the ordinance's other reading, or None.
+def _over_limit_if_read_otherwise(facts, found: tuple, older_lot: bool) -> tuple | None:
+    """How far over its limit a home would be under the ordinance's other readings, or None.
 
-    Outside the zones where dormers must be wide to count, section 2-154(D)
-    can be read as counting any dormer, and the section doesn't say how to
-    measure a roof that slopes one way. Returns the reading, the height it
-    gives and the limit. `candidates` are the (home, height, limits, map
-    area) the height check weighed.
+    `found` is the (home, height, limits, map area) the height check weighed.
+    A reading that makes the roof a flat one brings the limit for flat roofs.
+    Returns how far over it is, the reading, the limit and `found`.
     """
+    home, estimate, limits, area = found
     over = []
-    for _, estimate, limits, _ in candidates:
+    for reading in estimate.other_readings:
+        if reading.flat:
+            limits = _height_limits(replace(facts, height_map=area), home, older_lot,
+                                    replace(estimate.tallest, shape=FLAT))
         limit = min(each.feet for each in limits)
-        if estimate.other_reading and estimate.other_reading[0] > limit:
-            height, reading = estimate.other_reading
-            over.append((reading, height, limit))
-    return max(over, key=lambda found: found[1] - found[2], default=None)
+        if reading.height > limit:
+            over.append((reading.height - limit, reading, limit, found))
+    return max(over, key=lambda each: each[0], default=None)
 
 
 def _note_height_permit(row: RuleResult, candidates: list) -> None:
@@ -3003,13 +3061,20 @@ def _check_height_near_street(facts, findings):
         return
     worst = max(gaps, key=lambda gap: (gap.over, gap.roof.height))
     several = len({id(gap.roof) for gap in gaps}) > 1
+    slack = STREET_HEIGHT_RATIO * CENTERLINE_MARGIN
+    question = None
+    if judge(worst.roof.height, worst.allowed, slack, "max") == PASSES:
+        over = [(reading.height - gap.allowed, reading, gap) for gap in gaps
+                for reading in gap.roof.other_readings if reading.height > gap.allowed]
+        if over:
+            _, question, worst = max(over, key=lambda found: found[0])
     label = worst.street.label
     row.status, row.measured, row.required = PASSES, worst.roof.height, worst.allowed
     row.detail = f"{_feet(worst.distance)} from the center of {label}"
     row.shapes = {"gap": worst.line, "part": worst.roof.outline}
     row.buildings = [i for i, outline in enumerate(facts.all_buildings)
                      if outline.equals(worst.home.shape)][:1]
-    row.status = judge(worst.roof.height, worst.allowed, STREET_HEIGHT_RATIO * CENTERLINE_MARGIN, "max")
+    row.status = judge(worst.roof.height, worst.allowed, slack, "max")
     which = (f"the part of the home about {_feet(worst.roof.height)} tall is" if several
              else f"the home, about {_feet(worst.roof.height)} tall, is")
     where = (f"{which} about {_feet(worst.distance)} from the center of {label}; at most "
@@ -3017,16 +3082,21 @@ def _check_height_near_street(facts, findings):
     if row.status == FAILS:
         findings.reasons.append(Reason("height", f"Too tall this close to the street: {where}"))
     missing_height = _missing_home_height(facts, known)
-    if row.status == PASSES and (unplaced or missing_height):
+    why_close = None
+    if question:
+        row.status, row.measured = CLOSE, question.height
+        why_close = other_reading_explanation(question, worst.allowed)
+        findings.close_calls.append(Reason("height", f"Height near {label}: {why_close}"))
+    elif row.status == PASSES and (unplaced or missing_height):
         row.status = NOT_CHECKED
-    if row.status == CLOSE:
+    elif row.status == CLOSE:
         _add_close_call(findings, "height", where[0].upper() + where[1:])
     row.explanation = " ".join(filter(None, [
         "Some building heights are unknown." if missing_height else None,
         height_near_street_explanation(worst.roof, worst.distance, worst.allowed, label,
                                        worst.street.far is not None, several),
         unplaced_note,
-        close_explanation(row)]))
+        why_close or close_explanation(row)]))
 
 
 def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:

@@ -31,7 +31,14 @@ themselves.
 - **Dormers (owner).** In the zones section 2-154(D) lists, dormers wider than
   30% of the roof move the measurement up. Elsewhere the wording can be read as
   counting any dormer, so a home whose answer would change is "too close to
-  call".
+  call". That holds for yards and for height near the street as well.
+- **Widths near 30% are "too close to call" too.** The scan's widths are good to
+  a foot or two for each dormer, so only dormers over 45% of the whole roof are
+  surely wide. A side that is just gentler than the other is never surely a
+  dormer.
+- **Roofs the ordinance doesn't mention get the same treatment:** a slope that
+  goes one way, one so gentle it could be called flat, and a top that is partly
+  flat. If the roof would then count as flat, the limit for flat roofs applies.
 - **Homes built in 2022 or later keep the guess.** Nearly every home the city
   dates to 2023 or later shows as bare ground.
 - **Ground is the average along the walls,** not the middle value in a ring.

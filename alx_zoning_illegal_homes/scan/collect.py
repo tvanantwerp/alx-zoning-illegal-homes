@@ -45,7 +45,7 @@ def _measure_home(outline, sections: list, apartment: bool, points) -> dict:
         return row
     return row | {"height": found.peak, "eaves": found.eaves, "shape": found.shape,
                   "ordinance_height": found.height,
-                  "dormers": max(face.dormer_share for face in roof.faces)}
+                  "dormers": found.tallest.dormer_share}
 
 
 def _measure_block(jobs: list[tuple], names: list[str], bounds: tuple) -> list[dict]:

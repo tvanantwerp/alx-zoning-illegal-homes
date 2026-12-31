@@ -226,13 +226,18 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   halfway up its upper slope and a mansard roof at its top. In R-20, R-12, R-8,
   R-5 and R-2-5, and for houses and two-unit houses in RA and RB outside the
   historic districts, dormers wider in total than 30% of the roof move the
-  measurement up to halfway between their eaves and the peak. Elsewhere the
-  ordinance can be read as counting any dormer. It also doesn't say how to
-  measure a roof that slopes only one way, or one whose top is partly flat and
-  partly sloped. In these cases the map measures the main roof halfway up, and
-  calls a home too close to call when the higher reading would put it over its
-  limit. Where the city's peak is more than 2 ft from the scan's, the pop-up
-  gives both.
+  measurement up to halfway between their eaves and the peak. The map adds up
+  the dormers on each side and compares them with the width of the whole roof.
+  Widths from the scan are rough, so it counts dormers as wide only above 45%
+  and as narrow only below 20%. Some roofs can be read more than one way.
+  Outside those zones the ordinance can be read as counting any dormer. It also
+  doesn't say how to measure a roof that slopes only one way, one so gentle it
+  could be called flat, or one whose top is partly flat and partly sloped. In
+  all these cases, and for dormers between 20% and 45%, the map measures the
+  main roof halfway up. It then calls the home too close to call when the
+  higher reading would put it over its height limit, or would need a deeper
+  yard than it has. Where the city's peak is more than 2 ft from the scan's,
+  the pop-up gives both.
 
   For homes the scan doesn't show clearly, and those the city dates to 2022 or
   later, the map uses the city's 3D data. That gives only the peak, so the map
@@ -588,9 +593,10 @@ Other details that matter:
   taller one. The scan has too few points on these thin walls to measure them
   well, so the map leaves them all out. In a test of 318 flat roofs, about 3%
   seemed to have a parapet over 3 ft. Small or shallow dormers can be missed,
-  dormers whose front carries straight on up from the wall below aren't told
-  apart from a wing's gable, and where a roof's sides have eaves at different
-  heights the map averages them. It also can't see changes made since December
+  and dormers whose front carries straight on up from the wall below aren't
+  told apart from a wing's gable. Where a roof's sides have eaves at different
+  heights the map averages them, so on a roof cut up by many gables the height
+  can be a few feet off. The scan also can't see changes made since December
   2022 that leave a home's outline alone, such as an added story.
 - For homes measured from the city's 3D building layer instead, that layer
   draws each part of a building as a flat-topped block as tall as its peak, so

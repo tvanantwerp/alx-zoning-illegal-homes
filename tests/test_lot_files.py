@@ -9,7 +9,7 @@ from alx_zoning_illegal_homes.mapper.checks import Home, LotFacts, Outbuilding, 
 from alx_zoning_illegal_homes.mapper.lot_files import lot_drawing, replace_lot_files, write_lot_files
 from alx_zoning_illegal_homes.mapper.lot_lines import classify
 from alx_zoning_illegal_homes.mapper.rules import ZONES
-from tests.helpers import gable_faces
+from tests.helpers import flat_face, gable_faces
 
 SOUTH = ("MAIN", LineString([(-300, -25), (500, -25)]))
 
@@ -236,3 +236,11 @@ def test_roof_is_cut_to_the_part_of_the_building_on_the_lot():
     xs, heights = [x for x, _, _ in face[0]], [z for _, _, z in face[0]]
     assert max(xs) - min(xs) == pytest.approx(15)
     assert min(heights) == 20 and max(heights) == pytest.approx(27.5)
+
+
+def test_a_chimney_is_drawn_no_taller_than_the_measured_peak():
+    building = box(20, 20, 60, 80)
+    facts = facts_for(box(0, 0, 100, 100), building=building)
+    facts.homes[0].roof = [*gable_faces(building, 20, 30), flat_face(box(30, 30, 35, 36), 95)]
+    drawn = lot_drawing(7, record_for(facts), facts)["buildings"][0]
+    assert drawn["height"] == 30

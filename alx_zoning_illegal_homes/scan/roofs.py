@@ -78,9 +78,9 @@ MIN_DORMER_WIDTH = 3.5
 MIN_DORMER_SQUARES = 9
 # A 40 degree roof rises 1.3 ft from one square to the next.
 MAX_DORMER_STEP = 1.3
-# How far above the eaves a dormer's front must start, so that a cross gable,
+# How far in from the eaves a dormer's front must stand, so that a cross gable,
 # whose wall runs down to the ground, isn't taken for one.
-DORMER_ABOVE_EAVES = 1.5
+DORMER_SETBACK = 2.5
 
 # How far past a face's top edge to look for more roof, and how much lower it may be.
 PAST_TOP = 4.5
@@ -410,12 +410,16 @@ class _Faces:
         s = self.squares
         area = (self.label >= 0).sum()
         middle = {face: np.median(s.height[self.label == face]) for face in self.planes}
-        for face in sorted(middle, key=middle.get, reverse=True):
-            mine = self.label == face
-            rest = max((height for other, height in middle.items()
-                        if other != face and other in self.planes), default=np.inf)
-            if mine.sum() < MAX_FLOATING_SHARE * area and middle[face] > rest + FLOATING_RISE:
-                self.drop(face)
+        floating, highest = 0, sorted(middle, key=middle.get, reverse=True)
+        for count, (face, below) in enumerate(zip(highest, highest[1:]), start=1):
+            floating += (self.label == face).sum()
+            if floating >= MAX_FLOATING_SHARE * area:
+                break
+            if middle[face] > middle[below] + FLOATING_RISE:
+                # Treetops at several heights float together above the same gap.
+                for treetop in highest[:count]:
+                    if treetop in self.planes:
+                        self.drop(treetop)
 
     def share_out(self, limit: float, rounds: int, everywhere: bool = False) -> None:
         """Give squares with no face to the neighboring face that fits best.
@@ -481,9 +485,10 @@ def _is_smooth(height: np.ndarray, patch) -> bool:
 
 
 def _dormers_on(faces: _Faces, face: int, eaves: float, top: float) -> tuple[float, float | None]:
-    """The width of a sloped face's dormers as a share of its own, and their eaves' height.
+    """The width of a sloped face's dormers together, and their eaves' height.
 
     A dormer rises out of the face part of the way up and ends below its top.
+    A raised patch that reaches down to the eaves is a cross gable or a wing.
     """
     s = faces.squares
     a, b, _ = faces.planes[face]
@@ -493,22 +498,21 @@ def _dormers_on(faces: _Faces, face: int, eaves: float, top: float) -> tuple[flo
     sideways = (s.across * a - s.along * b) / rise
     mine = faces.label == face
     left, right = np.percentile(sideways[mine], [1, 99])
-    width = right - left + SQUARE
     level = faces.level(face, ...)
     above = ((s.height > level + DORMER_RISE) & (s.height < top + 0.8)
-             & (level > eaves + 0.8) & (level < top - 0.8)
+             & (level > eaves - 1.0) & (level < top - 0.8)
              & (sideways >= left) & (sideways <= right))
     found = []
     for patch in _patches(above):
         wide = np.ptp(sideways[patch]) + SQUARE
         if (len(patch[0]) >= MIN_DORMER_SQUARES and wide >= MIN_DORMER_WIDTH
-                and level[patch].min() >= eaves + DORMER_ABOVE_EAVES
+                and (level[patch].min() - eaves) / rise >= DORMER_SETBACK
                 and _is_smooth(s.height, patch)):
             found.append((wide, float(np.percentile(s.height[patch], 10))))
     if not found:
         return 0.0, None
     widths, lows = np.transpose(found)
-    return float(min(widths.sum() / width, 1.0)), float(np.average(lows, weights=widths))
+    return float(widths.sum()), float(np.average(lows, weights=widths))
 
 
 def _heights_around(squares: _Squares, points: np.ndarray, ground: float) -> dict[tuple, float]:

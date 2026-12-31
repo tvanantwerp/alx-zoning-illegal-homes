@@ -33,8 +33,8 @@ class Face:
     `shape` is its outline on the city's grid, with each corner's height
     above the ground. `slope` is in degrees, and `uphill` is the direction
     it rises toward, in degrees counterclockwise from east. `eaves` and
-    `top` are the heights of its low and high edges. `dormer_share` is the
-    width of the dormers on it as a share of its own, and `dormer_eaves` how
+    `top` are the heights of its low and high edges. `dormer_width` is the
+    width of all the dormers on it together, in feet, and `dormer_eaves` how
     high those dormers' eaves are. `ends_high` means nothing carries on past
     its top edge, as with a roof that slopes one way.
     """
@@ -44,7 +44,7 @@ class Face:
     uphill: float
     eaves: float
     top: float
-    dormer_share: float = 0.0
+    dormer_width: float = 0.0
     dormer_eaves: float | None = None
     ends_high: bool = False
 
@@ -71,7 +71,7 @@ def write_faces(homes: list[tuple], path: Path = FACES_PATH) -> None:
         if faces:
             lines.append(json.dumps([x, y, area, [
                 [_rings(face.shape, x, y), round(face.slope, 1), round(face.uphill),
-                 round(face.eaves, 1), round(face.top, 1), round(face.dormer_share, 2),
+                 round(face.eaves, 1), round(face.top, 1), round(face.dormer_width, 1),
                  None if face.dormer_eaves is None else round(face.dormer_eaves, 1),
                  int(face.ends_high)] for face in faces]], separators=(",", ":")))
     path.write_bytes(lzma.compress(("\n".join(lines) + "\n").encode()))
