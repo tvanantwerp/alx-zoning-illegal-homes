@@ -77,7 +77,7 @@ def test_files_outside_the_page_folder_are_not_served(server):
         assert error.value.code == 404
 
 
-def test_two_quick_answers_keep_the_last(server):
+def test_two_quick_answers_leave_one_whole_answer(server):
     _, folder, url = server
     threads = [threading.Thread(target=_post, args=(url, {"id": "a", "answer": choice}))
                for choice in ("Laser scan", "City's data")]

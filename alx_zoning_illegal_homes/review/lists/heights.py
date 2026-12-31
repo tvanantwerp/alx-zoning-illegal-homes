@@ -18,7 +18,8 @@ from datetime import date
 import geopandas as gpd
 import pandas as pd
 
-from alx_zoning_illegal_homes.mapper.analyze import analyze
+from alx_zoning_illegal_homes.mapper import loader
+from alx_zoning_illegal_homes.mapper.analyze import analyze, lots_with_buildings
 from alx_zoning_illegal_homes.scan.heights import (DIFFERS, FILLED_TYPE, ONLY_CITY, load_table,
                                                    match_table)
 
@@ -94,8 +95,28 @@ KINDS = (
 
 
 def changed_lots(base: gpd.GeoDataFrame, switched: gpd.GeoDataFrame) -> list[int]:
-    """The lots whose status differs between the two runs."""
+    """The lots whose status differs between the two runs.
+
+    Raises ValueError when the runs don't number the same lots the same way,
+    which would pair up different lots.
+    """
+    if not (base.index.equals(switched.index)
+            and base.geometry.geom_equals(switched.geometry).all()):
+        raise ValueError("The two runs didn't divide the city into the same lots.")
     return base.index[base["status"] != switched["status"]].tolist()
+
+
+def row_lots(targets: pd.Series, buildings: gpd.GeoDataFrame,
+             placed: pd.DataFrame) -> pd.DataFrame:
+    """Each switched row with every lot its building stands on, as "row" and "lot_id".
+
+    `targets` maps a building's label to its row, and `placed` is the
+    analysis's placement of buildings on lots. A building drawn across several
+    lots, such as a row of townhouses, stands on each of them.
+    """
+    ids = pd.DataFrame({"building_id": buildings.loc[targets.index, "building_id"].values,
+                        "row": targets.values})
+    return ids.merge(placed[["building_id", "lot_id"]], on="building_id")[["row", "lot_id"]]
 
 
 def _lot_answers(results, lot_id) -> tuple[str, list[str]]:
@@ -103,24 +124,34 @@ def _lot_answers(results, lot_id) -> tuple[str, list[str]]:
     return lot["status"], list(lot["reasons"]) + list(lot["close_reasons"])
 
 
-def items_for(kind: Kind, rows: pd.DataFrame, base: gpd.GeoDataFrame,
+def items_for(kind: Kind, rows: pd.DataFrame, on: pd.DataFrame, base: gpd.GeoDataFrame,
               switched: gpd.GeoDataFrame) -> list[dict]:
-    """One item for each lot that holds some of `rows` and whose status changed."""
+    """One item for each lot that a switched building stands on and whose status changed.
+
+    `on` pairs each of `rows` with the lots its building stands on (see `row_lots`).
+    An item's id is the kind and the first building's center. When that building
+    stands on several lots, the lot's own center is added, so each lot's item
+    keeps its own answer.
+    """
     changed = set(changed_lots(base, switched))
-    points = gpd.GeoDataFrame(rows.reset_index(drop=True),
-                              geometry=gpd.points_from_xy(rows["x"], rows["y"]), crs=base.crs)
-    placed = gpd.sjoin(points, base[["geometry"]], predicate="within")
-    placed = placed[placed["index_right"].isin(changed)]
-    lon_lat = placed.geometry.to_crs("EPSG:4326")
+    on = on[on["lot_id"].isin(changed)]
+    lots_per_row = on.groupby("row")["lot_id"].nunique()
     other = SCAN if kind.map_uses == CITY else CITY
     items = []
-    for lot_id, group in placed.sort_values(["x", "y"]).groupby("index_right", sort=False):
+    for lot_id, pairs in on.groupby("lot_id"):
+        group = rows.loc[pairs["row"].unique()].sort_values(["x", "y"])
         first = group.iloc[0]
+        point = gpd.GeoSeries(gpd.points_from_xy([first["x"]], [first["y"]]), crs=base.crs)
+        lon_lat = point.to_crs("EPSG:4326").iloc[0]
+        item_id = f"{kind.name}:{first['x']:.1f},{first['y']:.1f}"
+        if lots_per_row[group.index[0]] > 1:
+            center = base.geometry.loc[lot_id].representative_point()
+            item_id += f"@{center.x:.0f},{center.y:.0f}"
         shown = [kind.values(row) for _, row in group.iterrows()]
         now, now_reasons = _lot_answers(base, lot_id)
         then, then_reasons = _lot_answers(switched, lot_id)
         items.append({
-            "id": f"{kind.name}:{first['x']:.1f},{first['y']:.1f}",
+            "id": item_id,
             "kind": kind.name,
             "address": base.loc[lot_id, "address"],
             "lot_id": int(lot_id),
@@ -128,8 +159,8 @@ def items_for(kind: Kind, rows: pd.DataFrame, base: gpd.GeoDataFrame,
             "values": {source: "; ".join(v[source] for v in shown) for source in (CITY, SCAN)},
             "status": {kind.map_uses: now, other: then},
             "reasons": {kind.map_uses: now_reasons, other: then_reasons},
-            "lat": round(lon_lat.loc[group.index[0]].y, 6),
-            "lon": round(lon_lat.loc[group.index[0]].x, 6),
+            "lat": round(lon_lat.y, 6),
+            "lon": round(lon_lat.x, 6),
             "ground": float(first["ground"]),
         })
     return items
@@ -140,18 +171,30 @@ def build() -> dict:
     table = load_table()
     base = analyze()
     items = []
+    placed = None
     for kind in KINDS:
         rows = kind.rows(table)
         used = {}
 
         def switch(buildings, kind=kind, rows=rows, used=used):
-            targets = kind.targets(buildings, match_table(buildings, rows))
-            used["rows"] = rows.loc[sorted(set(targets.values))]
-            return kind.switch(buildings, targets, table)
+            used["buildings"] = buildings
+            used["targets"] = kind.targets(buildings, match_table(buildings, rows))
+            return kind.switch(buildings, used["targets"], table)
 
         switched = analyze(switch=switch)
-        found = items_for(kind, used["rows"], base, switched)
-        print(f"{kind.question}: {len(rows)} conflicts, {len(found)} lots change")
+        if placed is None:
+            # Every run loads the same buildings, so they are placed the way the
+            # first run placed them.
+            placed = lots_with_buildings(loader.load_lots(), used["buildings"])[1]
+        on = row_lots(used["targets"], used["buildings"], placed)
+        found = items_for(kind, rows, on, base, switched)
+        changed = changed_lots(base, switched)
+        listed = {item["lot_id"] for item in found}
+        print(f"{kind.question}: {len(rows)} conflicts, {len(changed)} lots change, "
+              f"{len(found)} listed")
+        if len(changed) > len(listed):
+            print(f"  {len(changed) - len(listed)} lots change without a switched building "
+                  "of their own, likely through a neighbor's roof. They aren't listed.")
         items.extend(found)
     return {
         "name": "heights",

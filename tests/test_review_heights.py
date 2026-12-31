@@ -30,6 +30,11 @@ def _table(*rows):
     return pd.DataFrame([_row(**row) for row in rows])
 
 
+def _on(*pairs):
+    """Which lot each row's building stands on, as (row, lot) pairs."""
+    return pd.DataFrame(pairs, columns=["row", "lot_id"])
+
+
 def _buildings(kinds, is_home):
     return gpd.GeoDataFrame(
         {"BTYPE": kinds, "height": 9.0, "height_from_scan": False, "is_home": is_home,
@@ -88,12 +93,12 @@ def test_home_switch_empties_only_home_roofs():
 
 def test_item_keys_status_by_source():
     base, switched = _results(["ok"]), _results(["illegal"], [["Too tall."]])
-    garage = heights.items_for(KINDS["garage-height"], _table({}), base, switched)[0]
+    garage = heights.items_for(KINDS["garage-height"], _table({}), _on((0, 0)), base, switched)[0]
     assert garage["status"] == {CITY: "ok", SCAN: "illegal"}
     assert garage["reasons"] == {CITY: [], SCAN: ["Too tall."]}
     assert garage["values"] == {CITY: "9 ft", SCAN: "16.3 ft"}
     home_rows = _table({"type": "Townhouse", "city_height": 34.0, "scan_height": 38.24})
-    home = heights.items_for(KINDS["home-height"], home_rows, base, switched)[0]
+    home = heights.items_for(KINDS["home-height"], home_rows, _on((0, 0)), base, switched)[0]
     assert home["status"] == {CITY: "illegal", SCAN: "ok"}
     assert home["values"] == {CITY: "Peak 34 ft", SCAN: "Peak 38.2 ft"}
 
@@ -101,22 +106,22 @@ def test_item_keys_status_by_source():
 def test_missing_garage_values_say_no_building():
     rows = _table({"label": "only city", "reading": "no building there", "scan_height": None,
                    "city_height": 12.0})
-    item = heights.items_for(KINDS["missing-garage"], rows, _results(["illegal"]),
-                             _results(["ok"]))[0]
+    item = heights.items_for(KINDS["missing-garage"], rows, _on((0, 0)),
+                             _results(["illegal"]), _results(["ok"]))[0]
     assert item["values"] == {CITY: "12 ft", SCAN: "No building"}
 
 
 def test_lots_whose_status_stays_are_left_out():
     rows = _table({}, {"x": 250.0})
-    items = heights.items_for(KINDS["garage-height"], rows, _results(["ok", "ok"]),
-                              _results(["illegal", "ok"]))
+    items = heights.items_for(KINDS["garage-height"], rows, _on((0, 0), (1, 1)),
+                              _results(["ok", "ok"]), _results(["illegal", "ok"]))
     assert [item["address"] for item in items] == ["1 A ST"]
 
 
 def test_two_rows_on_one_lot_make_one_item():
     rows = _table({"x": 30.0, "scan_height": 15.0}, {"x": 20.0})
-    items = heights.items_for(KINDS["garage-height"], rows, _results(["ok"]),
-                              _results(["illegal"]))
+    items = heights.items_for(KINDS["garage-height"], rows, _on((0, 0), (1, 0)),
+                              _results(["ok"]), _results(["illegal"]))
     assert len(items) == 1
     assert items[0]["id"] == "garage-height:20.0,50.0"
     assert items[0]["values"] == {CITY: "9 ft; 9 ft", SCAN: "16.3 ft; 15 ft"}
@@ -127,7 +132,7 @@ def test_item_id_is_kind_and_rounded_center():
     lot = box(11869400, 6981000, 11869430, 6981030)
     base = _results(["ok"]).set_geometry([lot], crs="EPSG:2283")
     switched = _results(["illegal"]).set_geometry([lot], crs="EPSG:2283")
-    item = heights.items_for(KINDS["garage-height"], rows, base, switched)[0]
+    item = heights.items_for(KINDS["garage-height"], rows, _on((0, 0)), base, switched)[0]
     assert item["id"] == "garage-height:11869414.7,6981019.9"
     assert item["lat"] == pytest.approx(38.8, abs=0.1)
     assert item["lon"] == pytest.approx(-77.1, abs=0.1)
@@ -141,3 +146,32 @@ def test_rebuilding_keeps_answers(tmp_path):
     write_list({"name": "t", "items": []}, tmp_path)
     assert answers.read_bytes() == b'{"x": {"answer": "Laser scan"}}'
     assert (tmp_path / "items.json").exists()
+
+
+def test_a_building_across_two_lots_lists_each_lot_that_changes():
+    rows = _table({"type": "Townhouse", "x": 100.0, "city_height": 30.0, "scan_height": 40.0})
+    items = heights.items_for(KINDS["home-height"], rows, _on((0, 0), (0, 1)),
+                              _results(["ok", "ok"]), _results(["illegal", "close"]))
+    assert [item["address"] for item in items] == ["1 A ST", "2 B ST"]
+    assert len({item["id"] for item in items}) == 2
+    assert all(item["id"].startswith("home-height:100.0,50.0@") for item in items)
+
+
+def test_a_building_on_one_lot_keeps_the_plain_id():
+    item = heights.items_for(KINDS["garage-height"], _table({}), _on((0, 0)),
+                             _results(["ok"]), _results(["illegal"]))[0]
+    assert item["id"] == "garage-height:50.0,50.0"
+
+
+def test_rows_are_placed_where_the_analysis_placed_their_buildings():
+    buildings = _buildings(["Townhouse", "Garage or shed"], [True, False])
+    buildings["building_id"] = [7, 8]
+    placed = pd.DataFrame({"building_id": [7, 7, 8], "lot_id": [0, 1, 1]})
+    on = heights.row_lots(pd.Series({0: 3, 1: 4}), buildings, placed)
+    assert sorted(map(tuple, on[["row", "lot_id"]].values.tolist())) == [(3, 0), (3, 1), (4, 1)]
+
+
+def test_runs_that_number_lots_differently_are_refused():
+    moved = _results(["ok", "illegal"]).set_geometry(LOTS[::-1], crs="EPSG:2283")
+    with pytest.raises(ValueError):
+        heights.changed_lots(_results(["ok", "ok"]), moved)

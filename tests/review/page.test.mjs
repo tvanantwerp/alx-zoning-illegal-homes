@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { earthLink, choices, rowHtml, progress, changedSinceAnswered, orphans }
+import { earthLink, choices, rowHtml, progress, changedSinceAnswered, orphans, inOrder }
   from "../../alx_zoning_illegal_homes/review/page/review.js";
 
 const CITY = "City's data", SCAN = "Laser scan";
@@ -51,4 +51,17 @@ test("flags an answer whose values changed", () => {
 test("lists answers whose item is gone", () => {
   assert.deepEqual(orphans(review, { b: { answer: SCAN }, gone: { answer: CITY } }),
                    [["gone", { answer: CITY }]]);
+});
+test("saves for one row run one after another, in the order they were made", async () => {
+  const done = [];
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const first = inOrder("row", async () => { await wait(30); done.push("old pick"); });
+  const second = inOrder("row", async () => { done.push("new pick"); });
+  await Promise.all([first, second]);
+  assert.deepEqual(done, ["old pick", "new pick"]);
+});
+test("a failed save doesn't stop the next one", async () => {
+  const failed = inOrder("row2", async () => { throw new Error("offline"); });
+  await assert.rejects(failed);
+  assert.equal(await inOrder("row2", async () => "saved"), "saved");
 });

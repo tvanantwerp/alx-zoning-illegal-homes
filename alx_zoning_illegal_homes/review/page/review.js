@@ -33,6 +33,15 @@ export function progress(review, answers) {
   return { answered, total: review.items.length };
 }
 
+// Each row's saves wait for the one before, so the file always ends with the
+// last pick, even when a note's save and a new pick leave at the same moment.
+const queues = new Map();
+export function inOrder(key, task) {
+  const run = (queues.get(key) ?? Promise.resolve()).then(task, task);
+  queues.set(key, run.catch(() => {}));
+  return run;
+}
+
 export function orphans(review, answers) {
   const listed = new Set(review.items.map((item) => item.id));
   return Object.entries(answers).filter(([id]) => !listed.has(id));
@@ -103,14 +112,24 @@ async function start() {
     }
   });
 
-  async function save(body, answer) {
+  // Notes save shortly after typing stops, so closing the tab right after
+  // typing doesn't lose one.
+  const NOTE_PAUSE_MS = 800;
+  const noteTimers = new Map();
+  let unsaved = 0;
+
+  function save(body, answer) {
     const id = body.dataset.id;
+    clearTimeout(noteTimers.get(id));
+    noteTimers.delete(id);
+    const note = body.querySelector(".note").value;
     const status = body.querySelector(".saved");
     status.textContent = "Saving…";
-    try {
+    unsaved += 1;
+    return inOrder(id, async () => {
       const response = await fetch("/api/answers", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, answer, note: body.querySelector(".note").value }),
+        body: JSON.stringify({ id, answer, note }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? response.statusText);
@@ -118,20 +137,36 @@ async function start() {
       body.dataset.answered = result.saved ? "yes" : "no";
       status.textContent = result.saved ? "Saved" : "Cleared";
       body.querySelector(".warn")?.remove();
-    } catch (error) {
+    }).catch((error) => {
       status.textContent = `Not saved: ${error.message}`;
-    }
-    showProgress();
+    }).finally(() => {
+      unsaved -= 1;
+      showProgress();
+    });
   }
+
+  function saveNote(body) {
+    const picked = body.querySelector("input[type=radio]:checked");
+    if (picked) save(body, picked.value);
+    else body.querySelector(".saved").textContent = "Pick an answer to save the note";
+  }
+
+  table.addEventListener("input", (event) => {
+    if (!event.target.classList.contains("note")) return;
+    const body = event.target.closest("tbody.item");
+    clearTimeout(noteTimers.get(body.dataset.id));
+    noteTimers.set(body.dataset.id, setTimeout(() => saveNote(body), NOTE_PAUSE_MS));
+  });
+  window.addEventListener("beforeunload", (event) => {
+    if (unsaved || noteTimers.size) event.preventDefault();
+  });
 
   table.addEventListener("change", (event) => {
     const body = event.target.closest("tbody.item");
     if (!body) return;
     if (event.target.type === "radio") save(body, event.target.value);
-    if (event.target.classList.contains("note")) {
-      const picked = body.querySelector("input[type=radio]:checked");
-      if (picked) save(body, picked.value);
-      else body.querySelector(".saved").textContent = "Pick an answer to save the note";
+    if (event.target.classList.contains("note") && noteTimers.has(body.dataset.id)) {
+      saveNote(body);
     }
   });
   table.addEventListener("click", (event) => {

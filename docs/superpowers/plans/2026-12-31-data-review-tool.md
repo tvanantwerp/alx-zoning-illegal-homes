@@ -30,7 +30,7 @@
 2. **The list is rebuilt after answering.** An answer whose item's values changed is flagged on its row. An answer whose item left the list is shown under "No longer in the list", never dropped. Tests: `test_rebuilding_keeps_answers` (Task 2), and `"flags an answer whose values changed"` and `"lists answers whose item is gone"` (Task 5).
 3. **A note with quotes, `<`, `&` or non-English text.** It round-trips through the file unchanged (`ensure_ascii=False`) and is escaped on the page. Tests: `test_note_round_trips_exactly` (Task 3) and `"escapes notes and addresses"` (Task 5).
 4. **Another web page POSTing to the local server.** Requests whose `Origin` isn't the server's own get 403. Test: `test_post_from_another_origin_is_refused` (Task 4).
-5. **The chosen port is already taken, or two quick picks on one row.** The default port is 0, so the system picks a free one and the URL is printed. Writes are serialized with a lock, and the last pick wins. Test: `test_two_quick_answers_keep_the_last` (Task 4).
+5. **The chosen port is already taken, or two quick picks on one row.** The default port is 0, so the system picks a free one and the URL is printed. Writes are serialized with a lock, and the last pick wins. Test: `test_two_quick_answers_leave_one_whole_answer` (Task 4) and `"saves for one row run one after another"` (Task 5).
 
 ---
 
