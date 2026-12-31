@@ -6,13 +6,15 @@ from dataclasses import fields
 from pathlib import Path
 from typing import Callable
 
+import numpy as np
+import shapely
 from geopandas import GeoDataFrame
 from shapely import affinity
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import linemerge
 
 from .checks import LotFacts
-from .heights import roof_parts
+from .heights import MIN_PART_AREA, roof_parts
 from .rule_results import RuleResult
 from .rules import HOME_TYPE_NAMES
 
@@ -126,6 +128,37 @@ def _parts(outline: BaseGeometry, sections: list, height: float, frame) -> list[
     return parts
 
 
+def _cut_face(shape: BaseGeometry, outline: BaseGeometry) -> BaseGeometry:
+    """The part of a sloped roof face inside an outline, with heights from the face's own plane."""
+    corners = shapely.get_coordinates(shape, include_z=True)
+    level = np.column_stack([corners[:, :2] - corners[0, :2], np.ones(len(corners))])
+    plane = np.linalg.lstsq(level, corners[:, 2], rcond=None)[0]
+    cut = shapely.force_3d(shapely.force_2d(shape).intersection(outline))
+
+    def lift(coords):
+        moved = coords[:, :2] - corners[0, :2]
+        return np.column_stack([coords[:, :2], moved @ plane[:2] + plane[2]])
+
+    return shapely.transform(cut, lift, include_z=True)
+
+
+def _roof(faces: list, outline: BaseGeometry, frame) -> list:
+    """A home's roof faces, each a list of rings whose points are [x, y, height].
+
+    Faces are cut to `outline`, since the city sometimes draws one building
+    across two lots.
+    """
+    drawn = []
+    around = outline.buffer(0.5)
+    for face in faces:
+        shape = frame(face.shape if around.covers(face.shape) else _cut_face(face.shape, outline))
+        for part in getattr(shape, "geoms", [shape]):
+            if part.geom_type == "Polygon" and part.area >= MIN_PART_AREA:
+                drawn.append([[[round(value, 1) for value in point] for point in ring.coords[:-1]]
+                              for ring in (part.exterior, *part.interiors)])
+    return drawn
+
+
 def _buildings(facts: LotFacts, frame) -> list[dict]:
     buildings = []
     outbuilding_heights = {building.index: building.height for building in facts.outbuildings}
@@ -142,8 +175,11 @@ def _buildings(facts: LotFacts, frame) -> list[dict]:
             building["floor_area"] = _number(float(home.floor_area))
         sections = (facts.building_sections[index]
                     if index < len(facts.building_sections) else [])
-        parts = _parts(outline, sections, height, frame)
-        if parts:
+        roof = _roof(home.roof, outline, frame) if home is not None and home.roof else []
+        if roof:
+            building["roof"] = roof
+            building["height"] = max(z for face in roof for ring in face for _, _, z in ring)
+        elif parts := _parts(outline, sections, height, frame):
             building["parts"] = parts
         buildings.append(building)
     return buildings
