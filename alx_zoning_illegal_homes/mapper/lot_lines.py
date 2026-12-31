@@ -157,6 +157,13 @@ class LotLines:
     # Pairs of names in `fronts` that are one road whose name changes beside
     # the lot. They meet at no intersection, so they don't make a corner.
     same_road: set[frozenset[str]] = field(default_factory=set)
+    # The street in the lot's address, or None when it isn't known.
+    address_street: str | None = None
+
+    @property
+    def faces_address_street(self) -> bool:
+        """Whether one of the lot's fronts is on the street in its address, when that is known."""
+        return self.address_street is None or _front_named(self.fronts, self.address_street) is not None
 
     @cached_property
     def _front_pair_gaps(self) -> tuple[float, ...]:
@@ -374,7 +381,7 @@ def classify(lot, neighbors, streets, address_street=None) -> LotLines:
     _drop_fronts(by_street, lambda name, group: _faces_where_street_ends(
         name, group, set(by_street) - {name}, street_lines))
 
-    result = LotLines(pieces=pieces)
+    result = LotLines(pieces=pieces, address_street=address_street)
     result.fronts = {
         name: MultiLineString([p.line for p in group])
         for name, group in by_street.items()
@@ -670,17 +677,19 @@ def _extend_fronts_along_curves(pieces):
                     break
 
 
+def _front_named(fronts, street: str | None) -> str | None:
+    """The front on the named street, or None when the lot has none there."""
+    wanted = street.strip().upper() if street else None
+    return next((name for name in fronts if name and name.strip().upper() == wanted), None)
+
+
 def _choose_primary(fronts, address_street):
     """Pick the main street front: the address street, else the shortest.
 
     On a corner lot the narrow end is conventionally the front.
     """
-    if address_street:
-        wanted = address_street.strip().upper()
-        for name in fronts:
-            if name and name.strip().upper() == wanted:
-                return name
-    return min(fronts, key=lambda name: fronts[name].length)
+    return (_front_named(fronts, address_street)
+            or min(fronts, key=lambda name: fronts[name].length))
 
 
 def lot_width_line(lot, lines: LotLines, distance_back: float) -> LineString | None:

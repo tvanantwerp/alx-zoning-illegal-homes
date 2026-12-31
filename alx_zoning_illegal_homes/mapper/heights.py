@@ -50,6 +50,8 @@ from shapely.ops import unary_union
 
 from alx_zoning_illegal_homes.scan.faces import FLAT_SLOPE
 
+from .ridges import ridge_direction
+
 # Roof pieces smaller than this, in square feet, are dropped as slivers.
 MIN_PART_AREA = 5.0
 # A story's height, floor to floor, in feet.
@@ -153,6 +155,8 @@ class RoofHeight:
     rather than a guess. `other_readings` are the other heights the
     ordinance can be read as giving it. `dormer_share` is the width of its
     dormers as a share of the roof's, on the side where that is greatest.
+    `ridge_faces` are the measured faces that rise to its ridge, left empty
+    where they cover too little of the home to speak for its roof.
     """
 
     peak: float
@@ -164,6 +168,25 @@ class RoofHeight:
     measured: bool = False
     other_readings: list[OtherReading] = field(default_factory=list)
     dormer_share: float = 0.0
+    ridge_faces: list = field(default_factory=list)
+
+    @property
+    def ridge(self) -> float | None:
+        """Which way its ridge runs, in degrees counterclockwise from east.
+
+        None when that is unclear, or when the roof could be called flat.
+        """
+        if any(reading.flat for reading in self.other_readings):
+            return None
+        return ridge_direction(self.ridge_faces, self.peak)
+
+    @property
+    def slope(self) -> float | None:
+        """How steep the faces along its ridge are, in degrees, or None when not measured."""
+        if not self.ridge_faces:
+            return None
+        return _weighted([face.slope for face in self.ridge_faces],
+                         [face.shape.area for face in self.ridge_faces])
 
     @property
     def rise(self) -> float | None:
@@ -449,7 +472,8 @@ def _sloped_roof(sloped: list[tuple], pieces: list[tuple], peak: float,
     else:
         why = (f"{SCAN_SHOWS} a sloped roof with eaves about {eaves:.0f} ft up. The zoning "
                "rules measure a gable or hip roof halfway between the eaves and the peak.")
-    found = RoofHeight(peak, height, PITCHED, why + note, eaves=eaves, measured=True)
+    found = RoofHeight(peak, height, PITCHED, why + note, eaves=eaves, measured=True,
+                       ridge_faces=[face for face, _ in main])
     dormers = [] if gambrel else _dormers(main, full_width, sloped)
     found.dormer_share = max((share for share, _, sure in dormers if sure), default=0.0)
     if count_dormers:
@@ -603,6 +627,11 @@ def building_height(home, apartment: bool = False,
                                         "The roof height and shape are unknown.", outline=shape))
     if not estimated:
         return None
+    for roof in estimated:
+        # A small tower, or a treetop taken for a roof, says nothing about the main roof's ridge.
+        over_home = sum(face.shape.intersection(home.shape).area for face in roof.ridge_faces)
+        if over_home < MIN_PEAK_SHARE * home.shape.area:
+            roof.ridge_faces = []
     # On a flat-roofed house or townhouse, a raised part this size is as likely
     # a rooftop room as a stair or elevator penthouse, and a room counts toward height.
     return BuildingHeight(_exclude_rooftop_parts(estimated, home.shape) if apartment

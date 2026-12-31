@@ -258,9 +258,15 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   included. The limit is the lower of the zone's own and the city's height
   district map's, and the pop-up says which one set it. RM, and houses and
   townhouses in CD, allow 35 ft, or 45 ft when the roof's ridge runs
-  parallel to the street and its slope fits the neighbors'. A roof the map
-  takes as flat has no ridge, so it is held to 35 ft; every other roof gets
-  45 ft (see below). W-1 takes its height
+  parallel to the street and its slope fits the neighbors'. The laser scan
+  shows both. A flat roof has no ridge, so it is held to 35 ft, and so is one
+  whose ridge clearly runs across the street. On a corner lot the ridge may run
+  along either street. The ordinance doesn't say how close a slope must be to fit.
+  A home over 35 ft is too close to call when its roof is more than 10 degrees
+  gentler than the gentlest roof within 100 ft, or steeper than the steepest. A
+  flat roof counts as 0 degrees, and with only flat roofs nearby the slope isn't
+  compared. Where the map can't tell which way the ridge runs, a sloped roof
+  gets 45 ft (see below). W-1 takes its height
   from the map; CDX and the CRMU zones take theirs from a small area plan
   the map doesn't have, so only the height district map's limit is checked
   there. In the Potomac River area the map allows 30 ft, and up to 50 ft
@@ -616,14 +622,17 @@ Other details that matter:
   height. A shed that replaced a building covering the same spot since then
   would wrongly get the old one's height. Where the city has a height for a
   garage or shed, the map uses it even when the scan disagrees.
-- In RM, and for houses and townhouses in CD, the map doesn't yet check which
-  way a roof's ridge runs or how steep the roof is, so it can't say whether a
-  sloped roof earns the 45 ft limit. The 3D layer's tallest block is
-  usually the whole main house, not a thin strip along the ridge, and a
-  main house's long side says little about its ridge: many Old Town
-  rowhouses run deep from front to back while their ridges run along the
-  street. So every home the map takes to have a sloped roof gets 45 ft, and
-  its pop-up says it may be held to 35 ft. Flat roofs get 35 ft.
+- In RM, and for houses and townhouses in CD, the map can't always tell whether
+  a sloped roof earns the 45 ft limit. Some roofs have no one ridge, such as
+  pyramids and roofs with a second ridge about as high that runs another way.
+  Some have only one side, and may lean on a taller neighbor's wall. Some aren't
+  clear in the laser scan. At the head of a dead end, the street's line points
+  straight at the home and says little about which way it faces. Some homes
+  face a lane or court the map doesn't know as a street.
+  The map takes that to be possible when a lot doesn't touch the street in its
+  address, when several homes share a lot, and when a home ends a row that runs
+  back from the street. All of these get 45 ft, and the pop-up says the home
+  may be held to 35 ft.
 - When one owner holds both halves of a twin, each half on its own parcel,
   and the city's outline pokes a little over the line between them, the two
   parcels are joined and judged as one lot with a two-unit house on it. In

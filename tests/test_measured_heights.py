@@ -38,8 +38,8 @@ def test_a_home_the_city_has_no_height_for_is_measured():
 @pytest.mark.parametrize("eaves,peak,status", [
     (40, 50, "passes"), (42, 52, "close"), (43, 53, "close"), (44, 54, "fails")])
 def test_a_measured_roof_gets_3_ft_of_slack(eaves, peak, status):
-    # The RM zone allows 45 ft for a sloped roof.
-    _, row, _ = _height_row(height=30, roof=gable_faces(HOUSE, eaves, peak))
+    # The RM zone allows 45 ft for a roof whose ridge runs along the street.
+    _, row, _ = _height_row(height=30, roof=gable_faces(HOUSE, eaves, peak, ridge="east"))
     assert row.required == 45 and row.status == status
 
 
@@ -55,12 +55,12 @@ def test_a_roof_the_scan_shows_as_flat_is_held_to_the_lower_limit():
 
 
 def test_dormers_that_would_tip_the_answer_make_it_too_close_to_call():
-    roof = gable_faces(HOUSE, 38, 50, dormer_width=6, dormer_eaves=46)
+    roof = gable_faces(HOUSE, 38, 50, ridge="east", dormer_width=6, dormer_eaves=46)
     kinds, row, findings = _height_row(height=50, roof=roof)
     assert "height" not in kinds and row.status == "close" and row.measured == 44
     assert [close.kind for close in findings.close_calls] == ["height"]
     assert "That would make it about 48 ft, over the 45 ft limit." in row.explanation
-    lower = gable_faces(HOUSE, 28, 40, dormer_width=6, dormer_eaves=36)
+    lower = gable_faces(HOUSE, 28, 40, ridge="east", dormer_width=6, dormer_eaves=36)
     assert _height_row(height=40, roof=lower)[1].status == "passes"
 
 
@@ -219,7 +219,7 @@ def test_a_one_way_roof_is_held_to_the_flat_roof_limit_as_a_question():
 @pytest.mark.parametrize("slope,status", [(3, "fails"), (6, "close"), (9.8, "close"), (12, "passes")])
 def test_a_gentle_gable_is_not_failed_as_a_flat_roof(slope, status):
     # Read as flat, 41 ft is over the RM zone's 35 ft. Read as a gable, 39.5 ft is under 45.
-    kinds, row, _ = _height_row(height=41, roof=gable_faces(HOUSE, 38, 41, slope=slope))
+    kinds, row, _ = _height_row(height=41, roof=gable_faces(HOUSE, 38, 41, slope=slope, ridge="east"))
     assert row.status == status and ("height" in kinds) == (status == "fails")
 
 
@@ -310,15 +310,15 @@ def _two_homes(first, second, **guessed):
 
 
 def test_the_row_describes_the_home_that_raises_the_question():
-    row = _two_homes(lambda shape: gable_faces(shape, 40, 49),
-                     lambda shape: gable_faces(shape, 36, 48, dormer_width=6, dormer_eaves=46))
+    row = _two_homes(lambda shape: gable_faces(shape, 40, 49, ridge="east"),
+                     lambda shape: gable_faces(shape, 36, 48, ridge="east", dormer_width=6, dormer_eaves=46))
     assert row.status == "close" and row.buildings == [1] and row.measured == 42
     assert "about 47 ft" in row.explanation
 
 
 def test_of_two_questions_the_one_furthest_over_is_shown():
-    row = _two_homes(lambda shape: gable_faces(shape, 38, 50, dormer_width=6, dormer_eaves=42),
-                     lambda shape: gable_faces(shape, 36, 50, dormer_width=6, dormer_eaves=48))
+    row = _two_homes(lambda shape: gable_faces(shape, 38, 50, ridge="east", dormer_width=6, dormer_eaves=42),
+                     lambda shape: gable_faces(shape, 36, 50, ridge="east", dormer_width=6, dormer_eaves=48))
     assert row.buildings == [1] and "about 49 ft" in row.explanation
 
 

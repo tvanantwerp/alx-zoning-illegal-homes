@@ -17,6 +17,8 @@ from . import lot_lines
 from .heights import FLAT, MIN_PART_AREA, BuildingHeight, RoofHeight, building_height
 from .lot_lines import (LotLines, StreetCenterline, front_for_yard, largest_polygon,
                         lot_width, lot_width_line, parallel_shared_walls)
+from .ridges import (ACROSS, has_both_sides, has_other_ridge, line_angles,
+                     neighbors_slope_range, ridge_and_streets)
 from .rule_results import (
     CORNER_NO_REAR, CROSSES_LOT_LINE, FAILS, MAPPING_ERROR, NO_FLOOR_AREA, NO_HEIGHT,
     NO_OUTLINES, NO_REAR_FOUND, NO_RULE, NO_SIDE_LINE, NO_STREET, NOT_CHECKED, NOT_REQUIRED,
@@ -39,7 +41,7 @@ from .rule_results import (
     corner_side_as_rear_explanation,
     historic_front_yard_explanation, no_block_face_explanation,
     no_rule_explanation, other_reading_explanation, outbuildings_explanation, pitched_roof_height_explanation,
-    zone_height_source_explanation,
+    slope_stands_out_explanation, zone_height_source_explanation,
     older_lot_explanation, older_lot_limit_explanation,
     older_rules_explanation, open_space_about, side_count_explanation,
     substandard_lot_explanation, substandard_lot_note,
@@ -264,6 +266,12 @@ class LotFacts:
     # lot's location, as NamedStreetSetbacks keyed by street name.
     street_setbacks: dict = field(default_factory=dict)
     townhouse_development: TownhouseDevelopment | None = None
+    # How steep nearby homes' roofs are on other lots, in degrees, with 0 for
+    # flat ones. Filled in only in zones that compare a roof's slope with them.
+    neighbor_slopes: list[float] = field(default_factory=list)
+    # The measured roof faces of homes on other lots that touch this lot's
+    # homes. Filled in only in the same zones.
+    attached_roofs: list = field(default_factory=list)
 
 
 @dataclass
@@ -2682,10 +2690,10 @@ def _height_limits(facts: LotFacts, home: Home, older_lot: bool,
     Where the zone allows more for a roof whose ridge runs along the street
     (RM, and houses and townhouses in CD), `roof` decides which limit
     applies: the roof of the home's tallest part, as the ordinance measures
-    it, since the limit is on the height of the whole building. A roof the
-    map takes as flat gets the lower limit, since it has no ridge. Every
-    other roof gets the higher one: the map can't see a ridge's direction or
-    a roof's slope.
+    it, since the limit is on the height of the whole building. A flat roof,
+    which has no ridge, and one whose ridge runs across the street get the
+    lower limit. Any other gets the higher one, even where its ridge isn't
+    clear. Its slope is weighed in `_over_limit_if_slope_stands_out`.
     """
     rules = facts.rules
     limits = []
@@ -2699,17 +2707,60 @@ def _height_limits(facts: LotFacts, home: Home, older_lot: bool,
         usual = rules.max_height[facts.home_type]
         higher = rules.pitched_roof_height.get(facts.home_type)
         allows = f"the {rules.label} allows {_feet(usual)}"
-        if higher and roof.shape != FLAT:
+        across = bool(higher) and _ridge_and_streets(facts, home, roof) == ACROSS
+        if higher and roof.shape != FLAT and not across:
             usual, allows = higher, (f"the {rules.label} allows {_feet(higher)} for a roof "
                                      "whose ridge runs along the street")
         elif higher:
+            this_one = "this one's runs across it" if across else "this one looks flat"
             allows += (f" ({_feet(higher)} only for a roof whose ridge runs along the "
-                       "street, and this one looks flat)")
+                       f"street, and {this_one})")
         limits.append(HeightLimit(usual, allows, f"the limit in the {rules.label}"))
     on_map = _map_height_limit(facts, home)
     if on_map is not None:
         limits.append(on_map)
     return limits
+
+
+def _faces_known_street(facts: LotFacts, home: Home) -> bool:
+    """Whether the map can tell that a home faces the street its lot is on.
+
+    It can't when the lot doesn't touch the street in its address, when
+    several homes share the lot, or when the home is the end of a row that
+    runs back from the street. Such homes may face a lane or court that the
+    map doesn't know as a street.
+    """
+    lines = facts.lines
+    if not lines.fronts or not lines.faces_address_street or len(facts.homes) > 1:
+        return False
+    if facts.attached_neighbors is None:
+        return True
+    walls = [np.subtract(*np.asarray(wall.coords)[[-1, 0]]) / wall.length
+             for wall in parallel_shared_walls(home.shape, facts.attached_neighbors)]
+    return not any(abs(wall @ lines.front_direction) > ALONG_FRONT_DIRECTION for wall in walls)
+
+
+def _ridge_and_streets(facts: LotFacts, home: Home, roof: RoofHeight) -> str | None:
+    """Whether a roof's ridge runs along a street the lot faces, across them all, or None when unclear.
+
+    It is unclear when the home may face something other than the street. A
+    ridge is said to run across only when everything agrees: it is square to
+    the front lot line too, since the centerline points straight at a home
+    at the head of a dead end, the roof slopes down on both sides of it, and
+    no other ridge about as high runs another way.
+    """
+    if not _faces_known_street(facts, home):
+        return None
+    lines = facts.lines
+    centers = [angle for center in lines.centerlines.values() for angle in line_angles(center.near)]
+    found = ridge_and_streets(roof.ridge, centers)
+    if found != ACROSS:
+        return found
+    fronts = [angle for front in lines.fronts.values() for angle in line_angles(front)]
+    sure = (ridge_and_streets(roof.ridge, fronts) == ACROSS
+            and has_both_sides(roof.ridge_faces, facts.attached_roofs, roof.ridge)
+            and not has_other_ridge(home.roof, roof.ridge_faces, roof.ridge, roof.peak))
+    return ACROSS if sure else None
 
 
 def _check_height(facts, findings, older_lot=False):
@@ -2768,10 +2819,10 @@ def _check_height(facts, findings, older_lot=False):
     other_reading = None
     if result(chosen) == PASSES:
         questions = [question for found in candidates
-                     if (question := _over_limit_if_read_otherwise(facts, found, older_lot))]
+                     for ask in (_over_limit_if_read_otherwise, _over_limit_if_slope_stands_out)
+                     if (question := ask(facts, found, older_lot))]
         if questions:
-            _, reading, limit, chosen = max(questions, key=lambda question: question[0])
-            other_reading = other_reading_explanation(reading, limit)
+            _, other_reading, chosen = max(questions, key=lambda question: question[0])
     tallest, estimate, limits, area = chosen
     on_map = area is not None and area.height is not None
     # On a tie the earlier limit (the zone's) is named as the one that sets it.
@@ -2801,8 +2852,8 @@ def _check_height(facts, findings, older_lot=False):
     roof_rule = None
     if higher and usual and not older_lot:
         under_usual = judge(height, usual, slack, "max") if limit > usual else None
-        whole_roof = next(found.shape for home, found in known if home is tallest)
-        if whole_roof == "unknown":
+        whole_roof = next(found.tallest for home, found in known if home is tallest)
+        if whole_roof.shape == "unknown":
             roof_rule = (f"The roof shape is unknown. The height limit is {_feet(usual)}, "
                          f"or {_feet(higher)} for a qualifying pitched roof.")
             if under_usual:
@@ -2810,7 +2861,8 @@ def _check_height(facts, findings, older_lot=False):
                 row.status = _verdict_under_either_limit(row.status, under_usual)
         else:
             roof_rule = pitched_roof_height_explanation(
-                rules.label, usual, higher, whole_roof == FLAT,
+                rules.label, usual, higher, whole_roof.shape == FLAT,
+                _ridge_and_streets(facts, tallest, whole_roof), whole_roof.measured,
                 height if under_usual == FAILS else None)
     if row.status in (FAILS, CLOSE) and not other_reading:
         _note_height_permit(row, candidates)
@@ -2835,7 +2887,7 @@ def _over_limit_if_read_otherwise(facts, found: tuple, older_lot: bool) -> tuple
 
     `found` is the (home, height, limits, map area) the height check weighed.
     A reading that makes the roof a flat one brings the limit for flat roofs.
-    Returns how far over it is, the reading, the limit and `found`.
+    Returns how far over it is, a sentence saying so, and `found`.
     """
     home, estimate, limits, area = found
     over = []
@@ -2845,8 +2897,28 @@ def _over_limit_if_read_otherwise(facts, found: tuple, older_lot: bool) -> tuple
                                     replace(estimate.tallest, shape=FLAT))
         limit = min(each.feet for each in limits)
         if reading.height > limit:
-            over.append((reading.height - limit, reading, limit, found))
+            over.append((reading.height - limit, other_reading_explanation(reading, limit), found))
     return max(over, key=lambda each: each[0], default=None)
+
+
+def _over_limit_if_slope_stands_out(facts, found: tuple, older_lot: bool) -> tuple | None:
+    """How far over the lower limit a home is when its roof's slope is unlike any neighbor's, or None.
+
+    The higher limit is for a slope "compatible with neighboring buildings",
+    which the ordinance leaves undefined, so this is never a clear break.
+    Takes and returns the same as `_over_limit_if_read_otherwise`.
+    """
+    home, estimate, limits, area = found
+    if older_lot or not facts.rules.pitched_roof_height.get(facts.home_type):
+        return None
+    whole = _home_height(facts, home).tallest
+    around = neighbors_slope_range(whole.slope, facts.neighbor_slopes)
+    limit = min(each.feet for each in _height_limits(
+        replace(facts, height_map=area), home, older_lot, replace(whole, shape=FLAT)))
+    if around is None or estimate.height <= limit:
+        return None
+    return (estimate.height - limit,
+            slope_stands_out_explanation(whole.slope, around, estimate.height, limit), found)
 
 
 def _note_height_permit(row: RuleResult, candidates: list) -> None:
