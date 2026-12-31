@@ -38,7 +38,7 @@ from .rule_results import (
     corner_wall_not_found_explanation,
     corner_side_as_rear_explanation,
     historic_front_yard_explanation, no_block_face_explanation,
-    no_rule_explanation, outbuildings_explanation, pitched_roof_height_explanation,
+    no_rule_explanation, other_reading_explanation, outbuildings_explanation, pitched_roof_height_explanation,
     zone_height_source_explanation,
     older_lot_explanation, older_lot_limit_explanation,
     older_rules_explanation, open_space_about, side_count_explanation,
@@ -49,7 +49,7 @@ from .rule_results import (
     yard_height_explanation)
 from .rules import (HOME_TYPE_NAMES, HOUSE_LIKE, MAX_TOWNHOUSE_ROW_LENGTH,
                     MAX_TOWNHOUSES_IN_ROW, OLDER_LOTS, HeightMapLimit, OlderHomeAllowance,
-                    SUBSTANDARD_LOTS, ZoneRules, outbuilding_allowance)
+                    SUBSTANDARD_LOTS, ZoneRules, dormers_must_be_wide, outbuilding_allowance)
 
 # Slack given to distance measurements, in feet. Covers measuring error and
 # the 30 inches that eaves and roof overhangs may reach into a yard, since
@@ -59,6 +59,8 @@ AREA_MARGIN = 0.03
 WIDTH_MARGIN = 0.05
 FLOOR_AREA_MARGIN = 0.10
 HEIGHT_MARGIN = 5.0
+# For a roof the laser scan shows, where nothing about its shape is guessed.
+SCAN_HEIGHT_MARGIN = 3.0
 COVERAGE_MARGIN = 0.03
 # Open space must be at least this wide and long to count.
 MIN_OPEN_WIDTH = 8.0
@@ -128,6 +130,9 @@ class Home:
     gross_floor_area: float | None = None
     # Recorded count for this building, or None if the data does not give one.
     dwelling_units: int | None = None
+    # Roof faces from the laser scan (`scan.faces.Face`), or empty where its
+    # reading isn't clear or the home was built since.
+    roof: list = field(default_factory=list)
 
 
 @dataclass
@@ -2460,7 +2465,15 @@ def _home_height(facts: LotFacts, home: Home) -> BuildingHeight | None:
     The height check and the yard check both use this, so a home gets the
     same height in each.
     """
-    return building_height(home, apartment=facts.home_type == "multi")
+    return building_height(
+        home, apartment=facts.home_type == "multi",
+        count_dormers=dormers_must_be_wide(
+            facts.rules.name, facts.home_type, facts.in_historic_district))
+
+
+def _height_slack(roof: RoofHeight | BuildingHeight) -> float:
+    """The slack a home's height gets: less when the laser scan shows its roof."""
+    return SCAN_HEIGHT_MARGIN if roof.measured else HEIGHT_MARGIN
 
 
 def home_heights(facts: LotFacts) -> list[tuple[Home, BuildingHeight]]:
@@ -2525,7 +2538,7 @@ def _check_accessory_sizes(facts, findings):
     if not accessories:
         return
     home = facts.homes[0] if len(facts.homes) == 1 else None
-    principal = _home_height(facts, home) if home and (home.height or home.sections) else None
+    principal = _home_height(facts, home) if home and (home.height or home.sections or home.roof) else None
     house_too_low = principal is not None and principal.peak < MIN_HOUSE_HEIGHT
     if house_too_low:
         principal = None
@@ -2691,7 +2704,7 @@ def _check_height(facts, findings, older_lot=False):
                         [p for p in estimate.parts if p.outline.intersection(shape).area > 0])
             limits = _height_limits(replace(facts, height_map=area), home, older_lot, estimate.tallest)
             if relevant and limits:
-                candidates.append((home, BuildingHeight(relevant), limits, area))
+                candidates.append((home, replace(estimate, parts=relevant), limits, area))
     if not candidates:
         row.status, row.explanation = NOT_CHECKED, NO_HEIGHT
         if note:
@@ -2712,7 +2725,8 @@ def _check_height(facts, findings, older_lot=False):
     shrunk = height < estimate.peak
     if shrunk:
         row.detail = f"roof peak {_feet(estimate.peak)}"
-    row.status = judge(height, limit, HEIGHT_MARGIN, "max")
+    slack = _height_slack(estimate)
+    row.status = judge(height, limit, slack, "max")
     measured = (f" measured the ordinance's way (roof peak about {_feet(estimate.peak)})"
                 if shrunk else "")
     if row.status == FAILS:
@@ -2724,7 +2738,7 @@ def _check_height(facts, findings, older_lot=False):
     higher = rules.pitched_roof_height.get(kind)
     roof_rule = None
     if higher and usual and not older_lot:
-        under_usual = judge(height, usual, HEIGHT_MARGIN, "max") if limit > usual else None
+        under_usual = judge(height, usual, slack, "max") if limit > usual else None
         whole_roof = next(found.shape for home, found in known if home is tallest)
         if whole_roof == "unknown":
             roof_rule = (f"The roof shape is unknown. The height limit is {_feet(usual)}, "
@@ -2738,9 +2752,16 @@ def _check_height(facts, findings, older_lot=False):
                 height if under_usual == FAILS else None)
     if row.status in (FAILS, CLOSE):
         _note_height_permit(row, candidates)
+    other_reading = None
     if row.status == CLOSE:
         _add_close_call(findings, "height",
                         f"About {_feet(height)} tall{measured}; {deciding.allows}.")
+    elif row.status == PASSES:
+        over = _over_limit_if_read_otherwise(candidates)
+        if over is not None:
+            row.status = CLOSE
+            other_reading = other_reading_explanation(*over)
+            findings.close_calls.append(Reason("height", other_reading))
     row.explanation = " ".join(filter(None, [
         note,
         "Some building heights are unknown." if missing_height else None,
@@ -2749,7 +2770,25 @@ def _check_height(facts, findings, older_lot=False):
         roof_rule,
         height_map_explanation(area, facts.lines.fronts) if on_map else None,
         height_explanation(estimate),
-        close_explanation(row)]))
+        other_reading or close_explanation(row)]))
+
+
+def _over_limit_if_read_otherwise(candidates: list) -> tuple[str, float, float] | None:
+    """The home furthest over a limit under the ordinance's other reading, or None.
+
+    Outside the zones where dormers must be wide to count, section 2-154(D)
+    can be read as counting any dormer, and the section doesn't say how to
+    measure a roof that slopes one way. Returns the reading, the height it
+    gives and the limit. `candidates` are the (home, height, limits, map
+    area) the height check weighed.
+    """
+    over = []
+    for _, estimate, limits, _ in candidates:
+        limit = min(each.feet for each in limits)
+        if estimate.other_reading and estimate.other_reading[0] > limit:
+            height, reading = estimate.other_reading
+            over.append((reading, height, limit))
+    return max(over, key=lambda found: found[1] - found[2], default=None)
 
 
 def _note_height_permit(row: RuleResult, candidates: list) -> None:
@@ -2762,12 +2801,13 @@ def _note_height_permit(row: RuleResult, candidates: list) -> None:
     `candidates` are the (home, height, limits, map area) the height check
     weighed.
     """
-    slack = HEIGHT_MARGIN if row.status == FAILS else 0.0
-    over = [(estimate.height, limit) for _, estimate, limits, _ in candidates
-            for limit in limits if estimate.height > limit.feet + slack]
+    over = [(estimate, limit) for _, estimate, limits, _ in candidates for limit in limits
+            if estimate.height > limit.feet + (
+                _height_slack(estimate) if row.status == FAILS else 0.0)]
     if over and all(limit.permit_feet for _, limit in over):
         _permit_could_allow(row, ("extra_height",), within=all(
-            height <= limit.permit_feet + HEIGHT_MARGIN for height, limit in over))
+            estimate.height <= limit.permit_feet + _height_slack(estimate)
+            for estimate, limit in over))
 
 
 @dataclass
@@ -3018,11 +3058,17 @@ def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:
         row.explanation = "The city's parcel map shows no rear lot line shared with a residential lot."
         return
     # The sloping plane applies to the building envelope, including the peak of
-    # a pitched roof. Use the 3D layer's peak for each part as its height.
+    # a pitched roof. Use the peak of each part as its height: the laser scan's
+    # where its reading is clear, and otherwise the 3D layer's.
     candidates = []
     incomplete = False
     for home in facts.homes:
         parts = [(outline.intersection(home.shape), peak) for outline, peak in home.sections]
+        slack = HEIGHT_MARGIN
+        if home.roof:
+            estimate = _home_height(facts, home)
+            parts = [(part.outline, part.peak) for part in estimate.parts]
+            slack = _height_slack(estimate)
         parts = [(outline, peak) for outline, peak in parts
                  if outline.area >= MIN_PART_AREA and peak > 0]
         if home.shape.difference(unary_union([outline for outline, _ in parts])).area >= MIN_PART_AREA:
@@ -3030,11 +3076,11 @@ def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:
         for outline, peak in parts:
             distance = outline.distance(line)
             limit = 5 + distance / 1.5
-            candidates.append((peak - limit, peak, limit, distance, outline, home))
+            candidates.append((peak - limit, peak, limit, distance, outline, home, slack))
     if not candidates:
         row.explanation = NO_HEIGHT
         return
-    over, peak, limit, distance, outline, home = max(candidates, key=lambda part: part[0])
+    _, peak, limit, distance, outline, home, slack = max(candidates, key=lambda part: part[0])
     row.measured, row.required = peak, limit
     row.detail = f"{_feet(distance)} from the shared rear lot line"
     row.shapes = {"gap": LineString(nearest_points(outline, line)), "part": outline}
@@ -3046,7 +3092,7 @@ def _check_height_at_rear(facts: LotFacts, findings: Findings) -> None:
         f"The sloping limit there is {_feet(limit)}.")
     if incomplete:
         row.explanation += " The city has no roof height for some parts of the home."
-    status = judge(peak, limit, HEIGHT_MARGIN, "max")
+    status = judge(peak, limit, slack, "max")
     if status == FAILS:
         row.status = FAILS
         findings.reasons.append(Reason("height", (

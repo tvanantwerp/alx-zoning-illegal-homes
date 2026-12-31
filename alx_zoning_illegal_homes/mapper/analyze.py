@@ -10,6 +10,7 @@ import shapely.ops
 from shapely.ops import unary_union
 
 from alx_zoning_illegal_homes.permits.match import CaseMatch, match_cases
+from alx_zoning_illegal_homes.scan.faces import add_roofs
 from alx_zoning_illegal_homes.scan.heights import fill_missing_heights
 
 from . import checks, loader
@@ -301,7 +302,7 @@ def _place_buildings(lots, buildings, pairs):
         geometry="geometry", crs=lots.crs)
     details = buildings.set_index("building_id")[
         ["is_home", "BUSE", "BTYPE", "BSIZE", "BUNITS", "STORIES", "YEARBLT", "height",
-         "height_from_scan", "footprint", "sections", "ground_floor_retail"]]
+         "height_from_scan", "footprint", "sections", "roof", "ground_floor_retail"]]
     return placed.join(details, on="building_id")
 
 
@@ -907,7 +908,7 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     would fare under the ordinary zone that applies without that plan.
     """
     lots = loader.load_lots()
-    buildings = fill_missing_heights(loader.load_buildings())
+    buildings = add_roofs(fill_missing_heights(loader.load_buildings()))
     streets = loader.load_streets()
     historic = loader.load_historic_districts()
 
@@ -1121,6 +1122,7 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
                     gross_floor_area=(part.geometry.area * part["STORIES"] * OUTLINE_FLOOR_SHARE
                                       if part["STORIES"] > 0 else None),
                     sections=part["sections"],
+                    roof=part["roof"],
                     stories=float(part["STORIES"]) if part["STORIES"] > 0 else None,
                     ground_floor_retail=(bool(part["ground_floor_retail"])
                                          if pd.notna(part["ground_floor_retail"]) else None),

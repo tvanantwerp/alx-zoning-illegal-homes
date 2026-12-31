@@ -931,7 +931,7 @@ def test_sloped_roof_gets_45_ft_and_says_it_may_be_held_to_35(zone):
     # A 50 ft peak over four stories is a sloped roof, measured at 46 ft.
     kinds, row, _ = _roomy_height(zone, height=50, stories=4)
     assert "height" not in kinds and row.required == 45
-    assert "can't see which way a roof's ridge runs" in row.explanation
+    assert "doesn't check which way a roof's ridge runs" in row.explanation
     assert "may be held to 35 ft if its roof doesn't qualify" in row.explanation
     assert "At about 46 ft, it would fail the 35 ft limit." in row.explanation
 
@@ -1641,8 +1641,9 @@ SLACK_OUTSIDE_JUDGE = {
     "_side_rows": (1, "Picks how many side yards a lot of this width needs, giving a width "
                       "just over a threshold the lower count."),
     "_check_accessory_sizes": (2, "Pairs each limit with its slack; judge() gets them below."),
-    "_note_height_permit": (2, "Decides which height limits a special permit would have to "
-                               "raise, for the permit note."),
+    "_height_slack": (2, "Picks the slack for a height the laser scan shows or a guessed one; "
+                         "judge() gets it where the height is judged."),
+    "_check_height_at_rear": (1, "Pairs each part's peak with its slack; judge() gets it below."),
     "_check_open_space": (1, "Turns a failing open space row into not checked when parking "
                              "stalls the map can't see could make up the shortfall."),
     "_share_of_slack_past_limit": (3, "Ranks already-judged outbuilding rows by how far past "

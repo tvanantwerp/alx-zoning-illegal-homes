@@ -7,7 +7,7 @@ reason, so the table and the reasons never disagree.
 import math
 from dataclasses import dataclass, field, replace
 
-from .heights import FLAT, UNKNOWN, RoofHeight
+from .heights import FLAT, PEAKS_AGREE, UNKNOWN, RoofHeight
 from .rules import (MAX_TOWNHOUSE_ROW_LENGTH, MAX_TOWNHOUSES_IN_ROW, OLDER_LOTS,
                     SUBSTANDARD_LOTS, HeightMapLimit, OlderHomeAllowance, PlannedDistrict,
                     ZoneRules)
@@ -66,15 +66,15 @@ FLOOR_AREA_MEASURED = (
     "outline and number of stories. The city's figure seems to count only finished "
     "living space, leaving out attached garages and unfinished space, so the real "
     "figure may be somewhat higher than the map shows.")
-NO_HEIGHT = "The city's 3D building data has no height for this home."
+NO_HEIGHT = ("The city's 3D building data has no height for this home, and the laser scan "
+             "has no clear reading of it.")
 HEIGHT_MEASURED = (
     "The zoning rules measure height from the ground to the top of a flat roof, but "
-    "only to halfway between the eaves and the peak of a gable or hip roof. The city's "
-    "3D building data gives only the peak, so the map guesses the roof's shape and "
-    "where its eaves are from the number of stories in city records. It can't see "
-    "gambrel or mansard roofs, which the rules measure higher up, or wide dormers, "
-    "which in most house zones move the measurement up to the dormers. Rooftop equipment "
-    "drawn as part of the same roof section may also be included in the mapped height.")
+    "only to halfway between the eaves and the peak of a gable or hip roof. The map "
+    "measures the roof from a federal laser scan flown in December 2022 where the scan "
+    "shows it clearly. For other homes, and those built since, it uses the peak in the "
+    "city's 3D building data and guesses the roof's shape and eaves from the number of "
+    "stories in city records.")
 HEIGHT_NEAR_STREET_ABOUT = (
     "In every height district, a building may be at most twice as tall at any point as "
     "the distance from its wall there to the center of the street it faces. A wall 25 ft "
@@ -497,6 +497,13 @@ def explain_close_calls(results: list[RuleResult]) -> None:
             row.explanation = close_explanation(row)
 
 
+def other_reading_explanation(reading: str, height: float, limit: float) -> str:
+    """Say why a home that meets the limit is too close to call: the rules can be read otherwise."""
+    counted, allowed = show_pair(height, limit, "ft")
+    return (f"{reading} That would make it about {counted}, over the {allowed} limit. It isn't "
+            "clear which reading is right, so it's too close to call.")
+
+
 def height_explanation(estimate) -> str:
     """Give a home's roof peak and its height as the zoning rules measure it, and how it was guessed."""
     peak, height, why = estimate.peak, estimate.height, estimate.why
@@ -507,6 +514,9 @@ def height_explanation(estimate) -> str:
                    f"about {format_feet(height)}.")
     else:
         numbers = f"About {format_feet(height)} to the top of the roof."
+    if estimate.city_peak and abs(estimate.city_peak - peak) > PEAKS_AGREE:
+        why += (f" The city's 3D building data puts the peak at about "
+                f"{format_feet(estimate.city_peak)} instead.")
     return f"{numbers} {why}"
 
 
@@ -528,8 +538,7 @@ def pitched_roof_height_explanation(zone_label: str, usual: float, higher: float
                 f"line, so the {format_feet(usual)} limit applies.")
     held = (f" At about {format_feet(fails_usual_at)}, it would fail the "
             f"{format_feet(usual)} limit." if fails_usual_at is not None else "")
-    return (f"{rule} The city's 3D data draws each part of a home as a flat-topped "
-            "block, so the map can't see which way a roof's ridge runs or compare its "
+    return (f"{rule} The map doesn't check which way a roof's ridge runs or compare its "
             f"slope with the neighbors'. It allows {format_feet(higher)} for every home it takes to have a "
             f"sloped roof, but this home may be held to {format_feet(usual)} if its roof "
             f"doesn't qualify.{held}")

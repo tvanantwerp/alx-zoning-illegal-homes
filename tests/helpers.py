@@ -1,10 +1,11 @@
 """Shared setup for tests that check made-up lots."""
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Polygon, box
 from shapely.ops import unary_union
 
 from alx_zoning_illegal_homes.mapper.checks import BlockFaceLot, Home, LotFacts, check_lot
 from alx_zoning_illegal_homes.mapper.lot_lines import classify
 from alx_zoning_illegal_homes.mapper.rules import ZONES
+from alx_zoning_illegal_homes.scan.faces import Face
 
 MAIN = ("MAIN", LineString([(-300, -25), (500, -25)]))
 # Unless a test says otherwise, a lot sits among much bigger lots, so an
@@ -17,7 +18,7 @@ def check(lot, home, zone, home_type="single", neighbors=None, attached=None,
           sections=(), year_built=None, historic=False, near_eisenhower=False, stories=None,
           height_map=None, retail=None, row=None, outbuildings=(), street_setbacks=None,
           townhouse_development=None, residential_abutters=None, alleys=None,
-          block_face_lots=BIG_BLOCK_FACE):
+          block_face_lots=BIG_BLOCK_FACE, roof=()):
     """Check one lot holding one home, fronting Main St to its south.
 
     Pass `rules` to use those instead of the zone's own, `streets` to add
@@ -32,7 +33,8 @@ def check(lot, home, zone, home_type="single", neighbors=None, attached=None,
     lot's garages and sheds, as Outbuildings indexing into `all_buildings`.
     `street_setbacks` holds section 7-1006 setbacks keyed by street name.
     `block_face_lots` are the same-zone neighbors the rule for undersized
-    lots compares with, as BlockFaceLots.
+    lots compares with, as BlockFaceLots. `roof` holds the home's roof faces
+    from the laser scan, as `scan.faces.Face`s.
     """
     facts = LotFacts(
         shape=lot,
@@ -41,7 +43,7 @@ def check(lot, home, zone, home_type="single", neighbors=None, attached=None,
         home_type=home_type,
         homes=[Home(shape=home, height=height, floor_area=floor_area,
                     sections=list(sections), stories=stories,
-                    ground_floor_retail=retail)],
+                    ground_floor_retail=retail, roof=list(roof))],
         lines=classify(lot, neighbors, [MAIN, *streets], "MAIN"),
         units=units,
         all_buildings=[home] if all_buildings is None else all_buildings,
@@ -67,3 +69,19 @@ def between_neighbors(lot):
     x0, y0, x1, y1 = lot.bounds
     return unary_union([box(x0 - 80, y0, x0, y1), box(x1, y0, x1 + 80, y1),
                         box(x0 - 80, y1, x1 + 80, y1 + 100)])
+
+
+def flat_face(shape, top, slope=0.0, **extra):
+    """A roof face over a box at one height, whatever slope it claims."""
+    corners = [(x, y, top) for x, y in shape.exterior.coords[:-1]]
+    return Face(Polygon(corners), slope, 0.0, top, top, **extra)
+
+
+def gable_faces(shape, eaves, peak, slope=35.0, **extra):
+    """The two faces of a gable roof over a box, with its ridge running from south to north."""
+    x0, y0, x1, y1 = shape.bounds
+    middle = (x0 + x1) / 2
+    west = Polygon([(x0, y0, eaves), (middle, y0, peak), (middle, y1, peak), (x0, y1, eaves)])
+    east = Polygon([(x1, y0, eaves), (middle, y0, peak), (middle, y1, peak), (x1, y1, eaves)])
+    return [Face(west, slope, 0.0, eaves, peak, **extra),
+            Face(east, slope, 180.0, eaves, peak, **extra)]
