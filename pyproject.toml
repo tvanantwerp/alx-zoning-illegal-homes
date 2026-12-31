@@ -20,11 +20,15 @@ Repository = "https://github.com/tvanantwerp/alx-zoning-illegal-homes"
 create-map = "alx_zoning_illegal_homes.mapper.main:main"
 collect-permits = "alx_zoning_illegal_homes.permits.collect:main"
 compare-assessments = "alx_zoning_illegal_homes.assessments.compare:main"
+measure-buildings = "alx_zoning_illegal_homes.scan.collect:main"
 
 [dependency-groups]
 dev = [
     "pylint>=4.1.3",
     "pytest>=9.2.0",
+]
+scan = [
+    "laspy[lazrs]>=2.7.0",
 ]
 
 [tool.uv]
