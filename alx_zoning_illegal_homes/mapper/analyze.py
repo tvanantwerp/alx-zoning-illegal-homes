@@ -304,6 +304,16 @@ def _place_buildings(lots, buildings, pairs):
     return placed.join(details, on="building_id")
 
 
+def lots_with_buildings(lots, buildings) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame]:
+    """Join up lots that belong together, then place each building on its lot or lots.
+
+    Returns the joined lots and the placed buildings (see `_place_buildings`).
+    """
+    lots = _fold_units_into_their_lots(lots)
+    lots = _merge_lots_under_one_home(lots, _match_buildings_to_lots(lots, buildings))
+    return lots, _place_buildings(lots, buildings, _match_buildings_to_lots(lots, buildings))
+
+
 def _row_sizes(home_shapes, home_lots):
     """Count, for each lot, how many lots its row of attached homes spans.
 
@@ -902,15 +912,11 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     buildings["BSIZE"] = buildings["BSIZE"].fillna(0)
     buildings["STORIES"] = buildings["STORIES"].fillna(0)
 
-    lots = _fold_units_into_their_lots(lots)
-    pairs = _match_buildings_to_lots(lots, buildings)
-    lots = _merge_lots_under_one_home(lots, pairs)
+    lots, placed = lots_with_buildings(lots, buildings)
     parcel_zones = lots["zoning_label"].map(zoning_key)
     mapped_zones = _mapped_zone_labels(lots.geometry, loader.load_zoning())
     lots["zoning_label"] = mapped_zones.fillna(parcel_zones)
     rezoned = _apply_rezonings(lots)
-    pairs = _match_buildings_to_lots(lots, buildings)
-    placed = _place_buildings(lots, buildings, pairs)
 
     projects = loader.load_development_projects()
     permits = loader.load_permits()
