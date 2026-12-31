@@ -10,6 +10,7 @@ import shapely.ops
 from shapely.ops import unary_union
 
 from alx_zoning_illegal_homes.permits.match import CaseMatch, match_cases
+from alx_zoning_illegal_homes.scan.heights import fill_missing_heights
 
 from . import checks, loader
 from .block_faces import BlockFaces
@@ -300,7 +301,7 @@ def _place_buildings(lots, buildings, pairs):
         geometry="geometry", crs=lots.crs)
     details = buildings.set_index("building_id")[
         ["is_home", "BUSE", "BTYPE", "BSIZE", "BUNITS", "STORIES", "YEARBLT", "height",
-         "footprint", "sections", "ground_floor_retail"]]
+         "height_from_scan", "footprint", "sections", "ground_floor_retail"]]
     return placed.join(details, on="building_id")
 
 
@@ -780,7 +781,8 @@ def _outbuilding(index: int, part) -> Outbuilding:
         floor_area=float(part["footprint"] * part["share"] * stories * OUTLINE_FLOOR_SHARE),
         label=("commercial building" if part.get("BUSE") == "Commercial"
                else OUTBUILDING_LABELS.get(part["BTYPE"], "outbuilding")),
-        height=float(part["height"]) if pd.notna(part["height"]) else None)
+        height=float(part["height"]) if pd.notna(part["height"]) else None,
+        height_from_scan=bool(part["height_from_scan"]))
 
 
 def _main_buildings(placed) -> dict:
@@ -905,7 +907,7 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     would fare under the ordinary zone that applies without that plan.
     """
     lots = loader.load_lots()
-    buildings = loader.load_buildings()
+    buildings = fill_missing_heights(loader.load_buildings())
     streets = loader.load_streets()
     historic = loader.load_historic_districts()
 

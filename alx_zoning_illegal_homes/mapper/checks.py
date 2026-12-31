@@ -138,12 +138,15 @@ class Outbuilding:
     floor_area: its floor space, from city records or estimated from its outline.
     label:      what to call it, e.g. "garage or shed".
     height:     mapped height to the roof peak, when available.
+    height_from_scan: whether that height comes from the laser scan, because
+                the city has none.
     """
 
     index: int
     floor_area: float
     label: str = "outbuilding"
     height: float | None = None
+    height_from_scan: bool = False
 
 
 @dataclass(frozen=True)
@@ -2316,6 +2319,7 @@ def _check_accessory_yards(facts, findings, width, position):
         findings.reasons.append(Reason("yards", row.explanation))
     elif row.status == CLOSE:
         findings.close_calls.append(Reason("yards", row.explanation))
+    _note_scan_height(facts, row)
 
 
 def _home_indexes(facts) -> list[int]:
@@ -2490,6 +2494,20 @@ class HeightLimit:
     permit_feet: float | None = None
 
 
+# A house recorded as lower than this, in feet, has a mistaken height.
+MIN_HOUSE_HEIGHT = 8.0
+
+
+def _note_scan_height(facts, row: RuleResult) -> None:
+    """Say so when the row's garage or shed got its height from the laser scan."""
+    for building in facts.outbuildings:
+        if building.index in row.buildings and building.height_from_scan:
+            note = ("The city has no height for this garage or shed. It measures about "
+                    f"{_feet(building.height)} to the top of its roof in a federal laser scan "
+                    "from December 2022.")
+            row.explanation = f"{row.explanation or ''} {note}".strip()
+
+
 def _check_accessory_sizes(facts, findings):
     """Compare mapped garages and sheds to their principal building (section 2-123.1)."""
     accessories = [part for part in facts.outbuildings if part.label == "garage or shed"]
@@ -2497,6 +2515,9 @@ def _check_accessory_sizes(facts, findings):
         return
     home = facts.homes[0] if len(facts.homes) == 1 else None
     principal = _home_height(facts, home) if home and (home.height or home.sections) else None
+    house_too_low = principal is not None and principal.peak < MIN_HOUSE_HEIGHT
+    if house_too_low:
+        principal = None
     principal_area = (home.gross_floor_area if home and facts.home_type != "semi" else None)
 
     heights = []
@@ -2525,6 +2546,9 @@ def _check_accessory_sizes(facts, findings):
         if limit is None or not measures:
             row.explanation = ("The map could not identify a single principal building "
                                "and measure both buildings for this comparison.")
+            if rule == "accessory_height" and house_too_low:
+                row.explanation = ("The city's height for the house is too low to be right, so "
+                                   "the map can't compare the two.")
             continue
         part, measured = max(measures, key=lambda measure: measure[1])
         row.measured, row.buildings = measured, [part.index]
@@ -2543,6 +2567,8 @@ def _check_accessory_sizes(facts, findings):
             row.status = PASSES
         else:
             row.explanation = "At least one other garage or shed has no measured height."
+        if rule == "accessory_height":
+            _note_scan_height(facts, row)
 
 
 def _map_height_limit(facts: LotFacts, home: Home) -> HeightLimit | None:

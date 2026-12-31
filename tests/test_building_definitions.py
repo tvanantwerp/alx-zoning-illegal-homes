@@ -67,3 +67,12 @@ def test_accessory_size_just_over_the_limit_is_too_close_to_call():
     assert rows["accessory_height"].status == "close"
     assert {reason.kind for reason in found.close_calls} >= {"floor_area", "height"}
     assert not {"floor_area", "height"} & {reason.kind for reason in found.reasons}
+
+
+@pytest.mark.parametrize("house_height,expected", [(6, "not_checked"), (12, "passes")])
+def test_accessory_height_is_not_judged_against_an_impossibly_low_house(house_height, expected):
+    home = Home(HOUSE, height=house_height, stories=1, gross_floor_area=900)
+    kinds, rows = _accessory_results(home, [Outbuilding(1, 80, "garage or shed", 12, True)])
+    row = rows["accessory_height"]
+    assert row.status == expected and "height" not in kinds
+    assert ("too low to be right" in row.explanation) == (expected == "not_checked")

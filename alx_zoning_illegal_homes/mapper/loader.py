@@ -162,7 +162,8 @@ def load_buildings() -> gpd.GeoDataFrame:
     part of the footprint, so a chimney or stair tower does not set the
     height of a whole house. Every section is also kept, in the "sections"
     column as (shape, height) pairs, so drawings can show a building's
-    lower and higher parts.
+    lower and higher parts. "height_from_scan" is False on every row until
+    `scan.heights.fill_missing_heights` fills in a height the city lacks.
     """
     buildings = load_layer("Building")
     buildings = buildings[buildings.geometry.geom_type.isin(
@@ -194,6 +195,7 @@ def load_buildings() -> gpd.GeoDataFrame:
     sizeable = joined[joined["section_area"] >= 0.15 * joined["footprint"]]
     height = sizeable.groupby("building_id")["HEIGHT"].max()
     buildings["height"] = buildings["building_id"].map(height)
+    buildings["height_from_scan"] = False
     pairs = joined.groupby("building_id").apply(
         lambda group: list(zip(group["shape"], group["HEIGHT"].astype(float))),
         include_groups=False)
