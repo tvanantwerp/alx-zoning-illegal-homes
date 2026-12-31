@@ -1,5 +1,6 @@
 """Check every lot with a home in the city against today's zoning rules."""
 import warnings
+from collections.abc import Callable
 from dataclasses import replace
 
 import geopandas as gpd
@@ -925,11 +926,18 @@ def lot_verdict(findings) -> dict:
     }
 
 
-def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
+def analyze(keep_facts: dict | None = None,
+            switch: Callable[[gpd.GeoDataFrame], gpd.GeoDataFrame] | None = None,
+            ) -> gpd.GeoDataFrame:
     """Return one row per lot with its status and the reasons it fails.
 
     Pass a dict as keep_facts to receive the raw inputs of every checked
     lot, keyed by row number, for debugging and drawing.
+
+    Pass a function as switch to see how lots would fare if some buildings
+    were described by another source. It gets the buildings, with the laser
+    scan's heights and roofs already added, and returns them changed. The
+    data review lists use it (see `review.lists`).
 
     status is "illegal" (breaks at least one rule), "close" (no clear
     break, but at least one measurement is within the map's measuring
@@ -944,6 +952,8 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     """
     lots = loader.load_lots()
     buildings = _load_buildings()
+    if switch is not None:
+        buildings = switch(buildings)
     streets = loader.load_streets()
     historic = loader.load_historic_districts()
 

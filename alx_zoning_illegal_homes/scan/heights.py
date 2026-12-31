@@ -49,6 +49,24 @@ def load_table(path: Path = TABLE_PATH) -> pd.DataFrame:
     return pd.read_csv(path)
 
 
+def match_table(buildings: gpd.GeoDataFrame, table: pd.DataFrame) -> pd.Series:
+    """Pair each building with the table row measured where it stands.
+
+    A row matches when its center is within `MAX_CENTER_SHIFT` of the
+    building's and its area within `MAX_SIZE_CHANGE` of the building's. The
+    result maps a building's index to its row's index. Buildings with no
+    match are left out.
+    """
+    rows = gpd.GeoDataFrame({"row": table.index, "area": table["area"].values},
+                            geometry=gpd.points_from_xy(table["x"], table["y"]),
+                            crs=buildings.crs)
+    centers = gpd.GeoDataFrame({"size": buildings.geometry.area},
+                               geometry=buildings.geometry.centroid, crs=buildings.crs)
+    found = gpd.sjoin_nearest(centers, rows, max_distance=MAX_CENTER_SHIFT)
+    found = found[(found["area"] - found["size"]).abs() <= MAX_SIZE_CHANGE * found["size"]]
+    return found.groupby(level=0)["row"].first()
+
+
 def fill_missing_heights(buildings: gpd.GeoDataFrame,
                          table: pd.DataFrame | None = None) -> gpd.GeoDataFrame:
     """Give each garage or shed with no city height the scan's, where it has a clear one.
@@ -57,15 +75,9 @@ def fill_missing_heights(buildings: gpd.GeoDataFrame,
     """
     table = load_table() if table is None else table
     known = table[table["scan_height"].notna()]
-    centers = gpd.GeoDataFrame(
-        {"scan_height": known["scan_height"], "area": known["area"]},
-        geometry=gpd.points_from_xy(known["x"], known["y"]), crs=buildings.crs)
     blank = buildings[(buildings["BTYPE"] == FILLED_TYPE) & buildings["height"].isna()]
-    blank = gpd.GeoDataFrame({"size": blank.geometry.area},
-                             geometry=blank.geometry.centroid, crs=buildings.crs)
-    found = gpd.sjoin_nearest(blank, centers, max_distance=MAX_CENTER_SHIFT)
-    found = found[(found["area"] - found["size"]).abs() <= MAX_SIZE_CHANGE * found["size"]]
-    measured = found.groupby(level=0)["scan_height"].first()
+    matched = match_table(blank, known)
+    measured = known.loc[matched.values, "scan_height"].set_axis(matched.index)
     buildings = buildings.copy()
     buildings["height"] = buildings["height"].astype(float)
     buildings.loc[measured.index, "height"] = measured
