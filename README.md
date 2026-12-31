@@ -654,6 +654,31 @@ reaching the city's site. To refresh it, run these in order:
    `data/permits/pdf/`, which git ignores. That is slow, about 105 seconds
    per document.
 
+The city assessor's property records give a second reading of each home's floor
+space, stories, year built and lot size, plus facts the map layers don't have:
+basement size, bathrooms and building type. They come from the
+[alexandria-va-property-taxes](https://github.com/tvanantwerp/alexandria-va-property-taxes)
+project, which has to be downloaded and run separately.
+
+```sh
+uv run compare-assessments              # add --source PATH if that project isn't beside this one
+```
+
+This writes two files to `data/`, which git ignores:
+
+- `Assessment_Records.csv` holds every property's record, without owners, sales
+  or assessed values.
+- `Assessment_Comparison.csv` lists each home that is alone on its lot and has
+  one assessment record. It gives the city map's value and the assessor's value
+  side by side, and labels each pair: "same", "differs", "only assessor", "only
+  city" or "neither". Floor space is "not comparable" where the two differ and
+  the building is drawn across a lot line, because the city's figure may cover
+  more than this home. A few of these buildings are shops, offices or churches
+  that the city's map marks as residential.
+
+**The map's answers don't use the assessor's values yet.** The two sources often
+disagree, and it isn't clear which is right.
+
 The Zoning Ordinance is published at
 [library.municode.com](https://library.municode.com/va/alexandria/codes/zoning).
 That site blocks automated readers, so the rules were first read from the copy
