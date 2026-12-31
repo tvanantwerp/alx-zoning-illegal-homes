@@ -16,6 +16,25 @@ uv run pytest                           # tests
 `uv run python -m alx_zoning_illegal_homes.downloader.download --refresh`
 fetches fresh copies of the city's data.
 
+## Reviewing data conflicts
+
+Sometimes the city's data and the laser scan disagree about a building, and
+the choice decides whether a lot breaks a rule. A local review page lists
+those lots and lets you settle each one by looking at it in Google Earth.
+
+```sh
+uv run build-review heights   # runs the map once per source, about 25 minutes
+uv run review heights         # opens the page; leave the terminal running
+```
+
+For each lot, the page shows what each source says and what the lot's answer
+would be with it, and links to the spot in Google Earth's 3D view. Pick the
+source you trust, "Too close to call" or "Neither is right", and add a note if
+you like. Each answer is saved as soon as you pick it, to
+`reviews/heights/answers.json`. Rebuilding the list keeps your answers. Answers
+whose lot has left the list are shown at the bottom of the page. The answers
+don't change the map until they are applied in a later step.
+
 ## The lot drawing
 
 Clicking a checked home lot on the map, or finding one with the address
