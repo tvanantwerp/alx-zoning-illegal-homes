@@ -22,6 +22,7 @@ collect-permits = "alx_zoning_illegal_homes.permits.collect:main"
 compare-assessments = "alx_zoning_illegal_homes.assessments.compare:main"
 measure-buildings = "alx_zoning_illegal_homes.scan.collect:main"
 build-review = "alx_zoning_illegal_homes.review.build:main"
+review = "alx_zoning_illegal_homes.review.server:main"
 
 [dependency-groups]
 dev = [
