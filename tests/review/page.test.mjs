@@ -1,0 +1,54 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { earthLink, choices, rowHtml, progress, changedSinceAnswered, orphans }
+  from "../../alx_zoning_illegal_homes/review/page/review.js";
+
+const CITY = "City's data", SCAN = "Laser scan";
+const item = (o) => ({
+  id: "garage-height:1.0,2.0", address: "12 E OAK ST", question: "Garage or shed height",
+  values: { [CITY]: "9 ft", [SCAN]: "16.3 ft" },
+  status: { [CITY]: "ok", [SCAN]: "illegal" },
+  reasons: { [CITY]: [], [SCAN]: ["Too tall."] },
+  lat: 38.81, lon: -77.05, ground: 50, ...o });
+const review = { sources: [CITY, SCAN], items: [item(), item({ id: "b" })] };
+const all = choices(review);
+
+test("builds the Earth link at the building", () => {
+  assert.equal(earthLink(item()),
+    "https://earth.google.com/web/@38.810000,-77.050000,15.2a,120d,35y,0h,60t,0r");
+});
+test("offers each source plus the two extra choices", () => {
+  assert.deepEqual(all, [CITY, SCAN, "Too close to call", "Neither is right"]);
+});
+test("marks the saved choice", () => {
+  const html = rowHtml(item(), { answer: SCAN, note: "", values: item().values }, all);
+  assert.match(html, /value="Laser scan" checked/);
+  assert.doesNotMatch(html, /value="City&#39;s data" checked/);
+});
+test("shows the answer now and switched", () => {
+  const html = rowHtml(item(), null, all);
+  assert.match(html, /no problem found/);
+  assert.match(html, /illegal/);
+  assert.match(html, /Too tall\./);
+  assert.match(html, /target="_blank" rel="noopener"/);
+});
+test("escapes notes and addresses", () => {
+  const html = rowHtml(item({ address: "<b>1 A ST</b>" }),
+                       { answer: SCAN, note: "<b>tall</b> & \"wide\"", values: item().values }, all);
+  assert.doesNotMatch(html, /<b>/);
+  assert.match(html, /&lt;b&gt;tall&lt;\/b&gt; &amp; &quot;wide&quot;/);
+});
+test("counts progress only for listed items", () => {
+  assert.deepEqual(progress(review, { b: { answer: SCAN }, gone: { answer: CITY } }),
+                   { answered: 1, total: 2 });
+});
+test("flags an answer whose values changed", () => {
+  assert.equal(changedSinceAnswered(item(), { values: item().values }), false);
+  assert.equal(changedSinceAnswered(item(), { values: { [CITY]: "8 ft", [SCAN]: "16.3 ft" } }), true);
+  assert.match(rowHtml(item(), { answer: SCAN, note: "", values: { [CITY]: "8 ft" } }, all),
+               /The data changed since you answered/);
+});
+test("lists answers whose item is gone", () => {
+  assert.deepEqual(orphans(review, { b: { answer: SCAN }, gone: { answer: CITY } }),
+                   [["gone", { answer: CITY }]]);
+});

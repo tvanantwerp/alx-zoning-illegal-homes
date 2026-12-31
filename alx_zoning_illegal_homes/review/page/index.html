@@ -1,1 +1,32 @@
-<!DOCTYPE html><title>Review page</title><p>Review page</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/page/review.css">
+  <script type="module" src="/page/review.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Review</h1>
+    <p id="built"></p>
+    <p>For each lot, open it in Google Earth, look at the building, and pick the source you
+      trust. Pick <em>Too close to call</em> when you can't safely say, and <em>Neither is
+      right</em> when the building is gone or matches neither. Each answer is saved as soon
+      as you pick it.</p>
+    <p class="bar"><strong id="progress"></strong>
+      <label><input type="checkbox" id="unanswered"> Show only unanswered</label></p>
+  </header>
+  <main>
+    <table>
+      <thead>
+        <tr><th>Lot</th><th>What each source says, and the lot's answer with it</th>
+          <th>Look</th><th>Your answer</th><th>Note</th><th></th></tr>
+      </thead>
+    </table>
+    <section id="orphans"></section>
+  </main>
+</body>
+</html>
