@@ -189,7 +189,10 @@ CG, CD, CDX, OC, OCM, OCH, W-1, CRMU, KR) and in planned districts:
   says so. A garage beside the house, behind its front wall but not
   completely behind its back wall, is "not checked": the zoning director
   can approve that spot when the lot leaves no room behind the house, and
-  that approval isn't a public record the map can read. The garage
+  that approval isn't a public record the map can read. Where the city has
+  no height for a garage or shed, the map uses the one measured from a
+  December 2022 laser scan, if the scan shows it clearly, and says so.
+  Otherwise the checks that need its height stay "not checked". The garage
   exception covers a garage only when it is the only garage on the lot.
   An attached garage would also count, but the map can't see one. When
   two large outbuildings stand in required yards, read strictly neither
@@ -533,8 +536,9 @@ Other details that matter:
   vertical walls themselves. For detached garages and sheds, it compares
   measured heights and estimates gross floor space from roof outlines and
   story counts. These comparisons need a single identifiable principal
-  building. A twin half on its own lot lacks the full principal building
-  outline for the floor-space comparison.
+  building, and the height one is skipped where the city records the house
+  as under 8 ft tall, which can't be right. A twin half on its own lot lacks
+  the full principal building outline for the floor-space comparison.
 - Roads, driveways and parking lots come from the city's planimetric map,
   traced from aerial photos. Patios, small parking pads and paving missing
   from that map still count as open space, so open space can look bigger
@@ -580,6 +584,11 @@ Other details that matter:
   flat-roofed building with a low parapet may be up to 3 ft shorter than
   the map says. These guesses feed the yard check as well as the height
   check.
+- The laser scan that fills in missing garage and shed heights was flown in
+  December 2022. Anything built since then shows as bare ground and gets no
+  height. A shed that replaced a building covering the same spot since then
+  would wrongly get the old one's height. Where the city has a height, the map
+  uses it even when the scan disagrees.
 - In RM, and for houses and townhouses in CD, the map can't tell which way a
   roof's ridge runs or how steep the roof is, so it can't check whether a
   sloped roof earns the 45 ft limit. The 3D layer's tallest block is
@@ -678,6 +687,30 @@ This writes two files to `data/`, which git ignores:
 
 **The map's answers don't use the assessor's values yet.** The two sources often
 disagree, and it isn't clear which is right.
+
+The US Geological Survey's
+[laser scan of Northern Virginia](https://www.fisheries.noaa.gov/inport/item/73848),
+flown in December 2022, gives a second reading of building heights. The
+measurements are kept in `alx_zoning_illegal_homes/scan/heights.csv`, so the
+map builds without reading the scan. To measure again after the city adds
+buildings to its map, get the city's latest data first. Without the first
+command, this measures the buildings in the copy already in `data/`:
+
+```sh
+uv run python -m alx_zoning_illegal_homes.downloader.download --refresh
+uv run measure-buildings
+```
+
+The first run downloads about 6 GB into `data/laser_scan/`, which git ignores.
+Later runs reuse it. The file has one row per building, with the city's height
+and the scan's side by side. A label says whether they are the "same" (within
+2 ft), or whether one "differs" from the other, or whether there is "only scan",
+"only city" or "neither". Where the scan gives no height, `reading` says why.
+
+**The map uses a scan height only for a garage or shed with no city height.**
+Everywhere else the two are only set side by side, because it isn't settled
+which is right when they disagree. Many houses have no scan height yet,
+because the method expects one simple roof.
 
 The Zoning Ordinance is published at
 [library.municode.com](https://library.municode.com/va/alexandria/codes/zoning).

@@ -325,3 +325,26 @@ def test_shed_a_hair_over_the_limit_also_says_the_sheds_together_are_over():
     assert "about 100.5 sq ft, over the 100.0 sq ft a small shed may have" in row.explanation
     assert "one of several sheds that total about 106 sq ft, over the 100 sq ft allowed in all" \
         in row.explanation
+
+
+def test_a_height_from_the_laser_scan_is_used_and_said_so():
+    lot, home, shed = box(0, 0, 100, 150), box(30, 40, 70, 80), box(4, 120, 13, 129)
+
+    def judged(height, from_scan):
+        _, findings = check(lot, home, "R-12", neighbors=between_neighbors(lot),
+                            all_buildings=[home, shed], outbuildings=[
+                                Outbuilding(1, 65, "garage or shed", height, from_scan)])
+        rows = {row.rule: row for row in findings.results}
+        return rows["yard:accessory"], rows["accessory_height"], findings
+
+    yard, size, _ = judged(None, False)
+    assert yard.status == "not_checked"
+    yard, size, _ = judged(8.4, True)
+    assert yard.status == size.status == "passes"
+    assert "about 8.4 ft to the top of its roof in a federal laser scan" in yard.explanation
+    assert "laser scan" in size.explanation
+    yard, size, _ = judged(8.4, False)
+    assert "laser scan" not in (yard.explanation or "") + (size.explanation or "")
+    yard, _, findings = judged(30, True)
+    assert yard.status == "fails" and "laser scan" in yard.explanation
+    assert not any("laser scan" in reason.text for reason in findings.reasons)

@@ -23,6 +23,7 @@ def place(lot_shapes, building_shapes, is_home=True):
         "STORIES": 2.0,
         "YEARBLT": 1950,
         "height": 25.0,
+        "height_from_scan": False,
         "sections": [[] for _ in building_shapes],
         "ground_floor_retail": None,
     }, geometry=list(building_shapes))
@@ -138,7 +139,8 @@ def test_lone_detached_house_labeled_a_twin_is_a_detached_house():
 
 def test_outbuilding_floor_space_takes_one_story_unless_tall_enough_for_more():
     part = pd.Series({"BSIZE": 0, "STORIES": 0, "footprint": 200.0, "share": 1.0,
-                      "BTYPE": "Garage or shed", "height": 11.0, "sections": [(None, 11.0)]})
+                      "BTYPE": "Garage or shed", "height": 11.0, "sections": [(None, 11.0)],
+                      "height_from_scan": False})
     garage = _outbuilding(3, part)
     assert garage.index == 3 and garage.label == "garage or shed"
     assert garage.floor_area == pytest.approx(160)  # 200 sq ft less a fifth for eaves
@@ -153,7 +155,8 @@ def test_outbuilding_floor_space_takes_one_story_unless_tall_enough_for_more():
 
 def test_low_section_alone_does_not_confirm_two_outbuilding_stories():
     part = pd.Series({"STORIES": 2, "footprint": 200, "share": 1, "BTYPE": "Garage or shed",
-                      "height": float("nan"), "sections": [(box(0, 0, 2, 5), 11)]})
+                      "height": float("nan"), "sections": [(box(0, 0, 2, 5), 11)],
+                      "height_from_scan": False})
     assert _outbuilding(0, part).floor_area == pytest.approx(160)
 
 
