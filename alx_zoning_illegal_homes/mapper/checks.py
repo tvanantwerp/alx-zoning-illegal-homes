@@ -2499,13 +2499,24 @@ MIN_HOUSE_HEIGHT = 8.0
 
 
 def _note_scan_height(facts, row: RuleResult) -> None:
-    """Say so when the row's garage or shed got its height from the laser scan."""
-    for building in facts.outbuildings:
-        if building.index in row.buildings and building.height_from_scan:
-            note = ("The city has no height for this garage or shed. It measures about "
-                    f"{_feet(building.height)} to the top of its roof in a federal laser scan "
-                    "from December 2022.")
-            row.explanation = f"{row.explanation or ''} {note}".strip()
+    """Say so when the row's result rests on a height from the laser scan.
+
+    The row names only the garage or shed that decided it, but a lot passes
+    only when all of them do, so a passing row speaks of the others too.
+    """
+    scanned = [building for building in facts.outbuildings
+               if building.label == "garage or shed" and building.height_from_scan]
+    named = [building for building in scanned if building.index in row.buildings]
+    if named:
+        note = ("The city has no height for this garage or shed. It measures about "
+                f"{_feet(named[0].height)} to the top of its roof in a federal laser scan "
+                "from December 2022.")
+    elif scanned and row.status == PASSES:
+        note = ("The city has no height for at least one other garage or shed on this lot, so "
+                "the map measured it from a federal laser scan from December 2022.")
+    else:
+        return
+    row.explanation = " ".join(filter(None, [row.explanation or close_explanation(row), note]))
 
 
 def _check_accessory_sizes(facts, findings):

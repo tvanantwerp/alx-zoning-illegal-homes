@@ -38,12 +38,24 @@ RETRY_WAIT = 5
 UNASSIGNED, GROUND, BUILDING = 1, 2, 6
 
 
+def _download(url: str, path: Path) -> None:
+    """Download one of the scan's files, trying again if the connection drops."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    for attempt in range(5):
+        try:
+            download_file(url, path)
+            return
+        except requests.RequestException:
+            if attempt == 4:
+                raise
+            time.sleep(RETRY_WAIT)
+
+
 def _index_page(name: str) -> dict[str, int]:
     """Read one of the scan's index files, keeping a copy in the data folder."""
     path = SCAN_DIR / "index" / f"{name}.json"
     if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        download_file(f"{SCAN_URL}/ept-hierarchy/{name}.json", path)
+        _download(f"{SCAN_URL}/ept-hierarchy/{name}.json", path)
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -51,8 +63,7 @@ def scan_cube() -> tuple[float, float, float]:
     """The west edge, south edge and width of the cube that the tiles divide."""
     path = SCAN_DIR / "ept.json"
     if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        download_file(f"{SCAN_URL}/ept.json", path)
+        _download(f"{SCAN_URL}/ept.json", path)
     west, south, _, east, _, _ = json.loads(path.read_text(encoding="utf-8"))["bounds"]
     return west, south, east - west
 
@@ -95,20 +106,12 @@ def tile_path(name: str) -> Path:
 
 
 def _fetch(name: str) -> None:
-    for attempt in range(5):
-        try:
-            download_file(f"{SCAN_URL}/ept-data/{name}.laz", tile_path(name))
-            return
-        except requests.RequestException:
-            if attempt == 4:
-                raise
-            time.sleep(RETRY_WAIT)
+    _download(f"{SCAN_URL}/ept-data/{name}.laz", tile_path(name))
 
 
 def download_tiles(names: Iterable[str]) -> int:
     """Download the tiles that aren't in the data folder yet, and return how many that was."""
     missing = [name for name in names if not tile_path(name).exists()]
-    tile_path("").parent.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(DOWNLOADS_AT_ONCE) as pool:
         for done, _ in enumerate(pool.map(_fetch, missing), start=1):
             if done % 1000 == 0:
@@ -120,9 +123,10 @@ def read_points(names: Iterable[str], bounds: tuple[float, float, float, float])
     """Read the ground, building and unassigned points inside `bounds` from downloaded tiles.
 
     `bounds` is in the scan's grid. Returns one row per point: x, y and
-    height in feet on the city's grid, the kind of point, and 1 if the laser pulse went no farther than this point, or 0 if it
-    carried on to something lower, as it does through a tree. Points marked
-    as noise, water or bridges are left out.
+    height in feet on the city's grid, the kind of point, and 1 if the laser
+    pulse went no farther than this point, or 0 if it carried on to something
+    lower, as it does through a tree. Points marked as noise, water or bridges
+    are left out.
     """
     import laspy  # Only this command needs it, so the map build does without.
 

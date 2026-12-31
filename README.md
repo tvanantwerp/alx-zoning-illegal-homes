@@ -586,9 +586,9 @@ Other details that matter:
   check.
 - The laser scan that fills in missing garage and shed heights was flown in
   December 2022. Anything built since then shows as bare ground and gets no
-  height. A shed that replaced another of about the same size in the same
-  spot since then would wrongly get the old one's height. Where the city has
-  a height, the map uses it even when the scan disagrees.
+  height. A shed that replaced a building covering the same spot since then
+  would wrongly get the old one's height. Where the city has a height, the map
+  uses it even when the scan disagrees.
 - In RM, and for houses and townhouses in CD, the map can't tell which way a
   roof's ridge runs or how steep the roof is, so it can't check whether a
   sloped roof earns the 45 ft limit. The 3D layer's tallest block is
@@ -692,10 +692,12 @@ The US Geological Survey's
 [laser scan of Northern Virginia](https://www.fisheries.noaa.gov/inport/item/73848),
 flown in December 2022, gives a second reading of building heights. The
 measurements are kept in `alx_zoning_illegal_homes/scan/heights.csv`, so the
-map builds without reading the scan. To measure again, such as after the city
-adds buildings to its map:
+map builds without reading the scan. To measure again after the city adds
+buildings to its map, get the city's latest data first. Without the first
+command, this measures the buildings in the copy already in `data/`:
 
 ```sh
+uv run python -m alx_zoning_illegal_homes.downloader.download --refresh
 uv run measure-buildings
 ```
 

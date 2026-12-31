@@ -140,6 +140,22 @@ def test_download_skips_tiles_already_here_and_tries_again(tmp_path, monkeypatch
     assert asked == ["1-0-0-0.laz", "1-0-0-0.laz"]
 
 
+def test_a_dropped_index_download_is_tried_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(tiles, "SCAN_DIR", tmp_path)
+    monkeypatch.setattr(tiles, "RETRY_WAIT", 0)
+    asked = []
+
+    def flaky(url, destination):
+        asked.append(url)
+        if len(asked) == 1:
+            raise tiles.requests.ConnectionError("dropped")
+        destination.write_text(json.dumps({"bounds": [0, 0, 0, 100, 100, 100]}))
+
+    monkeypatch.setattr(tiles, "download_file", flaky)
+    assert tiles.scan_cube() == (0, 0, 100)
+    assert len(asked) == 2
+
+
 def test_reading_a_tile_keeps_roofs_marked_as_buildings_and_drops_noise(tmp_path, monkeypatch):
     laspy = pytest.importorskip("laspy")
     monkeypatch.setattr(tiles, "SCAN_DIR", tmp_path)

@@ -3,7 +3,8 @@
 It downloads the parts of the scan over the city's buildings (about 6 GB, kept
 in the data folder), measures each building, and rewrites the committed table
 that the map build reads. Run it again after the city updates its building
-layer, so that newly drawn buildings are measured too.
+layer, so that newly drawn buildings are measured too. It uses the copy of
+that layer already in the data folder, so refresh the city's data first.
 """
 from concurrent.futures import ProcessPoolExecutor
 

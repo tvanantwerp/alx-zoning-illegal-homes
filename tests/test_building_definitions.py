@@ -69,6 +69,33 @@ def test_accessory_size_just_over_the_limit_is_too_close_to_call():
     assert not {"floor_area", "height"} & {reason.kind for reason in found.reasons}
 
 
+def test_a_scan_height_too_close_to_call_still_says_why():
+    home = Home(HOUSE, height=18, stories=1, gross_floor_area=900)
+    _, rows = _accessory_results(home, [Outbuilding(1, 80, "garage or shed", 20, True)])
+    row = rows["accessory_height"]
+    assert row.status == "close"
+    assert "a little over the 15.0 ft limit" in row.explanation
+    assert "too close to call" in row.explanation and "laser scan" in row.explanation
+
+
+def test_a_pass_that_rests_on_another_sheds_scan_height_says_so():
+    home = Home(HOUSE, height=20, stories=1, gross_floor_area=900)
+    _, rows = _accessory_results(home, [Outbuilding(1, 80, "garage or shed", 12),
+                                        Outbuilding(2, 80, "garage or shed", 8, True)])
+    row = rows["accessory_height"]
+    assert row.status == "passes" and row.buildings == [1]
+    assert "at least one other garage or shed" in row.explanation
+    assert "laser scan" in row.explanation
+
+
+def test_a_failure_does_not_mention_another_sheds_scan_height():
+    home = Home(HOUSE, height=18, stories=1, gross_floor_area=900)
+    _, rows = _accessory_results(home, [Outbuilding(1, 80, "garage or shed", 32),
+                                        Outbuilding(2, 80, "garage or shed", 8, True)])
+    row = rows["accessory_height"]
+    assert row.status == "fails" and "laser scan" not in (row.explanation or "")
+
+
 @pytest.mark.parametrize("house_height,expected", [(6, "not_checked"), (12, "passes")])
 def test_accessory_height_is_not_judged_against_an_impossibly_low_house(house_height, expected):
     home = Home(HOUSE, height=house_height, stories=1, gross_floor_area=900)

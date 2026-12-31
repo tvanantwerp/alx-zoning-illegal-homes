@@ -58,5 +58,14 @@ beside it in `alx_zoning_illegal_homes/scan/heights.csv`.
 - 21 of the 1,862 stood where the city's September 2023 map drew a noticeably
   different building. If such a swap happened after the scan, the old roof
   could be measured.
+- One such swap is possible: a 313 sq ft garage where the 2023 map drew one of
+  812 sq ft. The scan shows a roof running well past the smaller outline, so
+  its 14.3 ft may be the older garage's height.
+- 49 of the 1,324 are recorded by the city as built in 2024, yet the 2022 scan
+  shows a clear roof there. The year looks like when the city drew the shed,
+  not when it was built. Sheds with that year and no city height read clear
+  about as often as the others (49 of 72, or 68%, against 71%). Townhouses
+  with that year nearly all read as "no building there" (89 of 91), as new
+  buildings should. So the map uses these heights.
 - 389 garages and sheds with a city height read as "no building there". Some
   are probably open structures or newer than the scan. They stay blank.
