@@ -671,8 +671,10 @@ This writes two files to `data/`, which git ignores:
 - `Assessment_Comparison.csv` lists each home that is alone on its lot and has
   one assessment record. It gives the city map's value and the assessor's value
   side by side, and labels each pair: "same", "differs", "only assessor", "only
-  city" or "neither". Floor space is "not comparable" where the city's figure is
-  for a building drawn across several lots.
+  city" or "neither". Floor space is "not comparable" where the two differ and
+  the building is drawn across a lot line, because the city's figure may cover
+  more than this home. A few of these buildings are shops, offices or churches
+  that the city's map marks as residential.
 
 **The map's answers don't use the assessor's values yet.** The two sources often
 disagree, and it isn't clear which is right.

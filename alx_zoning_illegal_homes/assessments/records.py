@@ -19,6 +19,8 @@ SOURCE_PATH = (DATA_DIR.parent.parent / "alexandria-va-property-taxes"
 RECORDS_PATH = DATA_DIR / "Assessment_Records.csv"
 # Years before this are typing mistakes, such as 197.
 EARLIEST_YEAR = 1600
+# The living area written when the real one is missing, in square feet.
+PLACEHOLDER_AREA = 1
 
 # Our column names, and what the scraper calls each one.
 SCRAPED_NAMES = {
@@ -63,6 +65,8 @@ def _record(scraped: dict) -> dict:
         record["building_type"] = html.unescape(record["building_type"])
     if record["year_built"] and record["year_built"] < EARLIEST_YEAR:
         record["year_built"] = None
+    if record["living_area"] == PLACEHOLDER_AREA:
+        record["living_area"] = None
     record["lot_size"] = record["lot_size"] or None
     record["stories"] = stories_from(record["building_type"])
     return record

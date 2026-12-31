@@ -24,7 +24,8 @@ COMPARISON_PATH = DATA_DIR / "Assessment_Comparison.csv"
 
 SAME, DIFFERS = "same", "differs"
 ONLY_ASSESSOR, ONLY_CITY, NEITHER = "only assessor", "only city", "neither"
-# The city's floor space is for a building drawn across several lots.
+# Floor space differs, but the building is drawn across a lot line, so the
+# city's figure may cover more than this home.
 NOT_COMPARABLE = "not comparable"
 LABELS = (SAME, DIFFERS, ONLY_ASSESSOR, ONLY_CITY, NEITHER, NOT_COMPARABLE)
 
@@ -87,7 +88,7 @@ def compare(lots: pd.DataFrame, placed: pd.DataFrame, records: pd.DataFrame) -> 
             row[f"city_{fact}"] = city[fact] if _known(city[fact]) else None
             row[f"assessor_{fact}"] = record[column]
             row[fact] = compare_values(city[fact], record[column], tolerance)
-        if home["share"] < WHOLE_BUILDING_SHARE and _known(home["BSIZE"]):
+        if home["share"] < WHOLE_BUILDING_SHARE and row["floor_space"] == DIFFERS:
             row["floor_space"] = NOT_COMPARABLE
         row.update({name: record[name] for name in ASSESSOR_ONLY})
         rows.append(row)

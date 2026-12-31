@@ -51,6 +51,21 @@ def test_the_copy_leaves_out_owners_sales_and_skipped_properties(tmp_path):
     assert "A PERSON" not in path.read_text(encoding="utf-8")
 
 
+def test_every_fact_is_copied_into_its_own_column(tmp_path):
+    _, records = copied(tmp_path, scraped(
+        7, buildingType="2 STORY", livingArea=1200, totalBasement=600, finishedBasement=300,
+        fullBaths=3, halfBaths=1, yearBuilt=1940))
+    assert records.iloc[0].to_dict() == {
+        "account": 7, "property_class": "DETACHED HOUSE (100)", "building_type": "2 STORY",
+        "living_area": 1200, "total_basement": 600, "finished_basement": 300, "full_baths": 3,
+        "half_baths": 1, "year_built": 1940, "lot_size": 5000, "stories": 2}
+
+
+def test_a_placeholder_living_area_is_left_blank(tmp_path):
+    _, records = copied(tmp_path, scraped(1, livingArea=1))
+    assert pd.isna(records.iloc[0]["living_area"])
+
+
 def test_the_copy_tidies_types_and_drops_impossible_years_and_empty_lot_sizes(tmp_path):
     _, records = copied(tmp_path, scraped(
         1, buildingType="CONDO &gt; 3 STORIES", yearBuilt=197, lotSize=0))
@@ -105,13 +120,24 @@ def test_both_values_are_kept_when_the_sources_differ():
     assert row["total_basement"] == 800
 
 
-def test_floor_space_of_a_building_drawn_across_lots_is_not_compared():
+@pytest.mark.parametrize("assessor, label", [
+    (1900, NOT_COMPARABLE), (1500, SAME), (None, ONLY_CITY)])
+def test_a_floor_space_gap_is_not_a_conflict_when_the_building_spans_lots(assessor, label):
+    """The city's figure may cover the whole building, unless the two sources agree."""
     found = compare(lots_of(["1"]), pd.DataFrame([home(0, share=0.5)]),
-                    records_of({"account": 1, "living_area": 1900, "stories": 3}))
+                    records_of({"account": 1, "living_area": assessor, "stories": 3}))
     row = found.iloc[0]
-    assert row["floor_space"] == NOT_COMPARABLE
-    assert row["assessor_floor_space"] == 1900
+    assert row["floor_space"] == label
     assert row["stories"] == DIFFERS
+
+
+def test_a_missing_city_value_is_left_blank_and_the_building_is_named():
+    found = compare(lots_of(["1"]), pd.DataFrame([home(0, building_id=42, BSIZE=0)]),
+                    records_of({"account": 1, "living_area": 1900}))
+    row = found.iloc[0]
+    assert row["building_id"] == 42
+    assert pd.isna(row["city_floor_space"])
+    assert row["floor_space"] == ONLY_ASSESSOR
 
 
 def test_slivers_cut_off_a_building_do_not_stop_the_comparison():
