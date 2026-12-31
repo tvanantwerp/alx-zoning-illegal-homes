@@ -927,11 +927,11 @@ def test_flat_roofed_house_is_held_to_35_ft(zone):
 
 
 @pytest.mark.parametrize("zone", ["RM", "CD"])
-def test_sloped_roof_gets_45_ft_and_says_it_may_be_held_to_35(zone):
+def test_a_guessed_sloped_roof_gets_45_ft_and_says_it_may_be_held_to_35(zone):
     # A 50 ft peak over four stories is a sloped roof, measured at 46 ft.
     kinds, row, _ = _roomy_height(zone, height=50, stories=4)
     assert "height" not in kinds and row.required == 45
-    assert "doesn't check which way a roof's ridge runs" in row.explanation
+    assert "can't tell which way its ridge runs" in row.explanation
     assert "may be held to 35 ft if its roof doesn't qualify" in row.explanation
     assert "At about 46 ft, it would fail the 35 ft limit." in row.explanation
 

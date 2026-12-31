@@ -16,6 +16,7 @@ from alx_zoning_illegal_homes.scan.heights import fill_missing_heights
 from . import checks, loader
 from .block_faces import BlockFaces
 from .permits import apply_permits, lot_permits
+from .heights import measured_roof
 from .places import near_a_station, near_eisenhower_avenue, station_points
 from .checks import (BlockFaceLot, Home, LotFacts, Outbuilding, TownhouseDevelopment,
                      TownhouseRow, check_lot)
@@ -30,6 +31,8 @@ from .rules import (ALL_TYPES, HOME_TYPE_NAMES, MAX_TOWNHOUSES_IN_ROW, PLANNED_D
                     planned_district_rules, potomac_yard_fallback,
                     route_1_properties_fallback, rules_for, zoning_key)
 
+# Homes this close, in feet, count as neighbors when comparing roof slopes.
+NEIGHBOR_ROOF_REACH = 100.0
 # A building counts as sitting on a second lot when this much of it does.
 STRADDLE_SHARE = 0.15
 STRADDLE_AREA = 100.0
@@ -850,6 +853,12 @@ def _add_neighbors(facts: LotFacts, lot_id: int, block_faces: BlockFaces,
     return replace(facts, **changes) if changes else facts
 
 
+def _roof_slope(faces: list, outline) -> float | None:
+    """How steep a home's main roof is, in degrees, or None when it is flat or wasn't measured."""
+    roof = measured_roof(faces, outline) if faces else None
+    return roof.slope if roof is not None else None
+
+
 def _apply_rezonings(lots: gpd.GeoDataFrame) -> pd.Series:
     """Put in the rezonings the city's zoning layer doesn't show yet.
 
@@ -958,6 +967,7 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     street_tree = shapely.STRtree(street_shapes)
     home_parts = placed[placed["is_home"]]
     home_shapes, home_lots = home_parts.geometry.values, home_parts["lot_id"].values
+    home_roofs = home_parts["roof"].values
     residential_lots = set(home_lots) | set(lots.index[
         lots["land_use"].isin(list(loader.HOME_TYPE_BY_LAND_USE))])
     home_tree = shapely.STRtree(home_shapes)
@@ -996,6 +1006,16 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     address_streets = [name if isinstance(name, str) else None
                        for name in lots["address_street"]]
     known_lines = {}
+    known_slopes = {}
+
+    def neighbor_slopes(lot_id, homes):
+        """How steep the roofs near a lot's homes are, on other lots, leaving out flat ones."""
+        near = home_tree.query(homes, predicate="dwithin", distance=NEIGHBOR_ROOF_REACH)
+        near = [index for index in near if home_lots[index] != lot_id]
+        for index in near:
+            if index not in known_slopes:
+                known_slopes[index] = _roof_slope(home_roofs[index], home_shapes[index])
+        return [known_slopes[index] for index in near if known_slopes[index] is not None]
 
     def lines_for(lot_id):
         """Sort a lot's outline into street fronts and other edges, once per lot."""
@@ -1161,6 +1181,9 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
             parking=parking,
             row=townhouse_rows.get(lot_id),
             townhouse_development=development,
+            neighbor_slopes=(neighbor_slopes(lot_id, home_union)
+                             if any(each is not None and each.pitched_roof_height.get(home_type)
+                                    for each in (rules, fallback_rules)) else []),
             street_setbacks=named_street_setbacks(lot_lon_lat.loc[lot_id].x,
                                                   lot_lon_lat.loc[lot_id].y),
         )

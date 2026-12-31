@@ -8,6 +8,7 @@ import math
 from dataclasses import dataclass, field, replace
 
 from .heights import FLAT, PEAKS_AGREE, UNKNOWN, OtherReading, RoofHeight
+from .ridges import ACROSS, ALONG
 from .rules import (MAX_TOWNHOUSE_ROW_LENGTH, MAX_TOWNHOUSES_IN_ROW, OLDER_LOTS,
                     SUBSTANDARD_LOTS, HeightMapLimit, OlderHomeAllowance, PlannedDistrict,
                     ZoneRules)
@@ -531,15 +532,18 @@ def height_explanation(estimate) -> str:
     return f"{numbers} {why}"
 
 
-def pitched_roof_height_explanation(zone_label: str, usual: float, higher: float,
-                                    flat: bool, fails_usual_at: float | None = None) -> str:
+def pitched_roof_height_explanation(zone_label: str, usual: float, higher: float, flat: bool,
+                                    ridge: str | None, measured: bool, street_known: bool,
+                                    fails_usual_at: float | None = None) -> str:
     """Explain the RM and CD zones' two height limits and which one the map used.
 
     `usual` is the zone's limit and `higher` the one allowed for a roof
     whose ridge runs along the street. `flat` is whether the map takes the
-    roof it judged as flat. `fails_usual_at` is the home's height when it
-    would fail the lower limit, so whether its roof qualifies matters, and
-    None otherwise.
+    roof it judged as flat, `ridge` which way its ridge runs (see
+    `ridges.ridge_and_streets`), and `measured` whether the laser scan shows
+    it. `street_known` is whether the map found the street the home faces.
+    `fails_usual_at` is the home's height when it would fail the lower
+    limit, so whether its roof qualifies matters, and None otherwise.
     """
     rule = (f"The {zone_label} allows {format_feet(usual)}, or up to {format_feet(higher)} "
             "when the roof's ridge line runs parallel to the street and its slope is "
@@ -547,12 +551,34 @@ def pitched_roof_height_explanation(zone_label: str, usual: float, higher: float
     if flat:
         return (f"{rule} The map takes this roof as flat, and a flat roof has no ridge "
                 f"line, so the {format_feet(usual)} limit applies.")
+    if ridge == ACROSS:
+        return (f"{rule} The laser scan shows that this roof's ridge runs across the street, "
+                f"not along it, so the {format_feet(usual)} limit applies.")
+    if ridge == ALONG:
+        return (f"{rule} The laser scan shows that this roof's ridge runs along the street, "
+                f"so the map allows {format_feet(higher)}.")
+    if not measured:
+        unsure = "The laser scan doesn't show this roof clearly, so the map can't tell which way its ridge runs."
+    elif not street_known:
+        unsure = "The map can't tell which street this home faces, so it can't compare the ridge with it."
+    else:
+        unsure = "The map can't tell which way this roof's ridge runs."
     held = (f" At about {format_feet(fails_usual_at)}, it would fail the "
             f"{format_feet(usual)} limit." if fails_usual_at is not None else "")
-    return (f"{rule} The map doesn't check which way a roof's ridge runs or compare its "
-            f"slope with the neighbors'. It allows {format_feet(higher)} for every home it takes to have a "
-            f"sloped roof, but this home may be held to {format_feet(usual)} if its roof "
-            f"doesn't qualify.{held}")
+    return (f"{rule} {unsure} It allows {format_feet(higher)}, but this home may be held to "
+            f"{format_feet(usual)} if its roof doesn't qualify.{held}")
+
+
+def slope_stands_out_explanation(slope: float, around: tuple[float, float], height: float,
+                                 limit: float) -> str:
+    """Say why a home under the higher limit is too close to call: its slope is unlike its neighbors'."""
+    low, high = (f"{each:.0f}" for each in around)
+    nearby = f"{low} to {high}" if low != high else f"about {low}"
+    tall, allowed = show_pair(height, limit, "ft")
+    return (f"This roof slopes at about {slope:.0f} degrees and sloped roofs nearby at {nearby} "
+            "degrees. The zoning rules don't say how close is compatible. If this one isn't, "
+            f"the {allowed} limit applies, and the home is about {tall} tall. "
+            f"It isn't clear which is right, {TOO_CLOSE}")
 
 
 def _capitalized(text: str) -> str:
