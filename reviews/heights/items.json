@@ -8,7 +8,7 @@
  ],
  "items": [
   {
-   "id": "missing-garage:11875362.1,6986100.8",
+   "id": "missing-garage:11875362.1,6986100.8@11875337,6986110",
    "kind": "missing-garage",
    "address": "1013 N VAN DORN ST",
    "lot_id": 8258,
@@ -29,6 +29,30 @@
     "Laser scan": [
      "Rear yard is about 19.1 ft; a building this tall (roughly 21 ft) needs about 21 ft. That's within the map's measuring error, so it's too close to call."
     ]
+   },
+   "lat": 38.824061,
+   "lon": -77.122446,
+   "ground": 128.4
+  },
+  {
+   "id": "missing-garage:11875362.1,6986100.8@11875408,6986090",
+   "kind": "missing-garage",
+   "address": "1014 N VAIL ST",
+   "lot_id": 8370,
+   "question": "Is this garage or shed there?",
+   "values": {
+    "City's data": "5 ft",
+    "Laser scan": "No building"
+   },
+   "status": {
+    "City's data": "illegal",
+    "Laser scan": "ok"
+   },
+   "reasons": {
+    "City's data": [
+     "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RA zone. So it needs the yard a house needs: it is about 0.0 ft from the lot line where the rear yard needs 8.0 ft."
+    ],
+    "Laser scan": []
    },
    "lat": 38.824061,
    "lon": -77.122446,
@@ -440,6 +464,30 @@
    "ground": 163.8
   },
   {
+   "id": "missing-garage:11886109.7,6983566.7",
+   "kind": "missing-garage",
+   "address": "1213 JANNEYS LN",
+   "lot_id": 6711,
+   "question": "Is this garage or shed there?",
+   "values": {
+    "City's data": "14 ft",
+    "Laser scan": "No building"
+   },
+   "status": {
+    "City's data": "close",
+    "Laser scan": "ok"
+   },
+   "reasons": {
+    "City's data": [
+     "It may be a small shed allowed in the yard, but it is about 11.9 ft tall, over the 10.0 ft a small shed may be. That's within the map's measuring error, so it's too close to call."
+    ],
+    "Laser scan": []
+   },
+   "lat": 38.816655,
+   "lon": -77.084863,
+   "ground": 170.0
+  },
+  {
    "id": "home-height:11891547.8,6983899.6",
    "kind": "home-height",
    "address": "1217 RUSSELL RD",
@@ -517,7 +565,31 @@
    "ground": 169.2
   },
   {
-   "id": "missing-garage:11895180.5,6980729.0",
+   "id": "missing-garage:11895180.5,6980729.0@11895186,6980686",
+   "kind": "missing-garage",
+   "address": "1301 QUEEN ST",
+   "lot_id": 15894,
+   "question": "Is this garage or shed there?",
+   "values": {
+    "City's data": "12 ft",
+    "Laser scan": "No building"
+   },
+   "status": {
+    "City's data": "illegal",
+    "Laser scan": "ok"
+   },
+   "reasons": {
+    "City's data": [
+     "Not enough open space: only about 24% of the lot is left open once buildings, roads, driveways, parking and strips narrower than 8 ft are left out, but 35% must be left open."
+    ],
+    "Laser scan": []
+   },
+   "lat": 38.808476,
+   "lon": -77.053188,
+   "ground": 34.1
+  },
+  {
+   "id": "missing-garage:11895180.5,6980729.0@11895168,6980688",
    "kind": "missing-garage",
    "address": "1303 QUEEN ST",
    "lot_id": 13228,
@@ -1369,6 +1441,30 @@
    "ground": 249.9
   },
   {
+   "id": "missing-garage:11882277.0,6988836.7",
+   "kind": "missing-garage",
+   "address": "2332 N EARLEY ST",
+   "lot_id": 1314,
+   "question": "Is this garage or shed there?",
+   "values": {
+    "City's data": "7 ft",
+    "Laser scan": "No building"
+   },
+   "status": {
+    "City's data": "close",
+    "Laser scan": "ok"
+   },
+   "reasons": {
+    "City's data": [
+     "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call. The garage stands beside the house rather than completely behind it. The zoning director can approve that spot when the lot leaves no room behind the house, but the map can't see whether that happened."
+    ],
+    "Laser scan": []
+   },
+   "lat": 38.831285,
+   "lon": -77.098031,
+   "ground": 228.8
+  },
+  {
    "id": "home-height:11894728.8,6987718.9",
    "kind": "home-height",
    "address": "2407 LESLIE AVE",
@@ -1467,14 +1563,14 @@
    "ground": 161.8
   },
   {
-   "id": "home-height:11892064.3,6990993.0",
+   "id": "home-height:11892048.0,6991001.4",
    "kind": "home-height",
    "address": "247 TENNESSEE AVE",
    "lot_id": 3207,
    "question": "Home height",
    "values": {
-    "City's data": "Peak 33 ft",
-    "Laser scan": "Peak 24.8 ft"
+    "City's data": "Peak 31 ft; Peak 33 ft",
+    "Laser scan": "Peak 24.8 ft; Peak 24.8 ft"
    },
    "status": {
     "Laser scan": "ok",
@@ -1486,9 +1582,9 @@
      "Rear yard is too small for the building's height: about 24 ft, but a building this tall (roughly 28 ft) needs about 28 ft."
     ]
    },
-   "lat": 38.836789,
-   "lon": -77.063559,
-   "ground": 66.5
+   "lat": 38.836813,
+   "lon": -77.063616,
+   "ground": 66.4
   },
   {
    "id": "home-height:11882831.0,6981386.0",
@@ -1772,8 +1868,8 @@
    "lot_id": 13797,
    "question": "Home height",
    "values": {
-    "City's data": "Peak 27 ft",
-    "Laser scan": "Peak 23.3 ft"
+    "City's data": "Peak 27 ft; Peak 27 ft",
+    "Laser scan": "Peak 23.3 ft; Peak 23.8 ft"
    },
    "status": {
     "Laser scan": "close",
@@ -2452,6 +2548,30 @@
    "ground": 103.5
   },
   {
+   "id": "missing-garage:11895098.3,6986076.5@11895094,6986024",
+   "kind": "missing-garage",
+   "address": "414 DUNCAN AVE",
+   "lot_id": 2173,
+   "question": "Is this garage or shed there?",
+   "values": {
+    "City's data": "8 ft",
+    "Laser scan": "No building"
+   },
+   "status": {
+    "City's data": "illegal",
+    "Laser scan": "ok"
+   },
+   "reasons": {
+    "City's data": [
+     "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RB zone. So it needs the yard a house needs: it is about 2.8 ft from the lot line where the rear yard needs 8.0 ft."
+    ],
+    "Laser scan": []
+   },
+   "lat": 38.823161,
+   "lon": -77.053181,
+   "ground": 44.7
+  },
+  {
    "id": "home-height:11894296.6,6984903.9",
    "kind": "home-height",
    "address": "414 E NELSON AVE",
@@ -2476,7 +2596,7 @@
    "ground": 44.3
   },
   {
-   "id": "missing-garage:11895098.3,6986076.5",
+   "id": "missing-garage:11895098.3,6986076.5@11895113,6986032",
    "kind": "missing-garage",
    "address": "416 DUNCAN AVE",
    "lot_id": 2171,
@@ -3159,6 +3279,30 @@
    "ground": 250.6
   },
   {
+   "id": "missing-garage:11873676.6,6989250.2",
+   "kind": "missing-garage",
+   "address": "5612 HARDING AVE",
+   "lot_id": 4691,
+   "question": "Is this garage or shed there?",
+   "values": {
+    "City's data": "5 ft",
+    "Laser scan": "No building"
+   },
+   "status": {
+    "City's data": "illegal",
+    "Laser scan": "ok"
+   },
+   "reasons": {
+    "City's data": [
+     "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RB zone. So it needs the yard a house needs: it is about 0.0 ft from the lot line where the rear yard needs 8.0 ft."
+    ],
+    "Laser scan": []
+   },
+   "lat": 38.832777,
+   "lon": -77.128197,
+   "ground": 196.9
+  },
+  {
    "id": "missing-garage:11871947.6,6986769.3",
    "kind": "missing-garage",
    "address": "5918 LOMACK CT",
@@ -3207,6 +3351,30 @@
    "ground": 144.5
   },
   {
+   "id": "missing-garage:11898101.7,6977179.3@11898145,6977183",
+   "kind": "missing-garage",
+   "address": "601 S LEE ST",
+   "lot_id": 15726,
+   "question": "Is this garage or shed there?",
+   "values": {
+    "City's data": "11 ft",
+    "Laser scan": "No building"
+   },
+   "status": {
+    "City's data": "close",
+    "Laser scan": "ok"
+   },
+   "reasons": {
+    "City's data": [
+     "It may be a small shed allowed in the yard, but it is about 9.3 ft tall, over the 8.0 ft a small shed may be. That's within the map's measuring error, so it's too close to call."
+    ],
+    "Laser scan": []
+   },
+   "lat": 38.798603,
+   "lon": -77.043136,
+   "ground": 33.3
+  },
+  {
    "id": "home-height:11885086.9,6983476.8",
    "kind": "home-height",
    "address": "602 FORD LN",
@@ -3231,7 +3399,7 @@
    "ground": 222.7
   },
   {
-   "id": "missing-garage:11898101.7,6977179.3",
+   "id": "missing-garage:11898101.7,6977179.3@11898143,6977169",
    "kind": "missing-garage",
    "address": "603 S LEE ST",
    "lot_id": 19119,
