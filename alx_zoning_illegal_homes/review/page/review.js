@@ -2,6 +2,8 @@
 // to look at the spot in Google Earth, and the owner's answer. The functions
 // exported here build the page's text and are tested in tests/review/.
 
+import { drawSide, drawTop, open3D } from "./scan-view.js";
+
 const EXTRA_CHOICES = ["Too close to call", "Neither is right"];
 const STATUS_WORDS = { illegal: "illegal", close: "too close to call", ok: "no problem found",
                        not_checked: "not checked" };
@@ -72,12 +74,16 @@ export function rowHtml(item, answer, offered) {
     <tr>
       <td class="lot"><strong>${escape(item.address)}</strong><br><span class="question">${escape(item.question)}</span></td>
       <td><ul class="says">${says}</ul></td>
+      <td class="scan">${item.points ? `
+        <canvas class="side" title="From the side, along the building's long side"></canvas>
+        <canvas class="top" title="From above: darker is higher, with the city's outline"></canvas>
+        <button type="button" class="three-d">3D</button>` : "No scan view for this lot."}</td>
       <td><a href="${escape(earthLink(item))}" target="_blank" rel="noopener">Earth</a></td>
       <td class="choices">${radios}<button type="button" class="clear">Clear</button>${changed}</td>
       <td><input type="text" class="note" placeholder="Note" value="${escape(answer?.note ?? "")}"></td>
       <td class="saved" aria-live="polite">${answer ? "Saved" : ""}</td>
     </tr>
-    <tr class="details"><td colspan="6"><details><summary>Why each answer</summary>${why}</details></td></tr>
+    <tr class="details"><td colspan="7"><details><summary>Why each answer</summary>${why}</details></td></tr>
   </tbody>`;
 }
 
@@ -105,6 +111,36 @@ async function start() {
     document.querySelector("#progress").textContent = `${answered} of ${total} answered`;
   };
   showProgress();
+
+  // Each row's scan points load only once it scrolls into view.
+  const scanFiles = new Map();
+  const itemsById = new Map(review.items.map((item) => [item.id, item]));
+  async function scanFile(item) {
+    if (!scanFiles.has(item.id)) {
+      scanFiles.set(item.id, fetch(`/api/points/${encodeURIComponent(item.points)}`)
+        .then((response) => { if (!response.ok) throw new Error(response.statusText); return response.json(); }));
+    }
+    return scanFiles.get(item.id);
+  }
+  const watcher = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      watcher.unobserve(entry.target);
+      const item = itemsById.get(entry.target.dataset.id);
+      const cell = entry.target.querySelector("td.scan");
+      if (!item.points) continue;
+      scanFile(item).then((file) => {
+        drawSide(cell.querySelector("canvas.side"), file);
+        drawTop(cell.querySelector("canvas.top"), file);
+      }).catch(() => { cell.textContent = "No scan view for this lot."; });
+    }
+  }, { rootMargin: "400px" });
+  for (const body of table.querySelectorAll("tbody.item")) watcher.observe(body);
+
+  const dialog = document.querySelector("#scan3d");
+  let close3D = null;
+  dialog.addEventListener("close", () => { close3D?.(); close3D = null; });
+  dialog.querySelector(".close").addEventListener("click", () => dialog.close());
 
   document.querySelector("#unanswered").addEventListener("change", (event) => {
     for (const body of table.querySelectorAll("tbody.item")) {
@@ -169,7 +205,19 @@ async function start() {
       saveNote(body);
     }
   });
-  table.addEventListener("click", (event) => {
+  table.addEventListener("click", async (event) => {
+    if (event.target.classList.contains("three-d")) {
+      const item = itemsById.get(event.target.closest("tbody.item").dataset.id);
+      dialog.querySelector("h2").textContent = `${item.address}: ${item.question}`;
+      dialog.showModal();
+      const view = dialog.querySelector(".view");
+      try {
+        close3D = await open3D(view, await scanFile(item));
+      } catch (error) {
+        view.textContent = `The 3D view didn't load: ${error.message}`;
+      }
+      return;
+    }
     if (!event.target.classList.contains("clear")) return;
     const body = event.target.closest("tbody.item");
     for (const radio of body.querySelectorAll("input[type=radio]")) radio.checked = false;
