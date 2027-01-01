@@ -8,6 +8,7 @@ import shapely
 from alx_zoning_illegal_homes.downloader.download import DATA_DIR, get_data
 from alx_zoning_illegal_homes.mapper.analyze import analyze
 from alx_zoning_illegal_homes.mapper.lot_files import LOTS_DIR, replace_lot_files
+from alx_zoning_illegal_homes.review import decisions
 
 SITE_DIR = Path(__file__).resolve().parent.parent.parent / "site"
 OUTPUT = SITE_DIR / "lots.geojson"
@@ -231,7 +232,7 @@ def main() -> None:
     """Command line entry point."""
     get_data()
     facts = {}
-    results = analyze(keep_facts=facts)
+    results = analyze(keep_facts=facts, switch=decisions.load())
     # The map links each lot to its file by id, so the files go in place first.
     count = replace_lot_files(results, facts)
     export(results)

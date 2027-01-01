@@ -14,5 +14,7 @@ answers, offer a review. The owner decides whether to run it.
   `docs/superpowers/specs/2026-12-31-data-review-tool-design.md`.
 - The owner does all the looking at Google imagery. Agents only build links,
   because Google's terms forbid software that analyzes its images.
-- `reviews/<name>/answers.json` is the owner's record of decisions. Read it
-  when asked to apply the answers, and leave the file as the owner wrote it.
+- `reviews/<name>/answers.json` is the owner's record of decisions. Leave it
+  as the owner wrote it. `create-map` applies it through
+  `alx_zoning_illegal_homes/review/decisions.py`; a new kind of review that
+  should change the map adds its applier there.

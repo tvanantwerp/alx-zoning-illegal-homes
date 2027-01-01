@@ -37,8 +37,19 @@ scan a view needs that isn't in the data folder yet. Pick the
 source you trust, "Too close to call" or "Neither is right", and add a note if
 you like. Each answer is saved as soon as you pick it, to
 `reviews/heights/answers.json`. Rebuilding the list keeps your answers. Answers
-whose lot has left the list are shown at the bottom of the page. The answers
-don't change the map until they are applied in a later step.
+whose lot has left the list are shown at the bottom of the page.
+
+`create-map` puts the answers into the map. An answer naming the source the map
+doesn't use switches that lot's buildings to it. Any other answer keeps the
+map's source. An answer is skipped, and the build says so, when its row now
+shows different values than you saw, or when two answered lots share a
+building and their answers disagree. The review list itself still compares the
+two sources as they come, so rebuilding it keeps your answers in line.
+
+Where the laser scan's points are plain, a row also carries a suggested answer
+and its reason, and the page can accept the suggestions in rows not yet
+answered. `build-review heights --points-only` redoes the views and
+suggestions without rerunning the analysis.
 
 ## The lot drawing
 

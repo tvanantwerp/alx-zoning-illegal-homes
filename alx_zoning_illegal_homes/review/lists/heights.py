@@ -230,3 +230,54 @@ def build() -> dict:
         "sources": [CITY, SCAN],
         "items": sorted(items, key=lambda item: (item["address"] or "", item["id"])),
     }
+
+
+def decided(review: dict, answers: dict) -> tuple[Callable, dict[str, list[str]]]:
+    """The switch that puts the owner's answers into the map, and a report of what it does.
+
+    An answer naming the source the map doesn't use switches that row's
+    buildings, with the same switch the list was built with. Any other answer
+    keeps the map's source. An answer is skipped when its row shows different
+    values than the owner saw, and when two answered rows share a building but
+    one switches it and the other keeps it.
+    """
+    kinds = {kind.name: kind for kind in KINDS}
+    report = {"switched": [], "changed since answered": [], "answers disagree": []}
+    chosen = []   # (item, switches?) for every answer that still applies
+    for item in review["items"]:
+        given = answers.get(item["id"])
+        if not given:
+            continue
+        if given.get("values") != item["values"]:
+            report["changed since answered"].append(item["address"])
+            continue
+        kind = kinds[item["kind"]]
+        other = SCAN if kind.map_uses == CITY else CITY
+        chosen.append((item, given["answer"] == other))
+
+    def keys(item):
+        return {(item["kind"], round(b["x"], 1), round(b["y"], 1)) for b in item["buildings"]}
+    switching = set().union(*[keys(item) for item, switches in chosen if switches])
+    keeping = set().union(*[keys(item) for item, switches in chosen if not switches])
+    disputed = switching & keeping
+    rows = {name: [] for name in kinds}
+    for item, switches in chosen:
+        if keys(item) & disputed:
+            report["answers disagree"].append(item["address"])
+        elif switches:
+            report["switched"].append(item["address"])
+            rows[item["kind"]].extend(item["buildings"])
+
+    def switch(buildings: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+        for name, found in rows.items():
+            if not found:
+                continue
+            table = pd.DataFrame(found).drop_duplicates(["x", "y"]).reset_index(drop=True)
+            kind = kinds[name]
+            targets = kind.targets(buildings, match_table(buildings, table))
+            if len(targets) < len(table):
+                print(f"{len(table) - len(targets)} answered {kind.question.lower()} buildings "
+                      "weren't found in the city's data, so they keep the map's source.")
+            buildings = kind.switch(buildings, targets, table)
+        return buildings
+    return switch, report
