@@ -28,7 +28,12 @@ uv run review heights         # opens the page; leave the terminal running
 ```
 
 For each lot, the page shows what each source says and what the lot's answer
-would be with it, and links to the spot in Google Earth's 3D view. Pick the
+would be with it, and links to the spot in Google Earth's 3D view. It also
+shows what the laser scan saw there: a side view with both sources' heights
+drawn as lines, a view from above with the city's outline, and a 3D view to
+spin. `build-review` cuts those points out of the scan into
+`reviews/<name>/points/`, which git leaves out, and downloads any piece of the
+scan a view needs that isn't in the data folder yet. Pick the
 source you trust, "Too close to call" or "Neither is right", and add a note if
 you like. Each answer is saved as soon as you pick it, to
 `reviews/heights/answers.json`. Rebuilding the list keeps your answers. Answers
