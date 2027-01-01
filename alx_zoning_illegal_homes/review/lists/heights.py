@@ -129,6 +129,21 @@ def _building(row) -> dict:
             for key in ("x", "y", "area", "city_height", "scan_height", "ground")}
 
 
+# The rules that measure a building's height, whose measured values the page shows.
+HEIGHT_RULES = ("height", "height_near_street", "height_at_rear", "accessory_height")
+
+
+def _checked(results, lot_id) -> list[dict]:
+    """The heights the lot's height rules measured, and their limits."""
+    rules = results.loc[lot_id, "rule_results"] if "rule_results" in results else None
+    if not isinstance(rules, list):
+        return []
+    return [{"name": row.name, "measured": round(row.measured, 1),
+             "required": None if row.required is None else round(row.required, 1),
+             "status": row.status}
+            for row in rules if row.rule in HEIGHT_RULES and row.measured is not None]
+
+
 def _lot_answers(results, lot_id) -> tuple[str, list[str]]:
     lot = results.loc[lot_id]
     return lot["status"], list(lot["reasons"]) + list(lot["close_reasons"])
@@ -169,6 +184,7 @@ def items_for(kind: Kind, rows: pd.DataFrame, on: pd.DataFrame, base: gpd.GeoDat
             "values": {source: "; ".join(v[source] for v in shown) for source in (CITY, SCAN)},
             "status": {kind.map_uses: now, other: then},
             "reasons": {kind.map_uses: now_reasons, other: then_reasons},
+            "checked": {kind.map_uses: _checked(base, lot_id), other: _checked(switched, lot_id)},
             "lat": round(lon_lat.y, 6),
             "lon": round(lon_lat.x, 6),
             "ground": float(first["ground"]),

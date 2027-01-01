@@ -183,3 +183,27 @@ def test_items_list_their_buildings():
                              _results(["illegal"]), _results(["ok"]))[0]
     assert item["buildings"] == [{"x": 20.0, "y": 50.0, "area": 200.0, "city_height": 9.0,
                                   "scan_height": None, "ground": 50.0}]
+
+
+def test_items_carry_the_heights_the_rules_check_under_each_source():
+    from alx_zoning_illegal_homes.mapper.rule_results import RuleResult
+    def with_rules(statuses, measured):
+        results = _results(statuses)
+        results["rule_results"] = [[
+            RuleResult("height", "Height", "passes", measured=m, required=35.0, unit="ft",
+                       limit="max"),
+            RuleResult("lot_area", "Lot size", "passes", measured=5000, required=5000)]
+            for m in measured]
+        return results
+    home_rows = _table({"type": "Townhouse", "city_height": 27.0, "scan_height": 37.9})
+    item = heights.items_for(KINDS["home-height"], home_rows, _on((0, 0)),
+                             with_rules(["close"], [32.5]), with_rules(["ok"], [24.1]))[0]
+    assert item["checked"] == {
+        SCAN: [{"name": "Height", "measured": 32.5, "required": 35.0, "status": "passes"}],
+        CITY: [{"name": "Height", "measured": 24.1, "required": 35.0, "status": "passes"}]}
+
+
+def test_items_without_rule_results_check_nothing():
+    item = heights.items_for(KINDS["garage-height"], _table({}), _on((0, 0)),
+                             _results(["ok"]), _results(["illegal"]))[0]
+    assert item["checked"] == {CITY: [], SCAN: []}

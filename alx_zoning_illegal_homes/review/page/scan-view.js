@@ -84,6 +84,22 @@ export function heightLines(file) {
     })));
 }
 
+const SOURCE_KEYS = { "City's data": "city", "Laser scan": "scan" };
+// The rule whose height best stands for the building, when a lot has several.
+const MAIN_HEIGHT_RULES = ["Height", "Accessory building height"];
+
+/** One line per source at the height the rules measure, which for a sloped
+ * roof is halfway between the eaves and the peak (section 2-154). */
+export function checkedLines(item) {
+  return Object.entries(item.checked ?? {}).flatMap(([source, rows]) => {
+    const main = rows.find((row) => MAIN_HEIGHT_RULES.includes(row.name)) ?? rows[0];
+    const key = SOURCE_KEYS[source];
+    if (!main || !key) return [];
+    return [{ label: `${SOURCE_WORDS[key]}, as the rules measure: ${main.measured} ft`,
+              height: main.measured, source: key }];
+  });
+}
+
 export function noPoints(file) {
   return file.points.length ? null : "The scan has no points here.";
 }
@@ -117,12 +133,13 @@ function note(context, width, height, text) {
   context.fillText(text, width / 2, height / 2);
 }
 
-export function drawSide(canvas, file) {
+export function drawSide(canvas, file, item = {}) {
   const { context, width, height } = setUp(canvas);
   const view = sideView(file);
   const pad = 6;
   const [uLow, uHigh] = range(view.u, [-10, 10]);
-  const zLow = -2, zHigh = Math.max(view.top, ...view.lines.map((l) => l.height + 3));
+  const checked = checkedLines(item);
+  const zLow = -2, zHigh = Math.max(view.top, ...[...view.lines, ...checked].map((l) => l.height + 3));
   const scale = Math.min((width - 2 * pad) / (uHigh - uLow), (height - 2 * pad - 10) / (zHigh - zLow));
   const px = (value) => pad + (value - uLow) * scale;
   const py = (value) => height - pad - (value - zLow) * scale;
@@ -141,6 +158,14 @@ export function drawSide(canvas, file) {
     context.setLineDash([]);
     context.textAlign = index % 2 ? "right" : "left";
     context.fillText(line.label, index % 2 ? width - 3 : 3, py(line.height) - 3);
+  });
+  checked.forEach((line, index) => {
+    context.strokeStyle = context.fillStyle = LINE_COLORS[line.source];
+    context.lineWidth = 1;
+    context.beginPath(); context.moveTo(0, py(line.height)); context.lineTo(width, py(line.height)); context.stroke();
+    context.font = "10px Georgia, serif";
+    context.textAlign = index % 2 ? "right" : "left";
+    context.fillText(line.label, index % 2 ? width - 3 : 3, py(line.height) + 11);
   });
   context.font = "11px Georgia, serif";
   for (const mark of file.lot_marks ?? []) {

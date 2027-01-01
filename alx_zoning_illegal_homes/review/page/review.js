@@ -49,6 +49,13 @@ export function orphans(review, answers) {
   return Object.entries(answers).filter(([id]) => !listed.has(id));
 }
 
+function checkedHtml(rows) {
+  if (!rows?.length) return "";
+  const parts = rows.map((row) => `${row.name} ${row.measured} ft` +
+    (row.required != null ? `, limit ${row.required} ft` : ""));
+  return `<br><span class="checked">The rules measure: ${escape(parts.join("; "))}</span>`;
+}
+
 function reasonsHtml(reasons) {
   return reasons.length
     ? `<ul>${reasons.map((reason) => `<li>${escape(reason)}</li>`).join("")}</ul>`
@@ -60,7 +67,7 @@ export function rowHtml(item, answer, offered) {
   const sources = Object.keys(item.values);
   const says = sources.map((source) => `
       <li><span class="source">${escape(source)}:</span> ${escape(item.values[source])}
-        <span class="outcome ${escape(item.status[source])}">→ ${escape(STATUS_WORDS[item.status[source]] ?? item.status[source])}</span></li>`).join("");
+        <span class="outcome ${escape(item.status[source])}">→ ${escape(STATUS_WORDS[item.status[source]] ?? item.status[source])}</span>${checkedHtml(item.checked?.[source])}</li>`).join("");
   const radios = offered.map((choice) => `
       <label><input type="radio" name="answer:${id}" value="${escape(choice)}"${answer?.answer === choice ? " checked" : ""}> ${escape(choice)}</label>`).join("");
   const changed = answer && changedSinceAnswered(item, answer)
@@ -130,7 +137,7 @@ async function start() {
       const cell = entry.target.querySelector("td.scan");
       if (!item.points) continue;
       scanFile(item).then((file) => {
-        drawSide(cell.querySelector("canvas.side"), file);
+        drawSide(cell.querySelector("canvas.side"), file, item);
         drawTop(cell.querySelector("canvas.top"), file);
       }).catch(() => { cell.textContent = "No scan view for this lot."; });
     }

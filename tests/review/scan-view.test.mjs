@@ -47,3 +47,14 @@ test("side view height stops a little above the highest line", () => {
   assert.ok(view.top < 30 && view.top > 16.3);
   assert.equal(view.tallest, 59);
 });
+test("the heights the rules check become solid lines, one per source", async () => {
+  const { checkedLines } = await import("../../alx_zoning_illegal_homes/review/page/scan-view.js");
+  const item = { checked: {
+    "Laser scan": [{ name: "Height", measured: 32.5, required: 35, status: "passes" },
+                   { name: "Height near the street", measured: 30, required: 35, status: "passes" }],
+    "City's data": [{ name: "Height", measured: 24.1, required: 35, status: "passes" }] } };
+  assert.deepEqual(checkedLines(item), [
+    { label: "Scan, as the rules measure: 32.5 ft", height: 32.5, source: "scan" },
+    { label: "City, as the rules measure: 24.1 ft", height: 24.1, source: "city" }]);
+  assert.deepEqual(checkedLines({}), []);
+});

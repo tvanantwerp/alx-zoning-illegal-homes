@@ -65,3 +65,8 @@ test("a failed save doesn't stop the next one", async () => {
   await assert.rejects(failed);
   assert.equal(await inOrder("row2", async () => "saved"), "saved");
 });
+test("shows the heights the rules check under each source", () => {
+  const html = rowHtml(item({ checked: { [SCAN]: [{ name: "Height", measured: 32.5, required: 35, status: "passes" }],
+                                         [CITY]: [] } }), null, all);
+  assert.match(html, /The rules measure: Height 32\.5 ft, limit 35 ft/);
+});
