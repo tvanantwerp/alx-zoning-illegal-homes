@@ -8,3 +8,4 @@ site/data-version.js
 site/lots/
 site/lots.tmp/
 .superpowers
+reviews/*/points/

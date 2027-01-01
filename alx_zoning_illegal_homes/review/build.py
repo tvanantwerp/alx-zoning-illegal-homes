@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from .lists import BUILDERS
+from .points import write_points
 
 REVIEWS_DIR = Path(__file__).resolve().parent.parent.parent / "reviews"
 
@@ -21,5 +22,6 @@ def main() -> None:
     parser.add_argument("name", choices=sorted(BUILDERS))
     name = parser.parse_args().name
     review = BUILDERS[name]()
+    write_points(review, REVIEWS_DIR / name)
     path = write_list(review, REVIEWS_DIR / name)
     print(f"Wrote {len(review['items'])} items to {path}")

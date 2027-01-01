@@ -175,3 +175,11 @@ def test_runs_that_number_lots_differently_are_refused():
     moved = _results(["ok", "illegal"]).set_geometry(LOTS[::-1], crs="EPSG:2283")
     with pytest.raises(ValueError):
         heights.changed_lots(_results(["ok", "ok"]), moved)
+
+
+def test_items_list_their_buildings():
+    rows = _table({"x": 20.0, "scan_height": None, "label": "only city"})
+    item = heights.items_for(KINDS["missing-garage"], rows, _on((0, 0)),
+                             _results(["illegal"]), _results(["ok"]))[0]
+    assert item["buildings"] == [{"x": 20.0, "y": 50.0, "area": 200.0, "city_height": 9.0,
+                                  "scan_height": None, "ground": 50.0}]

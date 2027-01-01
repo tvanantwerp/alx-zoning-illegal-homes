@@ -119,6 +119,16 @@ def row_lots(targets: pd.Series, buildings: gpd.GeoDataFrame,
     return ids.merge(placed[["building_id", "lot_id"]], on="building_id")[["row", "lot_id"]]
 
 
+def _number(value):
+    return None if pd.isna(value) else float(value)
+
+
+def _building(row) -> dict:
+    """What the points step needs to find one building and draw its heights."""
+    return {key: _number(row[key])
+            for key in ("x", "y", "area", "city_height", "scan_height", "ground")}
+
+
 def _lot_answers(results, lot_id) -> tuple[str, list[str]]:
     lot = results.loc[lot_id]
     return lot["status"], list(lot["reasons"]) + list(lot["close_reasons"])
@@ -162,6 +172,7 @@ def items_for(kind: Kind, rows: pd.DataFrame, on: pd.DataFrame, base: gpd.GeoDat
             "lat": round(lon_lat.y, 6),
             "lon": round(lon_lat.x, 6),
             "ground": float(first["ground"]),
+            "buildings": [_building(row) for _, row in group.iterrows()],
         })
     return items
 
