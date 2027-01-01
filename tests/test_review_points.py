@@ -95,3 +95,25 @@ def test_refreshing_points_keeps_the_list_and_answers(tmp_path, monkeypatch):
     build.refresh_points(tmp_path)
     assert json.loads((tmp_path / "items.json").read_text())["items"][0]["points"] == "0.json"
     assert (tmp_path / "answers.json").read_text() == '{"x": 1}'
+
+
+def test_each_item_gets_the_suggestion_its_points_support(tmp_path):
+    home = dict(ITEM, kind="home-height",
+                buildings=[dict(ITEM["buildings"][0], city_height=10.0, scan_height=30.0)])
+    roof = [[x, y, 100 + 30, BUILDING, 1] for x in np.arange(41, 60, 2) for y in (46, 48, 50, 52, 54)]
+    review = {"items": [home, dict(ITEM, kind="garage-height")]}
+    points.write_points(review, tmp_path, outlines_for=lambda item: [box(40, 45, 60, 55)],
+                        read_area=lambda area: _rows(*roof))
+    assert review["items"][0]["suggestion"]["answer"] == "Laser scan"
+    assert "suggestion" not in review["items"][1]
+
+
+def test_refreshing_prints_how_the_suggestions_did(tmp_path, monkeypatch, capsys):
+    from alx_zoning_illegal_homes.review import build
+    review = {"name": "t", "items": [dict(ITEM)]}
+    build.write_list(review, tmp_path)
+    (tmp_path / "answers.json").write_text(json.dumps({ITEM["id"]: {"answer": "Laser scan"}}))
+    monkeypatch.setattr(build, "write_points", lambda review, folder: review["items"][0].update(
+        suggestion={"answer": "Laser scan", "reason": ""}))
+    build.refresh_points(tmp_path)
+    assert "agreed 1, disagreed 0, sent to you 0" in capsys.readouterr().out

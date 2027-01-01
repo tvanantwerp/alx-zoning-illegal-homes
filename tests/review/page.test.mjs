@@ -79,3 +79,24 @@ test("a garage row lists only the garage's rule, a home row only the home's", ()
   const home = rowHtml(item({ kind: "home-height", checked: { [CITY]: rows, [SCAN]: [] } }), null, all);
   assert.doesNotMatch(home, /Accessory/);
 });
+test("shows a row's suggestion and its reason", async () => {
+  const html = rowHtml(item({ suggestion: { answer: SCAN, reason: "82% of the roof is <high>." } }), null, all);
+  assert.match(html, /Suggested: Laser scan/);
+  assert.match(html, /82% of the roof is &lt;high&gt;\./);
+  assert.match(html, /data-look="no"/);
+});
+test("marks a row with no suggested answer as needing a look", async () => {
+  const sent = rowHtml(item({ suggestion: { answer: null, reason: "Only 4% is higher." } }), null, all);
+  assert.match(sent, /Needs your look/);
+  assert.match(sent, /data-look="yes"/);
+  assert.match(rowHtml(item(), null, all), /data-look="yes"/);
+});
+test("offers to accept only suggestions in rows not yet answered", async () => {
+  const { acceptable } = await import("../../alx_zoning_illegal_homes/review/page/review.js");
+  const list = { items: [
+    item({ id: "a", suggestion: { answer: SCAN, reason: "r" } }),
+    item({ id: "b", suggestion: { answer: SCAN, reason: "r" } }),
+    item({ id: "c", suggestion: { answer: null, reason: "r" } }),
+    item({ id: "d" })] };
+  assert.deepEqual(acceptable(list, { b: { answer: CITY } }).map((i) => i.id), ["a"]);
+});

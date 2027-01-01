@@ -79,7 +79,11 @@
      "ground": 128.4
     }
    ],
-   "points": "0.json"
+   "points": "0.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 100% of its outline."
+   }
   },
   {
    "id": "missing-garage:11875362.1,6986100.8@11875408,6986090",
@@ -150,7 +154,11 @@
      "ground": 128.4
     }
    ],
-   "points": "1.json"
+   "points": "1.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 100% of its outline."
+   }
   },
   {
    "id": "home-height:11881906.6,6981720.3",
@@ -215,7 +223,11 @@
      "ground": 142.0
     }
    ],
-   "points": "2.json"
+   "points": "2.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "91% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11892006.7,6984144.5",
@@ -296,7 +308,11 @@
      "ground": 28.9
     }
    ],
-   "points": "3.json"
+   "points": "3.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "81% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11898578.5,6978128.3",
@@ -349,7 +365,11 @@
      "ground": 16.8
     }
    ],
-   "points": "4.json"
+   "points": "4.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "garage-height:11876254.1,6984956.7",
@@ -497,7 +517,11 @@
      "ground": 15.5
     }
    ],
-   "points": "6.json"
+   "points": "6.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 87% of its outline."
+   }
   },
   {
    "id": "home-height:11890482.4,6980153.2",
@@ -550,7 +574,11 @@
      "ground": 121.3
     }
    ],
-   "points": "7.json"
+   "points": "7.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "70% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11892730.7,6988296.3",
@@ -624,7 +652,11 @@
      "ground": 44.4
     }
    ],
-   "points": "8.json"
+   "points": "8.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 64% of its outline."
+   }
   },
   {
    "id": "home-height:11881752.1,6981508.1",
@@ -689,7 +721,11 @@
      "ground": 117.8
     }
    ],
-   "points": "9.json"
+   "points": "9.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "89% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11886537.1,6981926.8",
@@ -757,7 +793,11 @@
      "ground": 109.8
     }
    ],
-   "points": "10.json"
+   "points": "10.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "93% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11887990.0,6983708.1",
@@ -825,7 +865,11 @@
      "ground": 114.5
     }
    ],
-   "points": "11.json"
+   "points": "11.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "82% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11892973.0,6983700.8",
@@ -890,7 +934,11 @@
      "ground": 42.0
     }
    ],
-   "points": "12.json"
+   "points": "12.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "65% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11886326.7,6981902.2",
@@ -971,7 +1019,11 @@
      "ground": 97.3
     }
    ],
-   "points": "13.json"
+   "points": "13.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "94% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11880300.6,6980656.0",
@@ -1048,7 +1100,11 @@
      "ground": 57.1
     }
    ],
-   "points": "14.json"
+   "points": "14.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "83% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11893836.6,6988598.2",
@@ -1127,7 +1183,11 @@
      "ground": 30.9
     }
    ],
-   "points": "15.json"
+   "points": "15.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "62% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11886211.6,6983084.5",
@@ -1204,7 +1264,11 @@
      "ground": 170.7
     }
    ],
-   "points": "16.json"
+   "points": "16.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Only 8% of the roof is above the city's height: a chimney, a tree, or a small part."
+   }
   },
   {
    "id": "home-height:11887507.6,6988188.3",
@@ -1271,7 +1335,11 @@
      "ground": 163.8
     }
    ],
-   "points": "17.json"
+   "points": "17.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "85% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11886109.7,6983566.7",
@@ -1342,7 +1410,11 @@
      "ground": 170.0
     }
    ],
-   "points": "18.json"
+   "points": "18.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 100% of its outline."
+   }
   },
   {
    "id": "home-height:11891547.8,6983899.6",
@@ -1424,7 +1496,11 @@
      "ground": 44.0
     }
    ],
-   "points": "19.json"
+   "points": "19.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "75% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11894776.4,6977133.4",
@@ -1495,7 +1571,11 @@
      "ground": 29.7
     }
    ],
-   "points": "20.json"
+   "points": "20.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 100% of its outline."
+   }
   },
   {
    "id": "home-height:11886471.3,6983922.2",
@@ -1560,7 +1640,11 @@
      "ground": 169.2
     }
    ],
-   "points": "21.json"
+   "points": "21.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "64% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11895180.5,6980729.0@11895186,6980686",
@@ -1631,7 +1715,11 @@
      "ground": 34.1
     }
    ],
-   "points": "22.json"
+   "points": "22.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 87% of its outline."
+   }
   },
   {
    "id": "missing-garage:11895180.5,6980729.0@11895168,6980688",
@@ -1703,7 +1791,11 @@
      "ground": 34.1
     }
    ],
-   "points": "23.json"
+   "points": "23.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 87% of its outline."
+   }
   },
   {
    "id": "home-height:11888031.6,6985136.4",
@@ -1780,7 +1872,11 @@
      "ground": 181.9
     }
    ],
-   "points": "24.json"
+   "points": "24.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "85% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "garage-height:11895254.6,6982010.1",
@@ -1922,7 +2018,11 @@
      "ground": 122.5
     }
    ],
-   "points": "26.json"
+   "points": "26.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "99% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11893049.0,6991223.3",
@@ -1994,7 +2094,11 @@
      "ground": 14.2
     }
    ],
-   "points": "27.json"
+   "points": "27.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 76% of its outline."
+   }
   },
   {
    "id": "home-height:11892429.3,6987433.8",
@@ -2072,7 +2176,11 @@
      "ground": 44.5
     }
    ],
-   "points": "28.json"
+   "points": "28.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "84% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11886838.1,6987806.8",
@@ -2143,7 +2251,11 @@
      "ground": 189.6
     }
    ],
-   "points": "29.json"
+   "points": "29.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 83% of its outline."
+   }
   },
   {
    "id": "home-height:11884888.1,6984093.0",
@@ -2208,7 +2320,11 @@
      "ground": 200.0
     }
    ],
-   "points": "30.json"
+   "points": "30.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "94% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11889578.8,6980647.7",
@@ -2279,7 +2395,11 @@
      "ground": 77.8
     }
    ],
-   "points": "31.json"
+   "points": "31.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 88% of its outline."
+   }
   },
   {
    "id": "missing-garage:11892138.8,6986981.1",
@@ -2350,7 +2470,11 @@
      "ground": 53.2
     }
    ],
-   "points": "32.json"
+   "points": "32.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 12% of its outline."
+   }
   },
   {
    "id": "home-height:11892186.1,6982678.8",
@@ -2417,7 +2541,11 @@
      "ground": 25.5
     }
    ],
-   "points": "33.json"
+   "points": "33.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "77% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11892947.4,6986461.8",
@@ -2498,7 +2626,11 @@
      "ground": 38.6
     }
    ],
-   "points": "34.json"
+   "points": "34.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "57% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11892143.7,6982677.6",
@@ -2567,7 +2699,11 @@
      "ground": 26.1
     }
    ],
-   "points": "35.json"
+   "points": "35.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "66% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11892369.7,6985646.0",
@@ -2633,7 +2769,11 @@
      "ground": 32.6
     }
    ],
-   "points": "36.json"
+   "points": "36.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "83% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11882824.1,6981324.0",
@@ -2710,7 +2850,11 @@
      "ground": 90.6
     }
    ],
-   "points": "37.json"
+   "points": "37.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "61% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11880405.9,6981207.3",
@@ -2778,7 +2922,11 @@
      "ground": 78.7
     }
    ],
-   "points": "38.json"
+   "points": "38.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "82% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11869414.7,6981019.9",
@@ -2862,7 +3010,11 @@
      "ground": 197.1
     }
    ],
-   "points": "39.json"
+   "points": "39.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 16% of its outline."
+   }
   },
   {
    "id": "missing-garage:11869488.4,6981749.9",
@@ -2928,7 +3080,11 @@
      "ground": 252.5
     }
    ],
-   "points": "40.json"
+   "points": "40.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 100% of its outline."
+   }
   },
   {
    "id": "home-height:11891259.3,6982967.4",
@@ -3005,7 +3161,11 @@
      "ground": 42.3
     }
    ],
-   "points": "41.json"
+   "points": "41.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11893880.2,6986293.4",
@@ -3072,7 +3232,11 @@
      "ground": 44.3
     }
    ],
-   "points": "42.json"
+   "points": "42.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "77% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11898125.2,6977351.3",
@@ -3143,7 +3307,11 @@
      "ground": 33.7
     }
    ],
-   "points": "43.json"
+   "points": "43.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 67% of its outline."
+   }
   },
   {
    "id": "garage-height:11891217.5,6985932.5",
@@ -3299,7 +3467,11 @@
      "ground": 38.0
     }
    ],
-   "points": "45.json"
+   "points": "45.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "49% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11894845.4,6990044.9",
@@ -3370,7 +3542,11 @@
      "ground": 32.9
     }
    ],
-   "points": "46.json"
+   "points": "46.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 19% of its outline."
+   }
   },
   {
    "id": "home-height:11898579.1,6979875.5",
@@ -3435,7 +3611,11 @@
      "ground": 15.1
     }
    ],
-   "points": "47.json"
+   "points": "47.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Only 7% of the roof is above the city's height: a chimney, a tree, or a small part."
+   }
   },
   {
    "id": "home-height:11893497.3,6984293.8",
@@ -3503,7 +3683,11 @@
      "ground": 45.0
     }
    ],
-   "points": "48.json"
+   "points": "48.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "66% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11894043.4,6986854.0",
@@ -3569,7 +3753,11 @@
      "ground": 46.1
     }
    ],
-   "points": "49.json"
+   "points": "49.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "75% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11890957.2,6987277.1",
@@ -3647,7 +3835,11 @@
      "ground": 149.5
     }
    ],
-   "points": "50.json"
+   "points": "50.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "96% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11892006.4,6987072.2",
@@ -3712,7 +3904,11 @@
      "ground": 59.8
     }
    ],
-   "points": "51.json"
+   "points": "51.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "62% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11881949.2,6988648.9",
@@ -3780,7 +3976,11 @@
      "ground": 254.0
     }
    ],
-   "points": "52.json"
+   "points": "52.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11895496.8,6987383.5",
@@ -3845,7 +4045,11 @@
      "ground": 46.0
     }
    ],
-   "points": "53.json"
+   "points": "53.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "70% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11893531.0,6985322.2",
@@ -3910,7 +4114,11 @@
      "ground": 33.9
     }
    ],
-   "points": "54.json"
+   "points": "54.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "30% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11892154.6,6987413.8",
@@ -3978,7 +4186,11 @@
      "ground": 58.3
     }
    ],
-   "points": "55.json"
+   "points": "55.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "42% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11869595.1,6981610.5",
@@ -4049,7 +4261,11 @@
      "ground": 249.9
     }
    ],
-   "points": "56.json"
+   "points": "56.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 100% of its outline."
+   }
   },
   {
    "id": "missing-garage:11882277.0,6988836.7",
@@ -4126,7 +4342,11 @@
      "ground": 228.8
     }
    ],
-   "points": "57.json"
+   "points": "57.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 23% of its outline."
+   }
   },
   {
    "id": "home-height:11894728.8,6987718.9",
@@ -4193,7 +4413,11 @@
      "ground": 49.0
     }
    ],
-   "points": "58.json"
+   "points": "58.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "38% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "garage-height:11888324.7,6986952.3",
@@ -4347,7 +4571,11 @@
      "ground": 197.2
     }
    ],
-   "points": "60.json"
+   "points": "60.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11888088.4,6987388.2",
@@ -4412,7 +4640,11 @@
      "ground": 161.8
     }
    ],
-   "points": "61.json"
+   "points": "61.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "92% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11892048.0,6991001.4",
@@ -4485,7 +4717,11 @@
      "ground": 66.5
     }
    ],
-   "points": "62.json"
+   "points": "62.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11882831.0,6981386.0",
@@ -4552,7 +4788,11 @@
      "ground": 94.4
     }
    ],
-   "points": "63.json"
+   "points": "63.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "82% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11882515.5,6981480.5",
@@ -4623,7 +4863,11 @@
      "ground": 96.5
     }
    ],
-   "points": "64.json"
+   "points": "64.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "99% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11893999.3,6987935.6",
@@ -4700,7 +4944,11 @@
      "ground": 44.5
     }
    ],
-   "points": "65.json"
+   "points": "65.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "89% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11888768.0,6982790.9",
@@ -4771,7 +5019,11 @@
      "ground": 105.1
     }
    ],
-   "points": "66.json"
+   "points": "66.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 63% of its outline."
+   }
   },
   {
    "id": "home-height:11889091.0,6980260.1",
@@ -4836,7 +5088,11 @@
      "ground": 49.2
     }
    ],
-   "points": "67.json"
+   "points": "67.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11895820.8,6988975.0",
@@ -4889,7 +5145,11 @@
      "ground": 45.6
     }
    ],
-   "points": "68.json"
+   "points": "68.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "33% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11892389.2,6989260.4",
@@ -4963,7 +5223,11 @@
      "ground": 123.2
     }
    ],
-   "points": "69.json"
+   "points": "69.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 56% of its outline."
+   }
   },
   {
    "id": "home-height:11887671.2,6983828.7",
@@ -5030,7 +5294,11 @@
      "ground": 159.2
     }
    ],
-   "points": "70.json"
+   "points": "70.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "33% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11894238.6,6987288.0",
@@ -5097,7 +5365,11 @@
      "ground": 46.0
     }
    ],
-   "points": "71.json"
+   "points": "71.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "67% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11890786.7,6983646.7",
@@ -5164,7 +5436,11 @@
      "ground": 65.1
     }
    ],
-   "points": "72.json"
+   "points": "72.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "14% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11887173.8,6981814.2",
@@ -5229,7 +5505,11 @@
      "ground": 149.9
     }
    ],
-   "points": "73.json"
+   "points": "73.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "88% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11894146.6,6981633.9",
@@ -5304,7 +5584,11 @@
      "ground": 23.1
     }
    ],
-   "points": "74.json"
+   "points": "74.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11894122.2,6985067.4",
@@ -5371,7 +5655,11 @@
      "ground": 45.5
     }
    ],
-   "points": "75.json"
+   "points": "75.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "55% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11894474.3,6988881.5",
@@ -5448,7 +5736,11 @@
      "ground": 45.3
     }
    ],
-   "points": "76.json"
+   "points": "76.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 63% of its outline."
+   }
   },
   {
    "id": "missing-garage:11890944.7,6981981.5",
@@ -5527,7 +5819,11 @@
      "ground": 106.4
     }
    ],
-   "points": "77.json"
+   "points": "77.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 92% of its outline."
+   }
   },
   {
    "id": "home-height:11893737.0,6989487.7",
@@ -5604,7 +5900,11 @@
      "ground": 31.9
     }
    ],
-   "points": "78.json"
+   "points": "78.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "87% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11890914.1,6982188.7",
@@ -5685,7 +5985,11 @@
      "ground": 90.5
     }
    ],
-   "points": "79.json"
+   "points": "79.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Only 2% of the roof is above the city's height: a chimney, a tree, or a small part."
+   }
   },
   {
    "id": "missing-garage:11894595.4,6987132.6",
@@ -5756,7 +6060,11 @@
      "ground": 47.3
     }
    ],
-   "points": "80.json"
+   "points": "80.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 3% of its outline."
+   }
   },
   {
    "id": "missing-garage:11894710.6,6986340.9",
@@ -5832,7 +6140,11 @@
      "ground": 46.2
     }
    ],
-   "points": "81.json"
+   "points": "81.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 4% of its outline."
+   }
   },
   {
    "id": "home-height:11890371.3,6990601.2",
@@ -5913,7 +6225,11 @@
      "ground": 147.4
     }
    ],
-   "points": "82.json"
+   "points": "82.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "80% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11889987.9,6991379.0",
@@ -5978,7 +6294,11 @@
      "ground": 107.4
     }
    ],
-   "points": "83.json"
+   "points": "83.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Only 3% of the roof is above the city's height: a chimney, a tree, or a small part."
+   }
   },
   {
    "id": "missing-garage:11879682.6,6981382.9",
@@ -6049,7 +6369,11 @@
      "ground": 106.3
     }
    ],
-   "points": "84.json"
+   "points": "84.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 59% of its outline."
+   }
   },
   {
    "id": "home-height:11883140.7,6981831.5",
@@ -6117,7 +6441,11 @@
      "ground": 111.2
     }
    ],
-   "points": "85.json"
+   "points": "85.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "91% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11893135.9,6991968.4",
@@ -6188,7 +6516,11 @@
      "ground": 9.7
     }
    ],
-   "points": "86.json"
+   "points": "86.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 0% of its outline."
+   }
   },
   {
    "id": "home-height:11882778.9,6980864.5",
@@ -6241,7 +6573,11 @@
      "ground": 75.0
     }
    ],
-   "points": "87.json"
+   "points": "87.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11882783.2,6980843.2",
@@ -6294,7 +6630,11 @@
      "ground": 73.8
     }
    ],
-   "points": "88.json"
+   "points": "88.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11882787.5,6980822.5",
@@ -6347,7 +6687,11 @@
      "ground": 73.8
     }
    ],
-   "points": "89.json"
+   "points": "89.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "missing-garage:11882361.8,6980553.1",
@@ -6418,7 +6762,11 @@
      "ground": 74.0
     }
    ],
-   "points": "90.json"
+   "points": "90.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 9% of its outline."
+   }
   },
   {
    "id": "home-height:11882071.5,6980920.4",
@@ -6486,7 +6834,11 @@
      "ground": 94.0
     }
    ],
-   "points": "91.json"
+   "points": "91.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "12% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11898512.8,6980708.4",
@@ -6539,7 +6891,11 @@
      "ground": 23.4
     }
    ],
-   "points": "92.json"
+   "points": "92.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11890560.3,6984110.4",
@@ -6604,7 +6960,11 @@
      "ground": 124.8
     }
    ],
-   "points": "93.json"
+   "points": "93.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11881458.2,6982583.1",
@@ -6673,7 +7033,11 @@
      "ground": 158.9
     }
    ],
-   "points": "94.json"
+   "points": "94.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "77% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11894932.2,6986873.7",
@@ -6754,7 +7118,11 @@
      "ground": 48.2
     }
    ],
-   "points": "95.json"
+   "points": "95.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 98% of its outline."
+   }
   },
   {
    "id": "home-height:11890293.1,6987315.5",
@@ -6819,7 +7187,11 @@
      "ground": 169.9
     }
    ],
-   "points": "96.json"
+   "points": "96.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "100% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11895039.0,6986572.4",
@@ -6886,7 +7258,11 @@
      "ground": 45.9
     }
    ],
-   "points": "97.json"
+   "points": "97.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "34% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11895095.4,6986298.2",
@@ -6966,7 +7342,11 @@
      "ground": 42.1
     }
    ],
-   "points": "98.json"
+   "points": "98.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "53% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11890676.9,6984457.5",
@@ -7031,7 +7411,11 @@
      "ground": 142.0
     }
    ],
-   "points": "99.json"
+   "points": "99.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Only 1% of the roof is above the city's height: a chimney, a tree, or a small part."
+   }
   },
   {
    "id": "garage-height:11891281.2,6981493.9",
@@ -7173,7 +7557,11 @@
      "ground": 44.7
     }
    ],
-   "points": "101.json"
+   "points": "101.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 100% of its outline."
+   }
   },
   {
    "id": "home-height:11894296.6,6984903.9",
@@ -7250,7 +7638,11 @@
      "ground": 44.3
     }
    ],
-   "points": "102.json"
+   "points": "102.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "79% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11895098.3,6986076.5@11895113,6986032",
@@ -7321,7 +7713,11 @@
      "ground": 44.7
     }
    ],
-   "points": "103.json"
+   "points": "103.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 100% of its outline."
+   }
   },
   {
    "id": "home-height:11897928.6,6980567.9",
@@ -7386,7 +7782,11 @@
      "ground": 21.2
     }
    ],
-   "points": "104.json"
+   "points": "104.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "missing-garage:11873693.0,6984668.3",
@@ -7451,7 +7851,11 @@
      "ground": 110.9
     }
    ],
-   "points": "105.json"
+   "points": "105.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 33% of its outline."
+   }
   },
   {
    "id": "garage-height:11880888.9,6986512.5",
@@ -7608,7 +8012,11 @@
      "ground": 53.0
     }
    ],
-   "points": "107.json"
+   "points": "107.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 0% of its outline."
+   }
   },
   {
    "id": "missing-garage:11895280.8,6986367.2",
@@ -7679,7 +8087,11 @@
      "ground": 47.0
     }
    ],
-   "points": "108.json"
+   "points": "108.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 84% of its outline."
+   }
   },
   {
    "id": "home-height:11894607.1,6981407.2",
@@ -7744,7 +8156,11 @@
      "ground": 43.1
     }
    ],
-   "points": "109.json"
+   "points": "109.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "87% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11879812.9,6980792.5",
@@ -7823,7 +8239,11 @@
      "ground": 56.6
     }
    ],
-   "points": "110.json"
+   "points": "110.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "53% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11879544.7,6980687.3",
@@ -7888,7 +8308,11 @@
      "ground": 53.8
     }
    ],
-   "points": "111.json"
+   "points": "111.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "72% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11877656.8,6983656.0",
@@ -7965,7 +8389,11 @@
      "ground": 105.0
     }
    ],
-   "points": "112.json"
+   "points": "112.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "88% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11893480.9,6991300.1",
@@ -8030,7 +8458,11 @@
      "ground": 11.9
     }
    ],
-   "points": "113.json"
+   "points": "113.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "12% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11889231.2,6982098.6",
@@ -8101,7 +8533,11 @@
      "ground": 140.3
     }
    ],
-   "points": "114.json"
+   "points": "114.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 55% of its outline."
+   }
   },
   {
    "id": "home-height:11888976.8,6982262.6",
@@ -8168,7 +8604,11 @@
      "ground": 142.7
     }
    ],
-   "points": "115.json"
+   "points": "115.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11889594.4,6982510.4",
@@ -8235,7 +8675,11 @@
      "ground": 138.9
     }
    ],
-   "points": "116.json"
+   "points": "116.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "61% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11895551.5,6986450.1",
@@ -8306,7 +8750,11 @@
      "ground": 45.4
     }
    ],
-   "points": "117.json"
+   "points": "117.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 88% of its outline."
+   }
   },
   {
    "id": "home-height:11889750.1,6988716.8",
@@ -8371,7 +8819,11 @@
      "ground": 155.6
     }
    ],
-   "points": "118.json"
+   "points": "118.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11893464.4,6991300.2",
@@ -8436,7 +8888,11 @@
      "ground": 12.0
     }
    ],
-   "points": "119.json"
+   "points": "119.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "12% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11880686.6,6980968.7",
@@ -8501,7 +8957,11 @@
      "ground": 82.2
     }
    ],
-   "points": "120.json"
+   "points": "120.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "69% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11897187.0,6978110.8",
@@ -8566,7 +9026,11 @@
      "ground": 38.0
     }
    ],
-   "points": "121.json"
+   "points": "121.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "10% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11897749.7,6981457.1",
@@ -8631,7 +9095,11 @@
      "ground": 26.5
     }
    ],
-   "points": "122.json"
+   "points": "122.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "99% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11889345.3,6982479.9",
@@ -8696,7 +9164,11 @@
      "ground": 143.4
     }
    ],
-   "points": "123.json"
+   "points": "123.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "98% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11876470.5,6991073.7",
@@ -8773,7 +9245,11 @@
      "ground": 255.5
     }
    ],
-   "points": "124.json"
+   "points": "124.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "35% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11894883.5,6984411.1",
@@ -8844,7 +9320,11 @@
      "ground": 35.0
     }
    ],
-   "points": "125.json"
+   "points": "125.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 7% of its outline."
+   }
   },
   {
    "id": "missing-garage:11894900.4,6984417.4",
@@ -8915,7 +9395,11 @@
      "ground": 35.1
     }
    ],
-   "points": "126.json"
+   "points": "126.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 8% of its outline."
+   }
   },
   {
    "id": "home-height:11893448.6,6991300.3",
@@ -8980,7 +9464,11 @@
      "ground": 11.6
     }
    ],
-   "points": "127.json"
+   "points": "127.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "14% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11875674.5,6986140.4",
@@ -9033,7 +9521,11 @@
      "ground": 140.7
     }
    ],
-   "points": "128.json"
+   "points": "128.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11875818.6,6986062.4",
@@ -9086,7 +9578,11 @@
      "ground": 146.0
     }
    ],
-   "points": "129.json"
+   "points": "129.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11874430.1,6990613.6",
@@ -9165,7 +9661,11 @@
      "ground": 250.6
     }
    ],
-   "points": "130.json"
+   "points": "130.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "100% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11873676.6,6989250.2",
@@ -9230,7 +9730,11 @@
      "ground": 196.9
     }
    ],
-   "points": "131.json"
+   "points": "131.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 24% of its outline."
+   }
   },
   {
    "id": "missing-garage:11871947.6,6986769.3",
@@ -9295,7 +9799,11 @@
      "ground": 171.4
     }
    ],
-   "points": "132.json"
+   "points": "132.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 82% of its outline."
+   }
   },
   {
    "id": "home-height:11884458.0,6980971.6",
@@ -9348,7 +9856,11 @@
      "ground": 144.5
     }
    ],
-   "points": "133.json"
+   "points": "133.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "missing-garage:11898101.7,6977179.3@11898145,6977183",
@@ -9419,7 +9931,11 @@
      "ground": 33.3
     }
    ],
-   "points": "134.json"
+   "points": "134.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 75% of its outline."
+   }
   },
   {
    "id": "home-height:11885086.9,6983476.8",
@@ -9484,7 +10000,11 @@
      "ground": 222.7
     }
    ],
-   "points": "135.json"
+   "points": "135.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "95% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11898101.7,6977179.3@11898143,6977169",
@@ -9556,7 +10076,11 @@
      "ground": 33.3
     }
    ],
-   "points": "136.json"
+   "points": "136.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 75% of its outline."
+   }
   },
   {
    "id": "home-height:11889862.7,6986035.9",
@@ -9629,7 +10153,11 @@
      "ground": 154.9
     }
    ],
-   "points": "137.json"
+   "points": "137.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "84% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11889800.4,6991980.7",
@@ -9698,7 +10226,11 @@
      "ground": 106.6
     }
    ],
-   "points": "138.json"
+   "points": "138.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11889816.2,6991774.0",
@@ -9767,7 +10299,11 @@
      "ground": 126.1
     }
    ],
-   "points": "139.json"
+   "points": "139.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "missing-garage:11890725.2,6992839.7",
@@ -9838,7 +10374,11 @@
      "ground": 30.2
     }
    ],
-   "points": "140.json"
+   "points": "140.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 85% of its outline."
+   }
   },
   {
    "id": "home-height:11889817.7,6982195.7",
@@ -9920,7 +10460,11 @@
      "ground": 128.2
     }
    ],
-   "points": "141.json"
+   "points": "141.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "90% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11892403.6,6987068.9",
@@ -10001,7 +10545,11 @@
      "ground": 44.2
     }
    ],
-   "points": "142.json"
+   "points": "142.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "67% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11889345.4,6990566.1",
@@ -10068,7 +10616,11 @@
      "ground": 109.6
     }
    ],
-   "points": "143.json"
+   "points": "143.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "92% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11889478.2,6991055.9",
@@ -10135,7 +10687,11 @@
      "ground": 155.7
     }
    ],
-   "points": "144.json"
+   "points": "144.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "83% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11886523.6,6983521.4",
@@ -10206,7 +10762,11 @@
      "ground": 154.5
     }
    ],
-   "points": "145.json"
+   "points": "145.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Points at the shed's height cover only 3% of its outline."
+   }
   },
   {
    "id": "garage-height:11896297.3,6982301.4",
@@ -10362,7 +10922,11 @@
      "ground": 160.7
     }
    ],
-   "points": "147.json"
+   "points": "147.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "99% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11896479.6,6977520.4",
@@ -10427,7 +10991,11 @@
      "ground": 22.1
     }
    ],
-   "points": "148.json"
+   "points": "148.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "72% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11889111.7,6986018.8",
@@ -10494,7 +11062,11 @@
      "ground": 158.6
     }
    ],
-   "points": "149.json"
+   "points": "149.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "12% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11896462.7,6977522.9",
@@ -10559,7 +11131,11 @@
      "ground": 22.6
     }
    ],
-   "points": "150.json"
+   "points": "150.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "63% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11890021.4,6980788.0",
@@ -10624,7 +11200,11 @@
      "ground": 123.7
     }
    ],
-   "points": "151.json"
+   "points": "151.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11888884.9,6991210.1",
@@ -10703,7 +11283,11 @@
      "ground": 155.1
     }
    ],
-   "points": "152.json"
+   "points": "152.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "72% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "garage-height:11897264.7,6985357.5",
@@ -10835,7 +11419,11 @@
      "ground": 146.2
     }
    ],
-   "points": "154.json"
+   "points": "154.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "home-height:11892392.1,6987196.9",
@@ -10900,7 +11488,11 @@
      "ground": 44.8
     }
    ],
-   "points": "155.json"
+   "points": "155.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "79% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11889336.0,6990207.2",
@@ -10965,7 +11557,11 @@
      "ground": 148.9
     }
    ],
-   "points": "156.json"
+   "points": "156.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "86% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11888835.6,6990157.2",
@@ -11040,7 +11636,11 @@
      "ground": 158.1
     }
    ],
-   "points": "157.json"
+   "points": "157.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "100% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "missing-garage:11896336.1,6979301.6",
@@ -11111,7 +11711,11 @@
      "ground": 43.6
     }
    ],
-   "points": "158.json"
+   "points": "158.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 91% of its outline."
+   }
   },
   {
    "id": "home-height:11897979.9,6976112.7",
@@ -11176,7 +11780,11 @@
      "ground": 16.8
     }
    ],
-   "points": "159.json"
+   "points": "159.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Only 0% of the roof is above the city's height: a chimney, a tree, or a small part."
+   }
   },
   {
    "id": "missing-garage:11892771.6,6986922.7",
@@ -11251,7 +11859,11 @@
      "ground": 41.7
     }
    ],
-   "points": "160.json"
+   "points": "160.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 72% of its outline."
+   }
   },
   {
    "id": "home-height:11888656.7,6989182.6",
@@ -11316,7 +11928,11 @@
      "ground": 195.8
     }
    ],
-   "points": "161.json"
+   "points": "161.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "38% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11888496.4,6989769.9",
@@ -11387,7 +12003,11 @@
      "ground": 203.8
     }
    ],
-   "points": "162.json"
+   "points": "162.json",
+   "suggestion": {
+    "answer": "Laser scan",
+    "reason": "97% of the roof is more than 3 ft above the city's height."
+   }
   },
   {
    "id": "home-height:11888555.3,6989481.0",
@@ -11466,7 +12086,11 @@
      "ground": 202.0
     }
    ],
-   "points": "163.json"
+   "points": "163.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Only 9% of the roof is above the city's height: a chimney, a tree, or a small part."
+   }
   },
   {
    "id": "home-height:11888443.0,6989615.8",
@@ -11545,7 +12169,11 @@
      "ground": 204.8
     }
    ],
-   "points": "164.json"
+   "points": "164.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "Only 3% of the roof is above the city's height: a chimney, a tree, or a small part."
+   }
   },
   {
    "id": "missing-garage:11896904.9,6975894.0",
@@ -11616,7 +12244,11 @@
      "ground": 35.4
     }
    ],
-   "points": "165.json"
+   "points": "165.json",
+   "suggestion": {
+    "answer": "City's data",
+    "reason": "Points at the shed's height cover 100% of its outline."
+   }
   },
   {
    "id": "home-height:11888197.8,6989595.9",
@@ -11693,7 +12325,11 @@
      "ground": 201.1
     }
    ],
-   "points": "166.json"
+   "points": "166.json",
+   "suggestion": {
+    "answer": null,
+    "reason": "The scan's peak is lower than the city's height, so the city may have a part the scan missed."
+   }
   },
   {
    "id": "garage-height:11896890.0,6975803.4",

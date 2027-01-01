@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 
 from .lists import BUILDERS
+from .answers import load_answers
 from .points import write_points
+from .suggest import score
 
 REVIEWS_DIR = Path(__file__).resolve().parent.parent.parent / "reviews"
 
@@ -22,6 +24,8 @@ def refresh_points(folder: Path) -> None:
     review = json.loads((folder / "items.json").read_text(encoding="utf-8"))
     write_points(review, folder)
     write_list(review, folder)
+    tally = score(review, load_answers(folder / "answers.json"))
+    print("Suggestions against your answers: " + ", ".join(f"{k} {v}" for k, v in tally.items()))
 
 
 def main() -> None:

@@ -148,6 +148,8 @@ def write_points(review: dict, folder: Path, outlines_for: Callable[[dict], list
     the city's layers. Given `outlines_for` alone, no lot lines or other
     buildings are drawn.
     """
+    # Imported here because the rules read this module's point codes.
+    from alx_zoning_illegal_homes.review.suggest import suggest
     if outlines_for is None:
         outlines_for, context_for = _finders()
     context_for = context_for or (lambda item, area, outlines: ([], []))
@@ -171,3 +173,8 @@ def write_points(review: dict, folder: Path, outlines_for: Callable[[dict], list
         name = f"{number}.json"
         (target / name).write_text(json.dumps(made, separators=(",", ":")), encoding="utf-8")
         item["points"] = name
+        suggestion = suggest(item, made)
+        if suggestion:
+            item["suggestion"] = suggestion
+        else:
+            item.pop("suggestion", None)

@@ -62,6 +62,19 @@ function reasonsHtml(reasons) {
     : "<p>No problems found.</p>";
 }
 
+/** Rows whose suggestion can be taken as it stands: suggested, and not yet answered. */
+export function acceptable(review, answers) {
+  return review.items.filter((item) => item.suggestion?.answer && !answers[item.id]);
+}
+
+function suggestionHtml(item) {
+  const made = item.suggestion;
+  if (made?.answer) {
+    return `<p class="suggestion">Suggested: ${escape(made.answer)}. ${escape(made.reason)}</p>`;
+  }
+  return `<p class="suggestion look">Needs your look${made ? `: ${escape(made.reason)}` : "."}</p>`;
+}
+
 export function rowHtml(item, answer, offered) {
   const id = escape(item.id);
   const sources = Object.keys(item.values);
@@ -77,9 +90,9 @@ export function rowHtml(item, answer, offered) {
   const why = sources.map((source) =>
     `<h4>With ${escape(source)}: ${escape(STATUS_WORDS[item.status[source]] ?? item.status[source])}</h4>${reasonsHtml(item.reasons[source] ?? [])}`).join("");
   return `
-  <tbody class="item" data-id="${id}" data-answered="${answer ? "yes" : "no"}">
+  <tbody class="item" data-id="${id}" data-answered="${answer ? "yes" : "no"}" data-look="${item.suggestion?.answer ? "no" : "yes"}">
     <tr>
-      <td class="lot"><strong>${escape(item.address)}</strong><br><span class="question">${escape(item.question)}</span></td>
+      <td class="lot"><strong>${escape(item.address)}</strong><br><span class="question">${escape(item.question)}</span>${suggestionHtml(item)}</td>
       <td><ul class="says">${says}</ul></td>
       <td class="scan">${item.points ? `
         <canvas class="side" title="From the side, along the building's long side"></canvas>
@@ -149,11 +162,37 @@ async function start() {
   dialog.addEventListener("close", () => { close3D?.(); close3D = null; });
   dialog.querySelector(".close").addEventListener("click", () => dialog.close());
 
-  document.querySelector("#unanswered").addEventListener("change", (event) => {
+  const filter = () => {
+    const onlyUnanswered = document.querySelector("#unanswered").checked;
+    const onlyLook = document.querySelector("#look").checked;
     for (const body of table.querySelectorAll("tbody.item")) {
-      body.hidden = event.target.checked && body.dataset.answered === "yes";
+      body.hidden = (onlyUnanswered && body.dataset.answered === "yes")
+        || (onlyLook && body.dataset.look === "no");
     }
+  };
+  document.querySelector("#unanswered").addEventListener("change", filter);
+  document.querySelector("#look").addEventListener("change", filter);
+
+  const acceptButton = document.querySelector("#accept");
+  const showAccept = () => {
+    const count = acceptable(review, answers).length;
+    acceptButton.hidden = count === 0;
+    acceptButton.textContent = `Accept the ${count} suggestions in rows not yet answered`;
+  };
+  acceptButton.addEventListener("click", async () => {
+    acceptButton.disabled = true;
+    const saves = acceptable(review, answers).map((item) => {
+      const body = table.querySelector(`tbody.item[data-id="${CSS.escape(item.id)}"]`);
+      body.querySelector(`input[type=radio][value="${CSS.escape(item.suggestion.answer)}"]`).checked = true;
+      const note = body.querySelector(".note");
+      if (!note.value) note.value = `Accepted the suggestion: ${item.suggestion.reason}`;
+      return save(body, item.suggestion.answer);
+    });
+    await Promise.all(saves);
+    acceptButton.disabled = false;
+    showAccept();
   });
+  showAccept();
 
   // Notes save shortly after typing stops, so closing the tab right after
   // typing doesn't lose one.
@@ -185,6 +224,7 @@ async function start() {
     }).finally(() => {
       unsaved -= 1;
       showProgress();
+      showAccept();
     });
   }
 
