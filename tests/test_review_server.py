@@ -15,6 +15,8 @@ REVIEW = {"name": "t", "title": "Test", "sources": ["City's data", "Laser scan"]
 @pytest.fixture
 def server(tmp_path):
     (tmp_path / "items.json").write_text(json.dumps(REVIEW), encoding="utf-8")
+    (tmp_path / "points").mkdir()
+    (tmp_path / "points" / "0.json").write_text('{"points": []}', encoding="utf-8")
     running = make_server(tmp_path)
     thread = threading.Thread(target=running.serve_forever, daemon=True)
     thread.start()
@@ -87,3 +89,23 @@ def test_two_quick_answers_leave_one_whole_answer(server):
         thread.join()
     saved = json.loads((folder / "answers.json").read_text(encoding="utf-8"))
     assert saved["a"]["answer"] in ("Laser scan", "City's data")
+
+
+def test_points_file_is_served(server):
+    _, _, url = server
+    assert json.loads(_get(url + "/api/points/0.json")[1]) == {"points": []}
+
+
+def test_points_outside_the_folder_are_not_served(server):
+    _, _, url = server
+    for path in ("/api/points/../items.json", "/api/points/%2e%2e/items.json",
+                 "/api/points/1.json"):
+        with pytest.raises(urllib.error.HTTPError) as error:
+            _get(url + path)
+        assert error.value.code == 404
+
+
+def test_library_files_are_served(server):
+    _, _, url = server
+    status, body = _get(url + "/page/vendor/OrbitControls.js")
+    assert status == 200 and b"OrbitControls" in body

@@ -49,6 +49,8 @@ def make_server(folder: Path, port: int = 0) -> ThreadingHTTPServer:
                 self._send(HTTPStatus.OK, (folder / "items.json").read_bytes())
             elif path == "/api/answers":
                 self._json(HTTPStatus.OK, load_answers(folder / "answers.json"))
+            elif path.startswith("/api/points/") and _points_file(folder, path[len("/api/points/"):]):
+                self._send(HTTPStatus.OK, (folder / "points" / path[len("/api/points/"):]).read_bytes())
             elif path.startswith("/page/") and _page_file(path[len("/page/"):]):
                 file = PAGE_DIR / path[len("/page/"):]
                 self._send(HTTPStatus.OK, file.read_bytes(),
@@ -81,8 +83,16 @@ def make_server(folder: Path, port: int = 0) -> ThreadingHTTPServer:
 
 
 def _page_file(name: str) -> bool:
-    """Whether `name` is exactly one of the page's own files."""
-    return name in {file.name for file in PAGE_DIR.iterdir() if file.is_file()}
+    """Whether `name` is exactly the path of one of the page's own files, such as
+    "review.js" or "vendor/three.core.js"."""
+    return name in {file.relative_to(PAGE_DIR).as_posix()
+                    for file in PAGE_DIR.rglob("*") if file.is_file()}
+
+
+def _points_file(folder: Path, name: str) -> bool:
+    """Whether `name` is exactly one of the review's points files."""
+    points = folder / "points"
+    return points.is_dir() and name in {file.name for file in points.iterdir() if file.is_file()}
 
 
 def main() -> None:
