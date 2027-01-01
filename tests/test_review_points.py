@@ -66,3 +66,32 @@ def test_a_failed_read_leaves_the_item_without_a_view(tmp_path, capsys):
     assert "points" not in review["items"][0]
     assert review["items"][1]["points"] == "1.json"
     assert "tile missing" in capsys.readouterr().out
+
+
+def test_lot_lines_and_other_buildings_are_kept_with_this_lot_marked():
+    this_lot, neighbor = box(0, 0, 55, 100), box(55, 0, 110, 100)
+    made = points.points_file(ITEM, [box(40, 45, 60, 55)], _rows([50, 50, 110, BUILDING, 1]),
+                              lots=[(this_lot, True), (neighbor, False)],
+                              others=[(box(70, 20, 90, 40), 22.0)])
+    assert [lot["this"] for lot in made["lots"]] == [True, False]
+    assert [50, -500] in made["lots"][0]["ring"]
+    assert made["others"] == [{"ring": made["others"][0]["ring"], "height": 22.0}]
+
+
+def test_side_view_marks_where_this_lots_line_crosses():
+    # The building runs along x through the middle; this lot's line is at x = 55.
+    made = points.points_file(ITEM, [box(40, 45, 60, 55)], _rows([50, 50, 110, BUILDING, 1]),
+                              lots=[(box(0, 0, 55, 100), True)], others=[])
+    assert 5.0 in [round(mark, 1) for mark in made["lot_marks"]]
+
+
+def test_refreshing_points_keeps_the_list_and_answers(tmp_path, monkeypatch):
+    from alx_zoning_illegal_homes.review import build
+    review = {"name": "t", "items": [dict(ITEM)]}
+    build.write_list(review, tmp_path)
+    (tmp_path / "answers.json").write_text('{"x": 1}')
+    monkeypatch.setattr(build, "write_points",
+                        lambda review, folder: review["items"][0].update(points="0.json"))
+    build.refresh_points(tmp_path)
+    assert json.loads((tmp_path / "items.json").read_text())["items"][0]["points"] == "0.json"
+    assert (tmp_path / "answers.json").read_text() == '{"x": 1}'

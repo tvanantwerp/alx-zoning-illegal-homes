@@ -16,6 +16,7 @@ import pandas as pd
 import shapely
 
 from alx_zoning_illegal_homes.mapper import loader
+from alx_zoning_illegal_homes.mapper.analyze import lots_with_buildings
 from alx_zoning_illegal_homes.scan.heights import match_table
 from alx_zoning_illegal_homes.scan.tiles import (BUILDING, GROUND, SCAN_CRS, download_tiles,
                                                  read_points, scan_cube, tiles_over)
@@ -56,17 +57,44 @@ def _local(shape, origin) -> list[list[int]]:
     return np.round(ring * 10).astype(int).tolist()
 
 
-def points_file(item: dict, outlines: list, points: np.ndarray) -> dict:
-    """What the page needs to draw one item: outlines, heights above ground, and points."""
+def _parts(shape) -> list:
+    return list(getattr(shape, "geoms", [shape]))
+
+
+def _lot_marks(lot, origin, angle: float) -> list[float]:
+    """Where the line along the buildings' long side crosses a lot's boundary,
+    in feet from the origin along that line."""
+    a = np.radians(angle)
+    step = np.array([np.cos(a), np.sin(a)]) * 1000
+    line = shapely.LineString([np.array(origin) - step, np.array(origin) + step])
+    crossings = line.intersection(lot.boundary)
+    found = [point for part in _parts(crossings) for point in part.coords] if not crossings.is_empty else []
+    return sorted(float((x - origin[0]) * np.cos(a) + (y - origin[1]) * np.sin(a)) for x, y in found)
+
+
+def points_file(item: dict, outlines: list, points: np.ndarray, lots: list | None = None,
+                others: list | None = None) -> dict:
+    """What the page needs to draw one item: outlines, heights above ground, and points.
+
+    `lots` holds (shape, is_this_lot) pairs for the lot lines in view, and
+    `others` holds (outline, city height) pairs for the city's other buildings there.
+    """
+    lots, others = lots or [], others or []
     first = item["buildings"][0]
     origin = (first["x"], first["y"])
     ground = first["ground"] if first["ground"] is not None else float(np.median(points[:, 2]))
-    parts = [part for shape in outlines
-             for part in getattr(shape, "geoms", [shape])]
+    parts = [part for shape in outlines for part in _parts(shape)]
+    angle = long_side(outlines) if outlines else 0.0
     return {
         "origin": [origin[0], origin[1]],
         "ground": ground,
-        "angle": long_side(outlines) if outlines else 0.0,
+        "angle": angle,
+        "lots": [{"ring": _local(part, origin), "this": is_this}
+                 for shape, is_this in lots for part in _parts(shape)],
+        "lot_marks": [mark for shape, is_this in lots if is_this
+                      for mark in _lot_marks(shape, origin, angle)],
+        "others": [{"ring": _local(part, origin), "height": height}
+                   for shape, height in others for part in _parts(shape)],
         "outlines": [_local(part, origin) for part in parts],
         "buildings": [{"city": b["city_height"], "scan": b["scan_height"]}
                       for b in item["buildings"]],
@@ -74,15 +102,31 @@ def points_file(item: dict, outlines: list, points: np.ndarray) -> dict:
     }
 
 
-def _outline_finder() -> Callable[[dict], list]:
-    """Find an item's building outlines in the city's building layer."""
+def _finders() -> tuple[Callable, Callable]:
+    """Find an item's building outlines, and the lot lines and other buildings around
+    them, in the city's layers. Lots are joined the way the map joins them, so an
+    item's "lot_id" names its lot."""
     buildings = loader.load_buildings()
+    lots = lots_with_buildings(loader.load_lots(), buildings)[0]
+    lot_tree, building_tree = shapely.STRtree(lots.geometry.values), shapely.STRtree(buildings.geometry.values)
 
     def outlines_for(item):
-        rows = pd.DataFrame(item["buildings"])
-        matched = match_table(buildings, rows)
+        matched = match_table(buildings, pd.DataFrame(item["buildings"]))
         return list(buildings.geometry.loc[matched.index])
-    return outlines_for
+
+    def context_for(item, area, outlines):
+        near_lots = [(lots.geometry.iloc[i], lots.index[i] == item["lot_id"])
+                     for i in lot_tree.query(area, predicate="intersects")]
+        own = [shape.wkb for shape in outlines]
+        others = [(buildings.geometry.iloc[i], _height(buildings["height"].iloc[i]))
+                  for i in building_tree.query(area, predicate="intersects")
+                  if buildings.geometry.iloc[i].wkb not in own]
+        return near_lots, others
+    return outlines_for, context_for
+
+
+def _height(value):
+    return None if pd.isna(value) else float(value)
 
 
 def _read_area(area) -> np.ndarray:
@@ -97,9 +141,16 @@ def _read_area(area) -> np.ndarray:
 
 
 def write_points(review: dict, folder: Path, outlines_for: Callable[[dict], list] | None = None,
-                 read_area: Callable = _read_area) -> None:
-    """Write a points file for every item, and name it in the item's "points"."""
-    outlines_for = outlines_for or _outline_finder()
+                 read_area: Callable = _read_area, context_for: Callable | None = None) -> None:
+    """Write a points file for every item, and name it in the item's "points".
+
+    With no `outlines_for`, outlines, lot lines and other buildings come from
+    the city's layers. Given `outlines_for` alone, no lot lines or other
+    buildings are drawn.
+    """
+    if outlines_for is None:
+        outlines_for, context_for = _finders()
+    context_for = context_for or (lambda item, area, outlines: ([], []))
     target = folder / "points"
     target.mkdir(parents=True, exist_ok=True)
     for old in target.glob("*.json"):
@@ -116,7 +167,7 @@ def write_points(review: dict, folder: Path, outlines_for: Callable[[dict], list
             print(f"No scan view for {item.get('address')}: {error}")
             item.pop("points", None)
             continue
-        made = points_file(item, outlines, found)
+        made = points_file(item, outlines, found, *context_for(item, area, outlines))
         name = f"{number}.json"
         (target / name).write_text(json.dumps(made, separators=(",", ":")), encoding="utf-8")
         item["points"] = name

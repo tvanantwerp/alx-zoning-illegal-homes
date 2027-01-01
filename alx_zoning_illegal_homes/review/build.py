@@ -17,10 +17,24 @@ def write_list(review: dict, folder: Path) -> Path:
     return path
 
 
+def refresh_points(folder: Path) -> None:
+    """Cut the scan's points out again for a list already built, without rerunning its analysis."""
+    review = json.loads((folder / "items.json").read_text(encoding="utf-8"))
+    write_points(review, folder)
+    write_list(review, folder)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name", choices=sorted(BUILDERS))
-    name = parser.parse_args().name
+    parser.add_argument("--points-only", action="store_true",
+                        help="only redo the scan views of the list already built")
+    args = parser.parse_args()
+    name = args.name
+    if args.points_only:
+        refresh_points(REVIEWS_DIR / name)
+        print(f"Redid the scan views in {REVIEWS_DIR / name}")
+        return
     review = BUILDERS[name]()
     # The list is saved before the scan's points are cut out, so a failure
     # there doesn't lose the analysis runs.

@@ -9,6 +9,7 @@ const COLORS = {
   3: "rgba(63, 111, 99, 0.35)",  // the pulse went on through, as through leaves
 };
 const LINE_COLORS = { city: "#bf3a1e", scan: "#6b3fa0" };
+const LOT_COLOR = "#1f1b16", NEIGHBOR_LOT_COLOR = "#8a8074", OTHER_BUILDING_COLOR = "#8a8074";
 const SOURCE_WORDS = { city: "City", scan: "Scan" };
 
 export function decode(file) {
@@ -104,6 +105,11 @@ function setUp(canvas) {
   return { context, width, height };
 }
 
+/** The page's text color, so lot lines show in light and dark mode alike. */
+function ink(canvas) {
+  return getComputedStyle(canvas).getPropertyValue("--ink").trim() || LOT_COLOR;
+}
+
 function note(context, width, height, text) {
   context.fillStyle = "#6b6257";
   context.font = "12px Georgia, serif";
@@ -136,6 +142,16 @@ export function drawSide(canvas, file) {
     context.textAlign = index % 2 ? "right" : "left";
     context.fillText(line.label, index % 2 ? width - 3 : 3, py(line.height) - 3);
   });
+  context.font = "11px Georgia, serif";
+  for (const mark of file.lot_marks ?? []) {
+    if (mark < uLow || mark > uHigh) continue;
+    context.strokeStyle = context.fillStyle = ink(canvas);
+    context.setLineDash([2, 2]);
+    context.beginPath(); context.moveTo(px(mark), py(0)); context.lineTo(px(mark), 12); context.stroke();
+    context.setLineDash([]);
+    context.textAlign = "center";
+    context.fillText("lot line", px(mark), 22);
+  }
   if (view.tallest > zHigh) {
     context.fillStyle = "#6b6257";
     context.textAlign = "right";
@@ -167,6 +183,21 @@ export function drawTop(canvas, file) {
     }
     context.fillRect(px(decoded.x[i]) - 0.75, py(decoded.y[i]) - 0.75, 1.5, 1.5);
   }
+  const trace = (ring) => {
+    context.beginPath();
+    ring.forEach(([x, y], index) => (index ? context.lineTo : context.moveTo).call(context, px(x / 10), py(y / 10)));
+    context.closePath();
+  };
+  context.lineWidth = 1;
+  context.strokeStyle = OTHER_BUILDING_COLOR;
+  for (const other of file.others ?? []) { trace(other.ring); context.stroke(); }
+  for (const lot of [...(file.lots ?? [])].sort((a, b) => a.this - b.this)) {
+    context.strokeStyle = lot.this ? ink(canvas) : NEIGHBOR_LOT_COLOR;
+    context.lineWidth = lot.this ? 2 : 1;
+    context.setLineDash(lot.this ? [] : [3, 2]);
+    trace(lot.ring); context.stroke();
+  }
+  context.setLineDash([]);
   context.strokeStyle = LINE_COLORS.city;
   context.lineWidth = 1.5;
   for (const ring of file.outlines) {
@@ -215,6 +246,28 @@ export async function open3D(container, file) {
     }
   };
   rings(0, "#a08c6c");
+  const loop = (ring, height, hue) => scene.add(new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(ring.map(([x, y]) => new THREE.Vector3(x / 10, height, -y / 10))),
+    new THREE.LineBasicMaterial({ color: hue })));
+  for (const lot of file.lots ?? []) loop(lot.ring, 0.05, lot.this ? LOT_COLOR : NEIGHBOR_LOT_COLOR);
+  for (const other of file.others ?? []) {
+    if (other.height == null) continue;
+    // The city's height is measured from the ground around this item, which
+    // is close enough for a building nearby.
+    loop(other.ring, 0, OTHER_BUILDING_COLOR);
+    loop(other.ring, other.height, OTHER_BUILDING_COLOR);
+    const edges = other.ring.flatMap(([x, y]) => [new THREE.Vector3(x / 10, 0, -y / 10), new THREE.Vector3(x / 10, other.height, -y / 10)]);
+    scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edges),
+                                     new THREE.LineBasicMaterial({ color: OTHER_BUILDING_COLOR })));
+  }
+  // The item's own buildings get walls too, up to the city's height.
+  file.buildings.forEach((building, index) => {
+    const ring = file.outlines[index];
+    if (!ring || building.city == null) return;
+    const edges = ring.flatMap(([x, y]) => [new THREE.Vector3(x / 10, 0, -y / 10), new THREE.Vector3(x / 10, building.city, -y / 10)]);
+    scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edges),
+                                     new THREE.LineBasicMaterial({ color: LINE_COLORS.city })));
+  });
   for (const line of heightLines(file)) rings(line.height, LINE_COLORS[line.source]);
 
   const [, zHigh] = range(decoded.z, [10]);

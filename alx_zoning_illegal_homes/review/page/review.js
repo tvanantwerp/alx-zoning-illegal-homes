@@ -76,7 +76,7 @@ export function rowHtml(item, answer, offered) {
       <td><ul class="says">${says}</ul></td>
       <td class="scan">${item.points ? `
         <canvas class="side" title="From the side, along the building's long side"></canvas>
-        <canvas class="top" title="From above: darker is higher, with the city's outline"></canvas>
+        <canvas class="top" title="From above: darker is higher. Red is the city's outline, black this lot's lines, dashed gray its neighbors', gray the city's other buildings"></canvas>
         <button type="button" class="three-d">3D</button>` : "No scan view for this lot."}</td>
       <td><a href="${escape(earthLink(item))}" target="_blank" rel="noopener">Earth</a></td>
       <td class="choices">${radios}<button type="button" class="clear">Clear</button>${changed}</td>
