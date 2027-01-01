@@ -51,3 +51,18 @@ def test_an_empty_area_still_writes_a_file(tmp_path):
     assert review["items"][0]["points"] == "0.json"
     made = json.loads((tmp_path / "points" / "0.json").read_text())
     assert made["points"] == []
+
+
+def test_a_failed_read_leaves_the_item_without_a_view(tmp_path, capsys):
+    review = {"items": [dict(ITEM), dict(ITEM)]}
+
+    def read(area, calls=[]):
+        calls.append(area)
+        if len(calls) == 1:
+            raise FileNotFoundError("tile missing")
+        return np.empty((0, 5))
+    points.write_points(review, tmp_path, outlines_for=lambda item: [box(40, 45, 60, 55)],
+                        read_area=read)
+    assert "points" not in review["items"][0]
+    assert review["items"][1]["points"] == "1.json"
+    assert "tile missing" in capsys.readouterr().out

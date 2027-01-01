@@ -22,6 +22,9 @@ def main() -> None:
     parser.add_argument("name", choices=sorted(BUILDERS))
     name = parser.parse_args().name
     review = BUILDERS[name]()
+    # The list is saved before the scan's points are cut out, so a failure
+    # there doesn't lose the analysis runs.
+    write_list(review, REVIEWS_DIR / name)
     write_points(review, REVIEWS_DIR / name)
     path = write_list(review, REVIEWS_DIR / name)
     print(f"Wrote {len(review['items'])} items to {path}")

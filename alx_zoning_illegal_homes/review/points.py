@@ -17,8 +17,8 @@ import shapely
 
 from alx_zoning_illegal_homes.mapper import loader
 from alx_zoning_illegal_homes.scan.heights import match_table
-from alx_zoning_illegal_homes.scan.tiles import (BUILDING, GROUND, SCAN_CRS, read_points,
-                                                 scan_cube, tiles_over)
+from alx_zoning_illegal_homes.scan.tiles import (BUILDING, GROUND, SCAN_CRS, download_tiles,
+                                                 read_points, scan_cube, tiles_over)
 
 # How far around the buildings to show, in feet.
 MARGIN = 15.0
@@ -89,6 +89,8 @@ def _read_area(area) -> np.ndarray:
     """Every ground, roof and unsorted point over `area`, a shape in the city's feet."""
     in_scan = gpd.GeoSeries([area], crs=loader.FEET_CRS).to_crs(SCAN_CRS)
     names = tiles_over(in_scan.values, scan_cube())
+    # The margin can reach past the tiles measuring buildings needed.
+    download_tiles(names)
     points = read_points(names, tuple(in_scan.total_bounds))
     inside = shapely.contains_xy(area, points[:, 0], points[:, 1])
     return points[inside]
@@ -106,7 +108,15 @@ def write_points(review: dict, folder: Path, outlines_for: Callable[[dict], list
         outlines = outlines_for(item)
         center = shapely.Point(item["buildings"][0]["x"], item["buildings"][0]["y"])
         area = shapely.box(*shapely.union_all(outlines or [center]).buffer(MARGIN).bounds)
-        made = points_file(item, outlines, read_area(area))
+        try:
+            found = read_area(area)
+        except OSError as error:
+            # One lot's missing view shouldn't cost the whole list. The page
+            # says the lot has no view.
+            print(f"No scan view for {item.get('address')}: {error}")
+            item.pop("points", None)
+            continue
+        made = points_file(item, outlines, found)
         name = f"{number}.json"
         (target / name).write_text(json.dumps(made, separators=(",", ":")), encoding="utf-8")
         item["points"] = name
