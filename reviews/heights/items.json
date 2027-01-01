@@ -30,6 +30,42 @@
      "Rear yard is about 19.1 ft; a building this tall (roughly 21 ft) needs about 21 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 21.3,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.3,
+      "required": 170.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 4.2,
+      "required": 21.3,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 21.3,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.3,
+      "required": 170.7,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.824061,
    "lon": -77.122446,
    "ground": 128.4,
@@ -65,6 +101,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.8,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.8,
+      "required": 111.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 4.2,
+      "required": 25.8,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.8,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.8,
+      "required": 111.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.824061,
    "lon": -77.122446,
    "ground": 128.4,
@@ -99,6 +171,36 @@
      "Side yard is too small for the building's height: the part of the home roughly 24 ft tall is about 8.6 ft from the lot line, but needs about 12.0 ft."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.1,
+      "required": 113.4,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 10.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 10.0,
+      "required": 113.4,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.811763,
    "lon": -77.099712,
@@ -139,6 +241,48 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.2,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.8,
+      "required": 84.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 11.0,
+      "required": 25.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 14.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.0,
+      "required": 84.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 11.0,
+      "required": 14.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.81799,
    "lon": -77.064137,
    "ground": 28.9,
@@ -172,6 +316,24 @@
     "Laser scan": [],
     "City's data": [
      "About 36 ft tall measured the ordinance's way (roof peak about 43 ft); on an older lot that falls short of the RM zone's minimums for new lots, homes may be only 35 ft tall. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 31.7,
+      "required": 35.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 35.5,
+      "required": 35.0,
+      "status": "close"
+     }
     ]
    },
    "lat": 38.801188,
@@ -209,6 +371,48 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.1,
+      "required": 110.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 13.6,
+      "required": 16.1,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 16.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.1,
+      "required": 110.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.5,
+      "required": 16.1,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.820883,
    "lon": -77.119376,
    "ground": 106.5,
@@ -244,6 +448,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 31.9,
+      "required": 35,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 31.9,
+      "required": 62.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 31.9,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 31.9,
+      "required": 35,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 31.9,
+      "required": 62.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.808019,
    "lon": -77.039849,
    "ground": 15.5,
@@ -278,6 +518,24 @@
      "The roof has dormers, and the zoning rules can be read as measuring it halfway between the dormers' eaves and the peak. That would make it about 36 ft, over the 35 ft limit. It isn't clear which is right, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 31.5,
+      "required": 35.0,
+      "status": "close"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 32.2,
+      "required": 35.0,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.807097,
    "lon": -77.069705,
@@ -317,6 +575,42 @@
      "Side yard: the part of the home roughly 22 ft tall is about 6.2 ft from the lot line and needs about 7.3 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 22.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.0,
+      "required": 61.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 22.0,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.0,
+      "required": 61.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.829357,
    "lon": -77.061368,
    "ground": 44.4,
@@ -351,6 +645,36 @@
      "Side yard is about 11.8 ft; a building this tall (roughly 24 ft) needs about 12.0 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.1,
+      "required": 113.8,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 14.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.5,
+      "required": 113.8,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.811186,
    "lon": -77.100265,
@@ -388,6 +712,36 @@
     ],
     "City's data": [
      "Set back about 47 ft from Trinity Drive; the deepest neighboring setback is 45 ft. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.9,
+      "required": 137.5,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 14.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.5,
+      "required": 137.5,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.812134,
@@ -428,6 +782,36 @@
      "Set back about 25 ft from West Taylor Run Parkway; the neighboring homes there are set back 27 to 28 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.6,
+      "required": 105.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 15.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.0,
+      "required": 105.2,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.816963,
    "lon": -77.078257,
    "ground": 114.5,
@@ -462,6 +846,36 @@
      "Rear yard is too small for the building's height: about 17.9 ft, but a building this tall (roughly 24 ft) needs about 24 ft."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.5,
+      "required": 88.8,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 12.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 12.8,
+      "required": 88.8,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.81673,
    "lon": -77.060771,
@@ -502,6 +916,48 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.7,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.7,
+      "required": 131.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 2.5,
+      "required": 25.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 131.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 2.5,
+      "required": 16.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.812076,
    "lon": -77.084192,
    "ground": 97.3,
@@ -536,6 +992,48 @@
      "Side yard is about 8.5 ft; a building this tall (roughly 26 ft) needs about 8.8 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.4,
+      "required": 106.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 26.4,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 14.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.4,
+      "required": 106.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 14.4,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.808908,
    "lon": -77.105404,
@@ -574,6 +1072,48 @@
      "Side yard is about 4.7 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 12.9,
+      "required": 58.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.5,
+      "required": 23.5,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.5,
+      "required": 58.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.5,
+      "required": 16.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.830138,
    "lon": -77.05747,
    "ground": 30.9,
@@ -608,6 +1148,48 @@
      "Rear yard is about 17.9 ft; a building this tall (roughly 20 ft) needs about 20 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 20.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.3,
+      "required": 122.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 15.3,
+      "required": 20.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.5,
+      "required": 122.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 15.3,
+      "required": 17.5,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.815327,
    "lon": -77.084532,
@@ -646,6 +1228,36 @@
      "Side yard is about 5.8 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.6,
+      "required": 91.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 14.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.5,
+      "required": 91.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.829284,
    "lon": -77.079707,
    "ground": 163.8,
@@ -680,6 +1292,42 @@
      "It may be a small shed allowed in the yard, but it is about 11.9 ft tall, over the 10.0 ft a small shed may be. That's within the map's measuring error, so it's too close to call."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 20.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.1,
+      "required": 167.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 11.9,
+      "required": 20.1,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 20.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.1,
+      "required": 167.3,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.816655,
    "lon": -77.084863,
@@ -721,6 +1369,48 @@
      "It may be a garage allowed in a side or rear yard, but it is about 0.2 ft from the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call. The garage stands beside the house rather than completely behind it. The zoning director can approve that spot when the lot leaves no room behind the house, but the map can't see whether that happened."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.6,
+      "required": 85.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 26.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.5,
+      "required": 85.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 16.5,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.817337,
    "lon": -77.065761,
    "ground": 44.0,
@@ -755,6 +1445,42 @@
      "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RB zone. So it needs the yard a house needs: it is about 0.0 ft from the lot line where the rear yard needs 8.0 ft."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.8,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.8,
+      "required": 145.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.5,
+      "required": 23.8,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.8,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.8,
+      "required": 145.8,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.798622,
    "lon": -77.054805,
@@ -791,6 +1517,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.0,
+      "required": 137.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 21.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.0,
+      "required": 137.3,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.817615,
    "lon": -77.083575,
    "ground": 169.2,
@@ -825,6 +1581,42 @@
      "Not enough open space: only about 24% of the lot is left open once buildings, roads, driveways, parking and strips narrower than 8 ft are left out, but 35% must be left open."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.8,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.8,
+      "required": 65.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 10.2,
+      "required": 23.8,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.8,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.8,
+      "required": 65.5,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.808476,
    "lon": -77.053188,
@@ -862,6 +1654,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.9,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.9,
+      "required": 73.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 10.2,
+      "required": 23.9,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.9,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.9,
+      "required": 73.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.808476,
    "lon": -77.053188,
    "ground": 34.1,
@@ -897,6 +1725,48 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.6,
+      "required": 105.0,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 22.6,
+      "status": "not_checked"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 14.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.5,
+      "required": 105.0,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 14.5,
+      "status": "not_checked"
+     }
+    ]
+   },
    "lat": 38.820883,
    "lon": -77.078033,
    "ground": 181.9,
@@ -930,6 +1800,48 @@
     "City's data": [],
     "Laser scan": [
      "The outbuilding may be inside a required yard: it is about 8.2 ft from the lot line where the rear yard needs 8.8 ft. That's within the map's measuring error, so it's too close to call. If it is inside the yard: The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RB zone."
+    ]
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 20.4,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 10.9,
+      "required": 97.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 20.4,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 20.4,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 10.9,
+      "required": 97.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.8,
+      "required": 20.4,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.81199,
@@ -967,6 +1879,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.4,
+      "required": 134.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 15.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.0,
+      "required": 134.1,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.812122,
    "lon": -77.097059,
    "ground": 122.5,
@@ -1002,6 +1944,42 @@
      "About 35% of the lot is left open once buildings, roads, driveways, parking and strips narrower than 8 ft are left out; 35% must be left open. That's within the map's measuring error, so it's too close to call."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 21.2,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.2,
+      "required": 109.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 21.2,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 21.2,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.2,
+      "required": 109.9,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.837379,
    "lon": -77.06009,
@@ -1039,6 +2017,48 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.9,
+      "required": 69.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.6,
+      "required": 26.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 9.0,
+      "required": 69.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.6,
+      "required": 16.5,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.827002,
    "lon": -77.062474,
    "ground": 44.5,
@@ -1073,6 +2093,42 @@
      "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RB zone. So it needs the yard a house needs: it is about 2.6 ft from the lot line where the rear yard needs 8.0 ft."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 21.1,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.1,
+      "required": 112.4,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 5.1,
+      "required": 21.1,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 21.1,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.1,
+      "required": 112.4,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.828265,
    "lon": -77.082077,
@@ -1109,6 +2165,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 30.2,
+      "required": 30,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 30.2,
+      "required": 119.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 12.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 12.0,
+      "required": 119.2,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.818151,
    "lon": -77.089122,
    "ground": 200.0,
@@ -1143,6 +2229,42 @@
      "It may be a garage allowed in a side or rear yard, but it is about 0.3 ft from the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 15.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.6,
+      "required": 82.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.5,
+      "required": 15.6,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 15.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.6,
+      "required": 82.5,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.808493,
    "lon": -77.072849,
@@ -1179,6 +2301,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 21.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.4,
+      "required": 58.0,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 21.4,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 21.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.4,
+      "required": 58.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.825772,
    "lon": -77.063518,
    "ground": 53.2,
@@ -1214,6 +2372,36 @@
     ],
     "City's data": [
      "Side yard is about 5.7 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.9,
+      "required": 64.4,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.5,
+      "required": 64.4,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.813958,
@@ -1255,6 +2443,48 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.6,
+      "required": 51.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 11.0,
+      "required": 24.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 51.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 11.0,
+      "required": 16.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.824311,
    "lon": -77.060709,
    "ground": 38.6,
@@ -1294,6 +2524,36 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call. The city's height data is missing, so the exception couldn't be checked."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.1,
+      "required": 63.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.0,
+      "required": 63.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.813957,
    "lon": -77.063737,
    "ground": 26.1,
@@ -1330,6 +2590,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 31.1,
+      "required": 30,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 31.1,
+      "required": 153.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.0,
+      "required": 153.2,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.822096,
    "lon": -77.062781,
    "ground": 32.6,
@@ -1364,6 +2654,48 @@
      "Side yard: the part of the home roughly 26 ft tall is about 13.1 ft from the lot line and needs about 13.1 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.3,
+      "required": 129.4,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 0.8,
+      "required": 26.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 15.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.5,
+      "required": 129.4,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 0.8,
+      "required": 15.5,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.810636,
    "lon": -77.096514,
@@ -1403,6 +2735,36 @@
      "Side yard is about 6.5 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.0,
+      "required": 131.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 22.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.5,
+      "required": 132.4,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.810417,
    "lon": -77.105005,
    "ground": 78.7,
@@ -1439,6 +2801,36 @@
     ],
     "Laser scan": [
      "About 152 ft tall; the RC zone allows 150 ft. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 152.2,
+      "required": 150,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 151.6,
+      "required": 477.4,
+      "status": "not_checked"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 152.2,
+      "required": 150,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 151.6,
+      "required": 477.4,
+      "status": "not_checked"
+     }
     ]
    },
    "lat": 38.810355,
@@ -1493,6 +2885,36 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 20.3,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.3,
+      "required": 121.9,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 20.3,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.3,
+      "required": 121.9,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.812356,
    "lon": -77.143287,
    "ground": 252.5,
@@ -1526,6 +2948,48 @@
     "Laser scan": [],
     "City's data": [
      "Side yard: the part of the home roughly 28 ft tall is about 9.0 ft from the lot line and needs about 9.2 ft. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.7,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.7,
+      "required": 67.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 25.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 27.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 27.5,
+      "required": 67.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 27.5,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.81479,
@@ -1565,6 +3029,36 @@
      "Side yard is about 5.7 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.7,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.7,
+      "required": 64.4,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 18.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 18.0,
+      "required": 64.4,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.823809,
    "lon": -77.057444,
    "ground": 44.3,
@@ -1600,6 +3094,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 28.8,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 28.8,
+      "required": 67.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 28.8,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.8,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 28.8,
+      "required": 67.3,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.799075,
    "lon": -77.043044,
    "ground": 33.7,
@@ -1634,6 +3164,48 @@
      "It may be a garage allowed in a side or rear yard, but it is about 14.4 ft tall, over the 13.5 ft a garage in a side or rear yard may be on a lot this size. That's within the map's measuring error, so it's too close to call."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 22.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 12.6,
+      "required": 153.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 14.4,
+      "required": 22.3,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 12.6,
+      "required": 153.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 12.3,
+      "required": 22.3,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.822932,
    "lon": -77.066809,
@@ -1672,6 +3244,48 @@
      "Side yard is about 5.8 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.6,
+      "required": 68.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 25.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 19.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 19.0,
+      "required": 68.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 19.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.830598,
    "lon": -77.056132,
    "ground": 38.0,
@@ -1707,6 +3321,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.1,
+      "required": 75.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 2.5,
+      "required": 25.1,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.1,
+      "required": 75.1,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.834067,
    "lon": -77.053849,
    "ground": 32.9,
@@ -1741,6 +3391,36 @@
      "About 36 ft tall measured the ordinance's way (roof peak about 42 ft); on an older lot that falls short of the RM zone's minimums for new lots, homes may be only 35 ft tall. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 35.6,
+      "required": 35.0,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 35.6,
+      "required": 52.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 35.0,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 35.0,
+      "required": 52.1,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.805985,
    "lon": -77.041311,
@@ -1780,6 +3460,36 @@
      "Side yard is about 6.3 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 30.2,
+      "required": 30,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 30.2,
+      "required": 72.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.5,
+      "required": 72.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.818335,
    "lon": -77.058898,
    "ground": 45.0,
@@ -1815,6 +3525,36 @@
      "Rear yard is about 26 ft; a building this tall (roughly 26 ft) needs about 26 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.2,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.2,
+      "required": 68.9,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 20.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.0,
+      "required": 68.9,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.825341,
    "lon": -77.056841,
@@ -1852,6 +3592,48 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.2,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.2,
+      "required": 101.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 23.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 9.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 9.3,
+      "required": 101.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 9.3,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.826635,
    "lon": -77.067649,
    "ground": 149.5,
@@ -1886,6 +3668,36 @@
      "Rear yard: the part of the home roughly 27 ft tall is about 24 ft from the lot line and needs about 27 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.5,
+      "required": 75.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 63.4,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.826028,
    "lon": -77.063978,
@@ -1925,6 +3737,36 @@
      "Rear yard is too small for the building's height: about 19.6 ft, but a building this tall (roughly 26 ft) needs about 26 ft."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 18.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 18.8,
+      "required": 111.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.5,
+      "required": 111.7,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.830783,
    "lon": -77.099191,
    "ground": 254.0,
@@ -1960,6 +3802,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.5,
+      "required": 77.9,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.0,
+      "required": 77.9,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.826732,
    "lon": -77.05171,
    "ground": 46.0,
@@ -1994,6 +3866,36 @@
      "Side yard: the part of the home roughly 25 ft tall is about 7.1 ft from the lot line and needs about 8.3 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.8,
+      "required": 82.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.0,
+      "required": 82.7,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.821157,
    "lon": -77.058723,
@@ -2033,6 +3935,36 @@
      "Side yard is about 6.1 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 28.8,
+      "required": 92.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 92.3,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.826959,
    "lon": -77.063439,
    "ground": 58.3,
@@ -2068,6 +4000,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 19.9,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 19.9,
+      "required": 97.4,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 19.9,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 19.9,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 19.9,
+      "required": 97.4,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.811969,
    "lon": -77.142919,
    "ground": 249.9,
@@ -2102,6 +4070,48 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call. The garage stands beside the house rather than completely behind it. The zoning director can approve that spot when the lot leaves no room behind the house, but the map can't see whether that happened."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 13.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.1,
+      "required": 92.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 13.1,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 13.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.1,
+      "required": 92.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 13.1,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.831285,
    "lon": -77.098031,
@@ -2140,6 +4150,36 @@
      "Side yard is about 5.6 ft; a building this tall (roughly 22 ft) needs about 7.3 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.9,
+      "required": 81.5,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 22.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.0,
+      "required": 81.5,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.827686,
    "lon": -77.054387,
    "ground": 49.0,
@@ -2175,6 +4215,48 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.2,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.2,
+      "required": 130.4,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 22.9,
+      "required": 25.2,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.2,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.2,
+      "required": 130.4,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 19.8,
+      "required": 25.2,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.825856,
    "lon": -77.076906,
    "ground": 157.1,
@@ -2208,6 +4290,48 @@
     "Laser scan": [],
     "City's data": [
      "Side yard is about 12.8 ft; a building this tall (roughly 26 ft) needs about 13.0 ft. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.1,
+      "required": 110.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.5,
+      "required": 22.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 26.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.0,
+      "required": 110.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.5,
+      "required": 26.0,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.826673,
@@ -2245,6 +4369,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.7,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 28.7,
+      "required": 114.9,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 11.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 11.0,
+      "required": 114.9,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.827063,
    "lon": -77.077712,
    "ground": 161.8,
@@ -2278,6 +4432,36 @@
     "Laser scan": [],
     "City's data": [
      "Rear yard is too small for the building's height: about 24 ft, but a building this tall (roughly 28 ft) needs about 28 ft."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.0,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.9,
+      "required": 188.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 27.5,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 27.5,
+      "required": 188.7,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.836813,
@@ -2325,6 +4509,36 @@
      "Side yard is about 6.9 ft; a building this tall (roughly 17.0 ft) needs about 8.5 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 29.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 29.4,
+      "required": 116.4,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.0,
+      "required": 116.4,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.810806,
    "lon": -77.096486,
    "ground": 94.4,
@@ -2359,6 +4573,42 @@
      "Side yard is about 8.1 ft. The top of the roof is partly flat and partly sloped, so the zoning rules can be read as measuring it at its highest point, like a flat roof. That would make this part of the home about 19.2 ft tall, and a home that tall needs a yard of about 9.6 ft. It isn't clear which is right, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 14.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.8,
+      "required": 116.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.6,
+      "required": 14.4,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 6.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 6.0,
+      "required": 116.7,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.811079,
    "lon": -77.097588,
@@ -2395,6 +4645,48 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 12.4,
+      "required": 75.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 1.7,
+      "required": 25.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 15.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.0,
+      "required": 75.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 1.7,
+      "required": 15.5,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.828312,
    "lon": -77.056936,
    "ground": 44.5,
@@ -2429,6 +4721,42 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.6,
+      "required": 82.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 5.1,
+      "required": 16.6,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 16.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.6,
+      "required": 82.7,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.814412,
    "lon": -77.075577,
@@ -2465,6 +4793,36 @@
      "Rear yard: the part of the home roughly 25 ft tall is about 23 ft from the lot line and needs about 25 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.6,
+      "required": 111.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.0,
+      "required": 119.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.80745,
    "lon": -77.074581,
    "ground": 49.2,
@@ -2499,6 +4857,24 @@
      "The part of the home about 66 ft tall is about 31 ft from the center of Maskell Street; at most 61 ft is allowed there. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height near the street",
+      "measured": 66.4,
+      "required": 61.2,
+      "status": "close"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height near the street",
+      "measured": 59.0,
+      "required": 61.2,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.831087,
    "lon": -77.050485,
@@ -2538,6 +4914,42 @@
      "Rear yard is about 23 ft; a building this tall (roughly 23 ft) needs about 23 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.3,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.3,
+      "required": 122.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 23.3,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.3,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.3,
+      "required": 122.5,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.832019,
    "lon": -77.062514,
    "ground": 123.2,
@@ -2573,6 +4985,36 @@
     ],
     "City's data": [
      "Side yard is about 6.0 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 21.7,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.0,
+      "required": 98.5,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.0,
+      "required": 98.5,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.817308,
@@ -2612,6 +5054,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 32.5,
+      "required": 30,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 32.5,
+      "required": 71.4,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 71.4,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.826524,
    "lon": -77.056131,
    "ground": 46.0,
@@ -2649,6 +5121,36 @@
      "Side yard is about 4.6 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.9,
+      "required": 94.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.5,
+      "required": 94.3,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.816675,
    "lon": -77.068446,
    "ground": 65.1,
@@ -2683,6 +5185,36 @@
      "Rear yard is about 22 ft; a building this tall (roughly 23 ft) needs about 23 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.2,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.2,
+      "required": 108.8,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 8.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 8.0,
+      "required": 108.8,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.811798,
    "lon": -77.081224,
@@ -2719,6 +5251,36 @@
     ],
     "City's data": [
      "Rear yard is too small for the building's height: the part of the home roughly 15.0 ft tall is about 7.4 ft from the lot line, but needs about 15.0 ft. With half the alley behind, the yard counts for about 12.4 ft."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.8,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.8,
+      "required": 106.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 24.5,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.5,
+      "required": 106.0,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.811005,
@@ -2766,6 +5328,36 @@
      "Side yard: the part of the home roughly 24 ft tall is about 5.7 ft from the lot line and needs about 8.0 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 27.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.6,
+      "required": 89.5,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 24.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.0,
+      "required": 104.9,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.820432,
    "lon": -77.056663,
    "ground": 45.5,
@@ -2800,6 +5392,48 @@
      "It may be a garage allowed in a side or rear yard, but it is about 274 sq ft, over the 250 sq ft a garage in a side or rear yard may have on a lot this size, and touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 22.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.9,
+      "required": 61.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 22.3,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.9,
+      "required": 61.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.6,
+      "required": 22.3,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.830889,
    "lon": -77.055216,
@@ -2838,6 +5472,48 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.8,
+      "required": 66.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 10.2,
+      "required": 17.8,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 17.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.8,
+      "required": 66.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 10.2,
+      "required": 17.8,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.812097,
    "lon": -77.067983,
    "ground": 106.4,
@@ -2872,6 +5548,48 @@
      "Rear yard is about 22 ft; a building this tall (roughly 24 ft) needs about 24 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.3,
+      "required": 70.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.3,
+      "required": 24.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 14.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.0,
+      "required": 70.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.3,
+      "required": 14.0,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.832585,
    "lon": -77.057771,
@@ -2912,6 +5630,48 @@
      "Side yard is about 4.5 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.3,
+      "required": 57.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.5,
+      "required": 22.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 19.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 19.5,
+      "required": 57.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.5,
+      "required": 19.5,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.812667,
    "lon": -77.068079,
    "ground": 90.5,
@@ -2946,6 +5706,42 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 26.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.4,
+      "required": 77.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 5.1,
+      "required": 26.4,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.4,
+      "required": 77.6,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.826082,
    "lon": -77.054888,
@@ -2987,6 +5783,42 @@
      "Side yard is about 6.9 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.5,
+      "required": 59.0,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 11.0,
+      "required": 17.5,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 17.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.5,
+      "required": 59.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.823903,
    "lon": -77.054527,
    "ground": 46.2,
@@ -3026,6 +5858,48 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.2,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.2,
+      "required": 91.4,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 10.8,
+      "required": 23.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 15.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.0,
+      "required": 91.4,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 10.8,
+      "required": 15.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.835786,
    "lon": -77.069523,
    "ground": 147.4,
@@ -3061,6 +5935,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 17.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.9,
+      "required": 95.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 95.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.837938,
    "lon": -77.070827,
    "ground": 107.4,
@@ -3095,6 +5999,42 @@
      "It may be a garage allowed in a side or rear yard, but it is about 255 sq ft, over the 250 sq ft a garage in a side or rear yard may have on a lot this size. That's within the map's measuring error, so it's too close to call. A garage within 3 ft of the lot line needs an alley there or a facing wall without doors or windows. The map can't see that."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.8,
+      "required": 99.2,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 23.8,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.8,
+      "required": 99.2,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.810929,
    "lon": -77.107534,
@@ -3134,6 +6074,36 @@
      "Side yard is about 7.2 ft; a building this tall (roughly 16.5 ft) needs about 8.2 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 30.3,
+      "required": 30,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 30.3,
+      "required": 110.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.5,
+      "required": 110.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.812016,
    "lon": -77.095375,
    "ground": 111.2,
@@ -3169,6 +6139,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 21.6,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.6,
+      "required": 96.2,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 21.6,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 21.6,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.6,
+      "required": 96.2,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.839421,
    "lon": -77.059744,
    "ground": 9.7,
@@ -3202,6 +6208,24 @@
     "Laser scan": [],
     "City's data": [
      "About 36 ft tall; on an older lot that falls short of the RB zone's minimums for new lots, homes may be only 35 ft tall. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.8,
+      "required": 35.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 36.0,
+      "required": 35.0,
+      "status": "close"
+     }
     ]
    },
    "lat": 38.809376,
@@ -3239,6 +6263,24 @@
      "About 36 ft tall; on an older lot that falls short of the RB zone's minimums for new lots, homes may be only 35 ft tall. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.6,
+      "required": 35.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 36.0,
+      "required": 35.0,
+      "status": "close"
+     }
+    ]
+   },
    "lat": 38.809318,
    "lon": -77.096683,
    "ground": 73.8,
@@ -3272,6 +6314,24 @@
     "Laser scan": [],
     "City's data": [
      "About 36 ft tall; on an older lot that falls short of the RB zone's minimums for new lots, homes may be only 35 ft tall. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.6,
+      "required": 35.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 36.0,
+      "required": 35.0,
+      "status": "close"
+     }
     ]
    },
    "lat": 38.809261,
@@ -3308,6 +6368,42 @@
      "It may be a small shed allowed in the yard, but it is about 11.0 ft tall, over the 10.0 ft a small shed may be. That's within the map's measuring error, so it's too close to call."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.4,
+      "required": 100.0,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 11.0,
+      "required": 23.5,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.4,
+      "required": 100.0,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.808539,
    "lon": -77.098177,
@@ -3347,6 +6443,36 @@
      "Side yard is about 5.7 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.6,
+      "required": 102.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 26.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.0,
+      "required": 113.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.80956,
    "lon": -77.099176,
    "ground": 94.0,
@@ -3382,6 +6508,24 @@
      "About 38 ft tall measured the ordinance's way (roof peak about 43 ft); on an older lot that falls short of the RM zone's minimums for new lots, homes may be only 35 ft tall. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 31.9,
+      "required": 35.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 37.5,
+      "required": 35.0,
+      "status": "close"
+     }
+    ]
+   },
    "lat": 38.808274,
    "lon": -77.041497,
    "ground": 23.4,
@@ -3415,6 +6559,36 @@
     "Laser scan": [],
     "City's data": [
      "Side yard is about 12.5 ft; a building this tall (roughly 27 ft) needs about 13.5 ft. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.3,
+      "required": 76.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 27.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 27.0,
+      "required": 76.7,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.817958,
@@ -3456,6 +6630,36 @@
      "Side yard is about 7.4 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.0,
+      "required": 103.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 103.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.81415,
    "lon": -77.101239,
    "ground": 158.9,
@@ -3495,6 +6699,48 @@
      "Side yard is about 6.5 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 24.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.6,
+      "required": 75.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 10.2,
+      "required": 24.6,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.6,
+      "required": 75.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 24.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.825356,
    "lon": -77.05372,
    "ground": 48.2,
@@ -3529,6 +6775,36 @@
      "Rear yard is too small for the building's height: about 15.4 ft, but a building this tall (roughly 26 ft) needs about 26 ft."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.2,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.2,
+      "required": 95.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 6.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 6.0,
+      "required": 95.3,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.826769,
    "lon": -77.069978,
@@ -3565,6 +6841,36 @@
     ],
     "City's data": [
      "Side yard is about 5.8 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.4,
+      "required": 79.4,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 20.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.4,
+      "required": 79.4,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.824525,
@@ -3605,6 +6911,48 @@
      "Side yard: the part of the home roughly 22 ft tall is about 5.9 ft from the lot line and needs about 7.4 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.9,
+      "required": 30,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.8,
+      "required": 71.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 28.9,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 22.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 8.5,
+      "required": 71.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 22.1,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.823769,
    "lon": -77.053179,
    "ground": 42.1,
@@ -3639,6 +6987,36 @@
      "Side yard is about 10.0 ft; a building this tall (roughly 22 ft) needs about 11.1 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.3,
+      "required": 171.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.0,
+      "required": 171.2,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.818906,
    "lon": -77.068787,
@@ -3675,6 +7053,48 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 29.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 29.8,
+      "required": 85.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 13.6,
+      "required": 29.8,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 29.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 29.8,
+      "required": 85.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 11.1,
+      "required": 29.8,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.810744,
    "lon": -77.066829,
    "ground": 103.5,
@@ -3709,6 +7129,36 @@
      "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RB zone. So it needs the yard a house needs: it is about 2.8 ft from the lot line where the rear yard needs 8.0 ft."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.0,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.7,
+      "required": 102.2,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.0,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.7,
+      "required": 102.2,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.823161,
    "lon": -77.053181,
@@ -3745,6 +7195,48 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 11.8,
+      "required": 107.0,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 0.8,
+      "required": 25.9,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 16.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 7.0,
+      "required": 107.0,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 0.8,
+      "required": 16.5,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.819976,
    "lon": -77.05606,
    "ground": 44.3,
@@ -3779,6 +7271,42 @@
      "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RB zone. So it needs the yard a house needs: it is about 2.8 ft from the lot line where the rear yard needs 8.0 ft."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.0,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.9,
+      "required": 102.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 25.0,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.0,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.9,
+      "required": 102.3,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.823161,
    "lon": -77.053181,
@@ -3815,6 +7343,36 @@
      "Rear yard is about 19.0 ft; a building this tall (roughly 40 ft) needs about 19.8 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 36.7,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 36.7,
+      "required": 113.9,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 39.5,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 39.5,
+      "required": 113.9,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.807914,
    "lon": -77.043555,
    "ground": 21.2,
@@ -3849,6 +7407,36 @@
      "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RC zone. So it needs the yard a house needs: it is about 7.8 ft from the lot line where the right side yard needs 16.0 ft."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 76.1,
+      "required": 150,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 10.2,
+      "required": 76.1,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 76.1,
+      "required": 150,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 76.1,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.820197,
    "lon": -77.128379,
@@ -3888,6 +7476,48 @@
      "Side yard is about 10.4 ft; at least 12.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 14.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.1,
+      "required": 126.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 11.0,
+      "required": 14.1,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 14.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.1,
+      "required": 126.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 19.3,
+      "required": 14.1,
+      "status": "fails"
+     }
+    ]
+   },
    "lat": 38.824962,
    "lon": -77.103027,
    "ground": 270.4,
@@ -3922,6 +7552,48 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 27.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 27.5,
+      "required": 109.4,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 27.5,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 27.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 27.5,
+      "required": 109.4,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 27.5,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.808695,
    "lon": -77.104176,
@@ -3958,6 +7630,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 20.8,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.8,
+      "required": 94.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 20.8,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 20.8,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.8,
+      "required": 94.9,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.823951,
    "lon": -77.052525,
    "ground": 47.0,
@@ -3992,6 +7700,36 @@
      "Rear yard is about 16.3 ft; a building this tall (roughly 21 ft) needs about 21 ft. With half the alley behind, the yard counts for about 19.7 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 20.8,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.8,
+      "required": 114.5,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 20.8,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.8,
+      "required": 114.5,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.810363,
    "lon": -77.055163,
@@ -4030,6 +7768,48 @@
      "Side yard is about 4.5 ft; at least 7.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.3,
+      "required": 99.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 22.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 13.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.6,
+      "required": 99.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 13.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.809303,
    "lon": -77.107108,
    "ground": 56.6,
@@ -4064,6 +7844,36 @@
      "Side yard is about 7.4 ft; a building this tall (roughly 23 ft) needs about 7.7 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.1,
+      "required": 101.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 12.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 12.8,
+      "required": 101.2,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.809025,
    "lon": -77.108055,
@@ -4100,6 +7910,48 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 27.7,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 27.7,
+      "required": 87.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.0,
+      "required": 27.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 19.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 87.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.0,
+      "required": 19.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.817254,
    "lon": -77.114522,
    "ground": 105.0,
@@ -4134,6 +7986,36 @@
      "Rear yard is about 24.8 ft, counting half the alley. The top of the roof is partly flat and partly sloped, so the zoning rules can be read as measuring it at its highest point, like a flat roof. That would make this part of the home about 25 ft tall, and a home that tall needs a yard of about 25.4 ft. It isn't clear which is right, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.7,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.7,
+      "required": 101.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 21.0,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.0,
+      "required": 101.2,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.837572,
    "lon": -77.05857,
@@ -4170,6 +8052,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 15.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.6,
+      "required": 138.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.5,
+      "required": 15.6,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 15.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.6,
+      "required": 138.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.812492,
    "lon": -77.073989,
    "ground": 140.3,
@@ -4205,6 +8123,36 @@
     ],
     "City's data": [
      "Side yard is too small for the building's height: about 6.3 ft, but a building this tall (roughly 24 ft) needs about 11.8 ft."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 16.2,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.2,
+      "required": 145.9,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.5,
+      "required": 145.9,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.812953,
@@ -4244,6 +8192,36 @@
      "Side yard is about 6.8 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.4,
+      "required": 110.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 15.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.0,
+      "required": 110.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.813607,
    "lon": -77.072692,
    "ground": 138.9,
@@ -4279,6 +8257,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 14.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.6,
+      "required": 72.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 14.6,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 14.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.6,
+      "required": 72.7,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.824167,
    "lon": -77.05157,
    "ground": 45.4,
@@ -4312,6 +8326,36 @@
     "Laser scan": [],
     "City's data": [
      "Side yard is too small for the building's height: about 8.7 ft, but a building this tall (roughly 24 ft) needs about 12.0 ft."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 16.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.9,
+      "required": 118.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 24.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.0,
+      "required": 118.3,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.830639,
@@ -4349,6 +8393,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.6,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.6,
+      "required": 103.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 21.0,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.0,
+      "required": 103.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.837573,
    "lon": -77.058628,
    "ground": 12.0,
@@ -4383,6 +8457,36 @@
      "Side yard is about 8.3 ft; a building this tall (roughly 27 ft) needs about 8.9 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.8,
+      "required": 112.4,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 15.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.3,
+      "required": 112.4,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.80975,
    "lon": -77.104033,
@@ -4419,6 +8523,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 49.0,
+      "required": 45,
+      "status": "fails"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 49.0,
+      "required": 92.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 41.5,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 35.0,
+      "required": 77.7,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.801201,
    "lon": -77.046293,
    "ground": 38.0,
@@ -4453,6 +8587,36 @@
      "About 38 ft tall measured the ordinance's way (roof peak about 43 ft); on an older lot that falls short of the RM zone's minimums for new lots, homes may be only 35 ft tall. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 38.0,
+      "required": 35.0,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 38.0,
+      "required": 72.5,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 19.0,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 19.0,
+      "required": 72.5,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.810363,
    "lon": -77.044133,
@@ -4489,6 +8653,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.9,
+      "required": 116.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 10.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 10.0,
+      "required": 116.1,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.813534,
    "lon": -77.073568,
    "ground": 143.4,
@@ -4523,6 +8717,48 @@
      "Side yard: the part of the home roughly 23 ft tall is about 10.4 ft from the lot line and needs about 11.7 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.3,
+      "required": 138.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.6,
+      "required": 23.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 20.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.0,
+      "required": 138.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.6,
+      "required": 20.0,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.837668,
    "lon": -77.118293,
@@ -4559,6 +8795,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.4,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.4,
+      "required": 105.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 25.4,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.4,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.4,
+      "required": 105.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.818598,
    "lon": -77.054027,
    "ground": 35.0,
@@ -4593,6 +8865,42 @@
      "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RB zone. So it needs the yard a house needs: it is about 0.0 ft from the lot line where the rear yard needs 8.0 ft."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.3,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.3,
+      "required": 105.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 4.2,
+      "required": 23.3,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.3,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.3,
+      "required": 105.3,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.818614,
    "lon": -77.053967,
@@ -4629,6 +8937,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.8,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.8,
+      "required": 102.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 21.0,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.0,
+      "required": 102.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.837573,
    "lon": -77.058683,
    "ground": 11.6,
@@ -4664,6 +9002,24 @@
      "About 36 ft tall; on an older lot that falls short of the RB zone's minimums for new lots, homes may be only 35 ft tall. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.6,
+      "required": 35.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 36.0,
+      "required": 35.0,
+      "status": "close"
+     }
+    ]
+   },
    "lat": 38.824157,
    "lon": -77.121348,
    "ground": 140.7,
@@ -4697,6 +9053,24 @@
     "Laser scan": [],
     "City's data": [
      "About 36 ft tall; on an older lot that falls short of the RB zone's minimums for new lots, homes may be only 35 ft tall. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.1,
+      "required": 35.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 36.0,
+      "required": 35.0,
+      "status": "close"
+     }
     ]
    },
    "lat": 38.823937,
@@ -4736,6 +9110,48 @@
      "Side yard is about 9.3 ft; a building this tall (roughly 19.0 ft) needs about 9.5 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.9,
+      "required": 141.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 23.9,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 19.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 19.0,
+      "required": 141.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 19.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.836489,
    "lon": -77.12548,
    "ground": 250.6,
@@ -4770,6 +9186,36 @@
      "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. Small sheds aren't allowed in yards for this kind of home. The garage exception doesn't cover this kind of home in the RB zone. So it needs the yard a house needs: it is about 0.0 ft from the lot line where the rear yard needs 8.0 ft."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.5,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.5,
+      "required": 134.0,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.5,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.5,
+      "required": 134.0,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.832777,
    "lon": -77.128197,
@@ -4806,6 +9252,36 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 11.7,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 12.8,
+      "required": 11.7,
+      "status": "close"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 11.7,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 11.7,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.826036,
    "lon": -77.134395,
    "ground": 171.4,
@@ -4840,6 +9316,24 @@
      "The roof has dormers, and the zoning rules can be read as measuring it halfway between the dormers' eaves and the peak. That would make it about 36 ft, over the 35 ft limit. It isn't clear which is right, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 32.0,
+      "required": 35.0,
+      "status": "close"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 33.5,
+      "required": 35.0,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.8096,
    "lon": -77.090799,
@@ -4876,6 +9370,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 24.7,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.7,
+      "required": 54.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 24.7,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.7,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.7,
+      "required": 54.1,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.798603,
    "lon": -77.043136,
    "ground": 33.3,
@@ -4910,6 +9440,36 @@
      "About 32 ft tall measured the ordinance's way (roof peak about 40 ft); the R-20 zone allows 30 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 32.2,
+      "required": 30,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 32.2,
+      "required": 180.4,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 12.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 12.0,
+      "required": 180.4,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.816451,
    "lon": -77.088457,
@@ -4947,6 +9507,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.9,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.9,
+      "required": 54.0,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 23.9,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.9,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.9,
+      "required": 54.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.798603,
    "lon": -77.043136,
    "ground": 33.3,
@@ -4982,6 +9578,42 @@
     ],
     "City's data": [
      "Side yard is about 7.3 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 21.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.6,
+      "required": 99.2,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.8,
+      "required": 21.6,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 6.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 6.0,
+      "required": 99.2,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.823274,
@@ -5023,6 +9655,36 @@
      "Set back about 26 ft from Pulman Place; the neighboring homes there are set back 28 to 37 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 17.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.3,
+      "required": 152.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 24.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.0,
+      "required": 152.3,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.839598,
    "lon": -77.071452,
    "ground": 106.6,
@@ -5062,6 +9724,36 @@
      "About 2,909 sq ft of floor space on a 8,023 sq ft lot. The R-8 zone allows floor space up to 35% of the lot (2,808 sq ft). That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 19.4,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 19.4,
+      "required": 131.8,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.5,
+      "required": 131.8,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.83903,
    "lon": -77.071408,
    "ground": 126.1,
@@ -5096,6 +9788,42 @@
      "Not enough open space: only about 26% of the lot is left open once buildings, roads, driveways, parking and strips narrower than 8 ft are left out, but 35% must be left open."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 26.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.8,
+      "required": 101.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.5,
+      "required": 26.8,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.8,
+      "required": 101.5,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.841917,
    "lon": -77.068159,
@@ -5137,6 +9865,48 @@
      "It may be a garage allowed in a side or rear yard, but it is touching or over the lot line, where a garage must be at least 1 ft away. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.1,
+      "required": 116.0,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 1.7,
+      "required": 25.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 13.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.0,
+      "required": 116.0,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 1.7,
+      "required": 13.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.812733,
    "lon": -77.071926,
    "ground": 128.2,
@@ -5176,6 +9946,48 @@
      "About 2,397 sq ft of floor space on a 5,000 sq ft lot. The R-2-5 zone allows floor space up to 45% of the lot (2,250 sq ft). That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 26.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.8,
+      "required": 63.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.0,
+      "required": 26.5,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 22.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.0,
+      "required": 63.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.0,
+      "required": 22.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.826001,
    "lon": -77.062584,
    "ground": 44.2,
@@ -5211,6 +10023,36 @@
     ],
     "City's data": [
      "Side yard is about 7.7 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.0,
+      "required": 99.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 14.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 14.0,
+      "required": 99.1,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.835734,
@@ -5250,6 +10092,36 @@
      "Side yard: the part of the home roughly 17.0 ft tall is about 6.4 ft from the lot line and needs about 8.5 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.9,
+      "required": 131.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.0,
+      "required": 131.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.837073,
    "lon": -77.072634,
    "ground": 155.7,
@@ -5285,6 +10157,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 28.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 130.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.3,
+      "required": 28.1,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 130.5,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.816513,
    "lon": -77.083413,
    "ground": 154.5,
@@ -5318,6 +10226,48 @@
     "City's data": [],
     "Laser scan": [
      "The outbuilding may be inside a required yard: it is about 8.1 ft from the lot line where the rear yard needs 9.9 ft. That's within the map's measuring error, so it's too close to call. If it is inside the yard: The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. As a small shed, it is about 168 sq ft, over the 65 sq ft a small shed may have. The garage exception doesn't cover lots in the Old and Historic Alexandria or Parker-Gray districts."
+    ]
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.4,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.4,
+      "required": 57.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 23.4,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.4,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.4,
+      "required": 57.7,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 9.9,
+      "required": 23.4,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.812744,
@@ -5357,6 +10307,48 @@
      "Side yard is about 5.9 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.5,
+      "required": 105.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 22.5,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 13.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 13.0,
+      "required": 105.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 13.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.823619,
    "lon": -77.074412,
    "ground": 160.7,
@@ -5391,6 +10383,36 @@
      "About 36 ft tall measured the ordinance's way (roof peak about 40 ft); on an older lot that falls short of the CL zone's minimums for new lots, homes may be only 35 ft tall. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 35.7,
+      "required": 35.0,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 35.7,
+      "required": 66.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 26.5,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.5,
+      "required": 66.1,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.79961,
    "lon": -77.048808,
@@ -5429,6 +10451,36 @@
      "Side yard is about 10.3 ft; a building this tall (roughly 25 ft) needs about 12.5 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.6,
+      "required": 89.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.0,
+      "required": 89.2,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.823259,
    "lon": -77.074195,
    "ground": 158.6,
@@ -5464,6 +10516,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 33.4,
+      "required": 35.0,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 33.4,
+      "required": 66.2,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 26.5,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 26.5,
+      "required": 66.2,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.799618,
    "lon": -77.048867,
    "ground": 22.6,
@@ -5497,6 +10579,36 @@
     "Laser scan": [],
     "City's data": [
      "Rear yard is too small for the building's height: about 15.5 ft, but a building this tall (roughly 18.0 ft) needs about 18.0 ft."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 15.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.0,
+      "required": 93.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 18.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 18.0,
+      "required": 93.7,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.80886,
@@ -5536,6 +10648,48 @@
      "Side yard is about 7.7 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 21.8,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 20.6,
+      "required": 84.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.5,
+      "required": 21.8,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 17.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 17.0,
+      "required": 84.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.5,
+      "required": 17.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.837521,
    "lon": -77.074708,
    "ground": 155.1,
@@ -5573,6 +10727,48 @@
      "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. As a small shed, it is about 222 sq ft, over the 65 sq ft a small shed may have, and about 16.9 ft tall, over the 8.0 ft a small shed may be. The garage exception doesn't cover lots in the Old and Historic Alexandria or Parker-Gray districts. So it needs the yard a house needs: it is about 6.1 ft from the lot line where the rear yard needs 16.9 ft."
     ]
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.6,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.6,
+      "required": 96.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.0,
+      "required": 23.6,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.6,
+      "required": 35.0,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.6,
+      "required": 96.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 16.9,
+      "required": 23.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.821093,
    "lon": -77.045618,
    "ground": 40.8,
@@ -5607,6 +10803,24 @@
      "The roof has dormers, and the zoning rules can be read as measuring it halfway between the dormers' eaves and the peak. That would make it about 35.2 ft, over the 35.0 ft limit. It isn't clear which is right, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 31.6,
+      "required": 35.0,
+      "status": "close"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 33.5,
+      "required": 35.0,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.809628,
    "lon": -77.090868,
@@ -5643,6 +10857,36 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 28.6,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.6,
+      "required": 71.9,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 22.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 16.0,
+      "required": 71.9,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.826353,
    "lon": -77.062617,
    "ground": 44.8,
@@ -5677,6 +10921,36 @@
      "Side yard is about 10.8 ft; a building this tall (roughly 24 ft) needs about 12.0 ft. That's within the map's measuring error, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.0,
+      "required": 126.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 11.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 11.0,
+      "required": 126.1,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.834749,
    "lon": -77.073179,
@@ -5717,6 +10991,42 @@
      "Side yard is about 6.8 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 21.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.3,
+      "required": 88.6,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.5,
+      "required": 21.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 6.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 6.0,
+      "required": 88.6,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.834633,
    "lon": -77.074938,
    "ground": 158.1,
@@ -5752,6 +11062,42 @@
     ],
     "Laser scan": []
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 24.1,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.1,
+      "required": 70.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 8.5,
+      "required": 24.1,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 24.1,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.1,
+      "required": 70.3,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.804507,
    "lon": -77.049213,
    "ground": 43.6,
@@ -5786,6 +11132,36 @@
      "The roof slopes only one way. The zoning rules measure a gable or hip roof halfway up but don't mention this kind, so they can be read as measuring it at its highest point. That would make it about 36 ft, over the 35 ft limit. It isn't clear which is right, so it's too close to call."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 29.4,
+      "required": 45,
+      "status": "close"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 29.4,
+      "required": 112.0,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 27.5,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 27.5,
+      "required": 112.0,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.79568,
    "lon": -77.043623,
@@ -5826,6 +11202,42 @@
      "Side yard: the part of the home roughly 23 ft tall is about 7.1 ft from the lot line and needs about 7.7 ft. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.0,
+      "required": 74.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 23.0,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 23.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.0,
+      "required": 74.9,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.825584,
    "lon": -77.0613,
    "ground": 41.7,
@@ -5860,6 +11272,36 @@
      "Side yard is too small for the building's height: about 8.8 ft, but a building this tall (roughly 23 ft) needs about 11.4 ft."
     ],
     "City's data": []
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.9,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.9,
+      "required": 108.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 15.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 15.5,
+      "required": 108.7,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.831965,
    "lon": -77.075619,
@@ -5896,6 +11338,42 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.5,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.5,
+      "required": 100.2,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 22.5,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 2.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 2.0,
+      "required": 100.2,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.833584,
    "lon": -77.07615,
    "ground": 203.8,
@@ -5931,6 +11409,48 @@
     ],
     "City's data": [
      "Side yard is about 6.1 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
+    ]
+   },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 25.1,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.1,
+      "required": 96.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 25.1,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 23.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 23.0,
+      "required": 96.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 23.0,
+      "status": "passes"
+     }
     ]
    },
    "lat": 38.832788,
@@ -5970,6 +11490,48 @@
      "Side yard is about 7.1 ft; at least 8.0 ft is required. That's within the map's measuring error, so it's too close to call."
     ]
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.7,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.7,
+      "required": 95.9,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 22.7,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 24.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 24.0,
+      "required": 96.3,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 7.6,
+      "required": 24.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.833163,
    "lon": -77.076346,
    "ground": 204.8,
@@ -6004,6 +11566,42 @@
      "The outbuilding is in a required yard and doesn't fit the exceptions for small sheds or for garages behind the house. As a small shed, it is about 14.4 ft tall, over the 8.0 ft a small shed may be. The garage exception doesn't cover lots in the Old and Historic Alexandria or Parker-Gray districts. So it needs the yard a house needs: it is about 0.9 ft from the lot line where the rear yard needs 16.0 ft."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 22.1,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.1,
+      "required": 121.1,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 14.4,
+      "required": 22.1,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.1,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.1,
+      "required": 121.1,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.795127,
    "lon": -77.047406,
@@ -6040,6 +11638,48 @@
     ],
     "City's data": []
    },
+   "checked": {
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 21.3,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 21.3,
+      "required": 93.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 21.3,
+      "status": "passes"
+     }
+    ],
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 25.0,
+      "required": 30,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 25.0,
+      "required": 93.8,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.8,
+      "required": 25.0,
+      "status": "passes"
+     }
+    ]
+   },
    "lat": 38.833119,
    "lon": -77.077208,
    "ground": 201.1,
@@ -6074,6 +11714,48 @@
      "It may be a small shed allowed in the yard, but it is about 11.9 ft tall, over the 8.0 ft a small shed may be. That's within the map's measuring error, so it's too close to call."
     ],
     "Laser scan": []
+   },
+   "checked": {
+    "City's data": [
+     {
+      "name": "Height",
+      "measured": 22.9,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.9,
+      "required": 129.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 11.9,
+      "required": 22.9,
+      "status": "passes"
+     }
+    ],
+    "Laser scan": [
+     {
+      "name": "Height",
+      "measured": 22.9,
+      "required": 45,
+      "status": "passes"
+     },
+     {
+      "name": "Height near the street",
+      "measured": 22.9,
+      "required": 129.5,
+      "status": "passes"
+     },
+     {
+      "name": "Accessory building height",
+      "measured": 6.5,
+      "required": 22.9,
+      "status": "passes"
+     }
+    ]
    },
    "lat": 38.794879,
    "lon": -77.047464,

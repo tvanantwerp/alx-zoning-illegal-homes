@@ -85,17 +85,23 @@ export function heightLines(file) {
 }
 
 const SOURCE_KEYS = { "City's data": "city", "Laser scan": "scan" };
-// The rule whose height best stands for the building, when a lot has several.
-const MAIN_HEIGHT_RULES = ["Height", "Accessory building height"];
+const GARAGE_RULE = "Accessory building height";
+
+/** The height rules that bear on a row: a garage's own rule on a garage row,
+ * and the home's rules otherwise, whose limits the home is held to. */
+export function rowRules(item, rows = []) {
+  const garage = item.kind?.includes("garage");
+  return rows.filter((row) => (row.name === GARAGE_RULE) === Boolean(garage));
+}
 
 /** One line per source at the height the rules measure, which for a sloped
  * roof is halfway between the eaves and the peak (section 2-154). */
 export function checkedLines(item) {
   return Object.entries(item.checked ?? {}).flatMap(([source, rows]) => {
-    const main = rows.find((row) => MAIN_HEIGHT_RULES.includes(row.name)) ?? rows[0];
+    const main = rowRules(item, rows)[0];
     const key = SOURCE_KEYS[source];
     if (!main || !key) return [];
-    return [{ label: `${SOURCE_WORDS[key]}, as the rules measure: ${main.measured} ft`,
+    return [{ label: `rules ${main.measured} ft`,
               height: main.measured, source: key }];
   });
 }
@@ -159,13 +165,16 @@ export function drawSide(canvas, file, item = {}) {
     context.textAlign = index % 2 ? "right" : "left";
     context.fillText(line.label, index % 2 ? width - 3 : 3, py(line.height) - 3);
   });
-  checked.forEach((line, index) => {
+  // Each source's peak is labeled on its own side (city left, scan right), so
+  // its rules line is labeled on the other.
+  checked.forEach((line) => {
+    const right = line.source === "city";
     context.strokeStyle = context.fillStyle = LINE_COLORS[line.source];
     context.lineWidth = 1;
     context.beginPath(); context.moveTo(0, py(line.height)); context.lineTo(width, py(line.height)); context.stroke();
     context.font = "10px Georgia, serif";
-    context.textAlign = index % 2 ? "right" : "left";
-    context.fillText(line.label, index % 2 ? width - 3 : 3, py(line.height) + 11);
+    context.textAlign = right ? "right" : "left";
+    context.fillText(line.label, right ? width - 3 : 3, py(line.height) + 11);
   });
   context.font = "11px Georgia, serif";
   for (const mark of file.lot_marks ?? []) {

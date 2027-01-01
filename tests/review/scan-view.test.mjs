@@ -54,7 +54,15 @@ test("the heights the rules check become solid lines, one per source", async () 
                    { name: "Height near the street", measured: 30, required: 35, status: "passes" }],
     "City's data": [{ name: "Height", measured: 24.1, required: 35, status: "passes" }] } };
   assert.deepEqual(checkedLines(item), [
-    { label: "Scan, as the rules measure: 32.5 ft", height: 32.5, source: "scan" },
-    { label: "City, as the rules measure: 24.1 ft", height: 24.1, source: "city" }]);
+    { label: "rules 32.5 ft", height: 32.5, source: "scan" },
+    { label: "rules 24.1 ft", height: 24.1, source: "city" }]);
   assert.deepEqual(checkedLines({}), []);
+});
+test("garage rows draw the garage's measured height, never the house's", async () => {
+  const { checkedLines } = await import("../../alx_zoning_illegal_homes/review/page/scan-view.js");
+  const rows = (garage) => [{ name: "Height", measured: 21.3, required: 45, status: "passes" },
+    ...(garage == null ? [] : [{ name: "Accessory building height", measured: garage, required: 21.3, status: "fails" }])];
+  const item = { kind: "missing-garage", checked: { "City's data": rows(4.2), "Laser scan": rows(null) } };
+  assert.deepEqual(checkedLines(item), [
+    { label: "rules 4.2 ft", height: 4.2, source: "city" }]);
 });

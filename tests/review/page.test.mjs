@@ -70,3 +70,12 @@ test("shows the heights the rules check under each source", () => {
                                          [CITY]: [] } }), null, all);
   assert.match(html, /The rules measure: Height 32\.5 ft, limit 35 ft/);
 });
+test("a garage row lists only the garage's rule, a home row only the home's", () => {
+  const rows = [{ name: "Height", measured: 21.3, required: 45, status: "passes" },
+                { name: "Accessory building height", measured: 4.2, required: 21.3, status: "fails" }];
+  const garage = rowHtml(item({ kind: "garage-height", checked: { [CITY]: rows, [SCAN]: [] } }), null, all);
+  assert.match(garage, /Accessory building height 4\.2 ft, limit 21\.3 ft/);
+  assert.doesNotMatch(garage, /measure: Height 21\.3/);
+  const home = rowHtml(item({ kind: "home-height", checked: { [CITY]: rows, [SCAN]: [] } }), null, all);
+  assert.doesNotMatch(home, /Accessory/);
+});

@@ -2,7 +2,7 @@
 // to look at the spot in Google Earth, and the owner's answer. The functions
 // exported here build the page's text and are tested in tests/review/.
 
-import { drawSide, drawTop, open3D } from "./scan-view.js";
+import { drawSide, drawTop, open3D, rowRules } from "./scan-view.js";
 
 const EXTRA_CHOICES = ["Too close to call", "Neither is right"];
 const STATUS_WORDS = { illegal: "illegal", close: "too close to call", ok: "no problem found",
@@ -67,7 +67,7 @@ export function rowHtml(item, answer, offered) {
   const sources = Object.keys(item.values);
   const says = sources.map((source) => `
       <li><span class="source">${escape(source)}:</span> ${escape(item.values[source])}
-        <span class="outcome ${escape(item.status[source])}">→ ${escape(STATUS_WORDS[item.status[source]] ?? item.status[source])}</span>${checkedHtml(item.checked?.[source])}</li>`).join("");
+        <span class="outcome ${escape(item.status[source])}">→ ${escape(STATUS_WORDS[item.status[source]] ?? item.status[source])}</span>${checkedHtml(rowRules(item, item.checked?.[source]))}</li>`).join("");
   const radios = offered.map((choice) => `
       <label><input type="radio" name="answer:${id}" value="${escape(choice)}"${answer?.answer === choice ? " checked" : ""}> ${escape(choice)}</label>`).join("");
   const changed = answer && changedSinceAnswered(item, answer)
