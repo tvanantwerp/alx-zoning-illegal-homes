@@ -16,7 +16,7 @@ import pandas as pd
 import shapely
 
 from alx_zoning_illegal_homes.mapper import loader
-from alx_zoning_illegal_homes.mapper.analyze import lots_with_buildings
+from alx_zoning_illegal_homes.mapper.analyze import joined_lots
 from alx_zoning_illegal_homes.scan.heights import match_table
 from alx_zoning_illegal_homes.scan.tiles import (BUILDING, GROUND, SCAN_CRS, download_tiles,
                                                  read_points, scan_cube, tiles_over)
@@ -107,7 +107,7 @@ def _finders() -> tuple[Callable, Callable]:
     them, in the city's layers. Lots are joined the way the map joins them, so an
     item's "lot_id" names its lot."""
     buildings = loader.load_buildings()
-    lots = lots_with_buildings(loader.load_lots(), buildings)[0]
+    lots = joined_lots(loader.load_lots(), buildings)
     lot_tree, building_tree = shapely.STRtree(lots.geometry.values), shapely.STRtree(buildings.geometry.values)
 
     def outlines_for(item):

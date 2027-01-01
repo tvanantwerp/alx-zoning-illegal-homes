@@ -310,13 +310,21 @@ def _place_buildings(lots, buildings, pairs):
     return placed.join(details, on="building_id")
 
 
+def joined_lots(lots, buildings) -> gpd.GeoDataFrame:
+    """Join up lots that belong together: condo units into their lot, and lots under one home.
+
+    The result is numbered the way the map's results are.
+    """
+    lots = _fold_units_into_their_lots(lots)
+    return _merge_lots_under_one_home(lots, _match_buildings_to_lots(lots, buildings))
+
+
 def lots_with_buildings(lots, buildings) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame]:
     """Join up lots that belong together, then place each building on its lot or lots.
 
     Returns the joined lots and the placed buildings (see `_place_buildings`).
     """
-    lots = _fold_units_into_their_lots(lots)
-    lots = _merge_lots_under_one_home(lots, _match_buildings_to_lots(lots, buildings))
+    lots = joined_lots(lots, buildings)
     return lots, _place_buildings(lots, buildings, _match_buildings_to_lots(lots, buildings))
 
 
