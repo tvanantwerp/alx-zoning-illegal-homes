@@ -97,3 +97,13 @@ def test_the_map_build_runs_with_the_owners_answers(monkeypatch):
     except RuntimeError:
         pass
     assert seen["switch"] is answers
+
+
+def test_an_answer_is_skipped_when_the_citys_height_has_changed_since(capsys):
+    """The map is built from the city's latest data, which can move on from what the owner saw."""
+    review = {"items": [_item("a", 50.0)]}
+    switch, _ = heights.decided(review, {"a": _answer(SCAN)})
+    buildings = _buildings()
+    buildings.loc[0, "height"] = 12.0
+    assert switch(buildings)["height"].tolist() == [12.0, 9.0]
+    assert "city's height has changed" in capsys.readouterr().out

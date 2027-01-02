@@ -43,6 +43,7 @@ dialog#scan3d { width: min(1000px, 92vw); border: 1px solid var(--rule); backgro
 dialog#scan3d header { display: flex; justify-content: space-between; align-items: center; padding: 0; }
 dialog#scan3d h2 { font-size: 17px; margin: 0; }
 dialog#scan3d .view { height: 70vh; }
+dialog#scan3d .view .holder { height: 100%; }
 .checked { color: var(--muted); font-size: 13px; }
 .suggestion { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .suggestion.look { color: var(--ink); font-weight: 600; }

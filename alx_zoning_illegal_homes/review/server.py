@@ -70,7 +70,16 @@ def make_server(folder: Path, port: int = 0) -> ThreadingHTTPServer:
                 return
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                if not isinstance(body, dict):
+                    raise ValueError("An answer is sent as a JSON object.")
                 review = json.loads((folder / "items.json").read_text(encoding="utf-8"))
+                # An answer is stamped with the list's values, so it must be to
+                # those values, not to ones a page loaded before a rebuild showed.
+                listed = {item["id"]: item["values"] for item in review["items"]}
+                if "values" in body and body["values"] != listed.get(body.get("id")):
+                    self._json(HTTPStatus.CONFLICT, {"error": "The list was rebuilt after this "
+                                                              "page loaded. Reload the page."})
+                    return
                 with lock:
                     saved = save_answer(folder / "answers.json", review, body.get("id"),
                                         body.get("answer"), body.get("note") or "")

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import date
 
 import geopandas as gpd
+import numpy as np
 import pandas as pd
 
 from alx_zoning_illegal_homes.mapper import loader
@@ -239,7 +240,9 @@ def decided(review: dict, answers: dict) -> tuple[Callable, dict[str, list[str]]
     buildings, with the same switch the list was built with. Any other answer
     keeps the map's source. An answer is skipped when its row shows different
     values than the owner saw, and when two answered rows share a building but
-    one switches it and the other keeps it.
+    one switches it and the other keeps it. When the map is built, a building
+    keeps the map's source if the city's height for it is no longer the one
+    its row showed.
     """
     kinds = {kind.name: kind for kind in KINDS}
     report = {"switched": [], "changed since answered": [], "answers disagree": []}
@@ -278,6 +281,14 @@ def decided(review: dict, answers: dict) -> tuple[Callable, dict[str, list[str]]
             if len(targets) < len(table):
                 print(f"{len(table) - len(targets)} answered {kind.question.lower()} buildings "
                       "weren't found in the city's data, so they keep the map's source.")
-            buildings = kind.switch(buildings, targets, table)
+            # The map is built from the city's latest data. An answer holds only
+            # while the city still says what the owner was shown.
+            live = buildings.loc[targets.index, "height"].to_numpy(dtype=float)
+            seen = table.loc[targets.values, "city_height"].to_numpy(dtype=float)
+            same = np.isclose(live, seen, atol=0.05) | (np.isnan(live) & np.isnan(seen))
+            if not same.all():
+                print(f"{(~same).sum()} answered {kind.question.lower()} buildings keep the "
+                      "map's source, because the city's height has changed since the answer.")
+            buildings = kind.switch(buildings, targets[same], table)
         return buildings
     return switch, report

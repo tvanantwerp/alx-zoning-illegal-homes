@@ -109,3 +109,22 @@ def test_library_files_are_served(server):
     _, _, url = server
     status, body = _get(url + "/page/vendor/OrbitControls.js")
     assert status == 200 and b"OrbitControls" in body
+
+
+def test_an_answer_to_values_the_list_no_longer_shows_is_refused(server):
+    """A page left open while the list is rebuilt shows old values; its answer would be
+    stamped with values the owner never saw."""
+    _, folder, url = server
+    shown = {"City's data": "9 ft", "Laser scan": "12 ft"}
+    status, body = _post(url, {"id": "a", "answer": "Laser scan", "values": shown}, origin=url)
+    assert status == 409
+    assert "reload" in body["error"].lower()
+    assert not (folder / "answers.json").exists()
+
+
+def test_an_answer_to_the_values_the_list_shows_is_saved(server):
+    _, folder, url = server
+    status, _ = _post(url, {"id": "a", "answer": "Laser scan",
+                            "values": REVIEW["items"][0]["values"]}, origin=url)
+    assert status == 200
+    assert json.loads((folder / "answers.json").read_text())["a"]["answer"] == "Laser scan"

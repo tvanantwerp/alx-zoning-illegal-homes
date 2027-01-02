@@ -211,7 +211,7 @@ async function start() {
     return inOrder(id, async () => {
       const response = await fetch("/api/answers", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, answer, note }),
+        body: JSON.stringify({ id, answer, note, values: itemsById.get(id).values }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? response.statusText);
@@ -257,11 +257,16 @@ async function start() {
       const item = itemsById.get(event.target.closest("tbody.item").dataset.id);
       dialog.querySelector("h2").textContent = `${item.address}: ${item.question}`;
       dialog.showModal();
-      const view = dialog.querySelector(".view");
+      // Each opening draws into its own holder, so a view that finishes loading
+      // after the dialog was closed can be stopped without touching a newer one.
+      const holder = document.createElement("div");
+      holder.className = "holder";
+      dialog.querySelector(".view").replaceChildren(holder);
       try {
-        close3D = await open3D(view, await scanFile(item));
+        const stop = await open3D(holder, await scanFile(item));
+        if (holder.isConnected && dialog.open) close3D = stop; else stop();
       } catch (error) {
-        view.textContent = `The 3D view didn't load: ${error.message}`;
+        holder.textContent = `The 3D view didn't load: ${error.message}`;
       }
       return;
     }
