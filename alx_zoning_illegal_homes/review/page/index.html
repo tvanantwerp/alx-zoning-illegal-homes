@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/page/review.css">
+  <script type="importmap">
+  {"imports": {"three": "/page/vendor/three.module.js",
+               "three/addons/controls/OrbitControls.js": "/page/vendor/OrbitControls.js"}}
+  </script>
+  <script type="module" src="/page/review.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Review</h1>
+    <p id="built"></p>
+    <p>For each lot, open it in Google Earth, look at the building, and pick the source you
+      trust. Pick <em>Too close to call</em> when you can't safely say, and <em>Neither is
+      right</em> when the building is gone or matches neither. The laser's view
+      colors what it hit: <span class="ground">ground</span>, <span class="roof">roof</span>,
+      <span class="other">other surfaces</span>, and pale <span class="through">points it passed
+      through</span>, such as leaves. Dashed lines are each source's peak; solid lines are the
+      height the rules measure, which for a sloped roof is halfway between the eaves and the peak
+      (section 2-154). Each answer is saved as soon
+      as you pick it.</p>
+    <p class="bar"><strong id="progress"></strong>
+      <label><input type="checkbox" id="unanswered"> Show only unanswered</label>
+      <label><input type="checkbox" id="look"> Show only rows that need your look</label>
+      <button type="button" id="accept" hidden></button></p>
+  </header>
+  <main>
+    <table>
+      <thead>
+        <tr><th>Lot</th><th>What each source says, and the lot's answer with it</th>
+          <th>What the laser saw</th><th>Look</th><th>Your answer</th><th>Note</th><th></th></tr>
+      </thead>
+    </table>
+    <section id="orphans"></section>
+    <dialog id="scan3d">
+      <header><h2></h2><button type="button" class="close">Close</button></header>
+      <p class="key">Drag to turn, scroll to zoom. <span class="ground">Ground</span>
+        <span class="roof">Roof</span> <span class="other">Other</span>
+        <span class="through">Laser passed through</span>. Outlines: the city's building at the
+        ground, <span class="city">the city's height</span> and
+        <span class="scanline">the scan's height</span>; this lot's lines in black, its
+        neighbors' in gray, and the city's other buildings as gray boxes.</p>
+      <div class="view"></div>
+    </dialog>
+  </main>
+</body>
+</html>

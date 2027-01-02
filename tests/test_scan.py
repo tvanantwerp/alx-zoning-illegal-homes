@@ -218,6 +218,18 @@ def test_a_nudged_outline_still_matches():
     assert filled["height"].tolist() == [9.5]
 
 
+def test_match_table_pairs_a_building_with_the_row_at_its_center():
+    table = _table([translate(SHED, 1), translate(SHED, 10)], [9.0, 12.0])
+    matched = heights.match_table(_buildings([SHED], None), table)
+    assert matched.to_dict() == {0: 0}
+
+
+def test_match_table_skips_a_row_of_a_different_size():
+    table = _table([SHED], [9.0])
+    table["area"] *= 1.1
+    assert heights.match_table(_buildings([SHED], None), table).empty
+
+
 @pytest.mark.parametrize("city,scan,label", [
     (10, 11.9, "same"), (10, 12.1, "differs"), (3, 11.0, "differs"), (None, 9.0, "only scan"),
     (9, None, "only city"), (float("nan"), None, "neither")])

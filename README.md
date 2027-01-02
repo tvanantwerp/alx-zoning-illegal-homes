@@ -16,6 +16,41 @@ uv run pytest                           # tests
 `uv run python -m alx_zoning_illegal_homes.downloader.download --refresh`
 fetches fresh copies of the city's data.
 
+## Reviewing data conflicts
+
+Sometimes the city's data and the laser scan disagree about a building, and
+the choice decides whether a lot breaks a rule. A local review page lists
+those lots and lets you settle each one by looking at it in Google Earth.
+
+```sh
+uv run build-review heights   # runs the map once per source, about 25 minutes
+uv run review heights         # opens the page; leave the terminal running
+```
+
+For each lot, the page shows what each source says and what the lot's answer
+would be with it, and links to the spot in Google Earth's 3D view. It also
+shows what the laser scan saw there: a side view with both sources' heights
+drawn as lines, a view from above with the city's outline, and a 3D view to
+spin. `build-review` cuts those points out of the scan into
+`reviews/<name>/points/`, which git leaves out, and downloads any piece of the
+scan a view needs that isn't in the data folder yet. Pick the
+source you trust, "Too close to call" or "Neither is right", and add a note if
+you like. Each answer is saved as soon as you pick it, to
+`reviews/heights/answers.json`. Rebuilding the list keeps your answers. Answers
+whose lot has left the list are shown at the bottom of the page.
+
+`create-map` puts the answers into the map. An answer naming the source the map
+doesn't use switches that lot's buildings to it. Any other answer keeps the
+map's source. An answer is skipped, and the build says so, when its row now
+shows different values than you saw, or when two answered lots share a
+building and their answers disagree. The review list itself still compares the
+two sources as they come, so rebuilding it keeps your answers in line.
+
+Where the laser scan's points are plain, a row also carries a suggested answer
+and its reason, and the page can accept the suggestions in rows not yet
+answered. `build-review heights --points-only` redoes the views and
+suggestions without rerunning the analysis.
+
 ## The lot drawing
 
 Clicking a checked home lot on the map, or finding one with the address

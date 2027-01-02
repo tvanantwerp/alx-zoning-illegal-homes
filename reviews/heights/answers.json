@@ -1,0 +1,1514 @@
+{
+ "missing-garage:11875362.1,6986100.8@11875337,6986110": {
+  "answer": "City's data",
+  "note": "Shed is present in Google Earth",
+  "answered": "2027-01-01T09:40:26",
+  "values": {
+   "City's data": "5 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "missing-garage:11875362.1,6986100.8@11875408,6986090": {
+  "answer": "City's data",
+  "note": "Shed is under a tree, can't be seen by LIDAR",
+  "answered": "2027-01-01T08:20:37",
+  "values": {
+   "City's data": "5 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11881906.6,6981720.3": {
+  "answer": "Laser scan",
+  "note": "House is clearly 2 stories in Google Earth",
+  "answered": "2027-01-01T08:20:21",
+  "values": {
+   "City's data": "Peak 10 ft",
+   "Laser scan": "Peak 27.4 ft"
+  }
+ },
+ "home-height:11892006.7,6984144.5": {
+  "answer": "Laser scan",
+  "note": "House is 2 stories, almost certainly more than 14ft",
+  "answered": "2027-01-01T08:23:33",
+  "values": {
+   "City's data": "Peak 14 ft",
+   "Laser scan": "Peak 27.2 ft"
+  }
+ },
+ "garage-height:11876254.1,6984956.7": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T09:50:43",
+  "values": {
+   "City's data": "16 ft",
+   "Laser scan": "8.8 ft"
+  }
+ },
+ "missing-garage:11898983.9,6980622.8": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T09:50:58",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11890482.4,6980153.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T09:55:41",
+  "values": {
+   "City's data": "Peak 27 ft",
+   "Laser scan": "Peak 37.9 ft"
+  }
+ },
+ "home-height:11898578.5,6978128.3": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T12:20:44",
+  "values": {
+   "City's data": "Peak 43 ft",
+   "Laser scan": "Peak 39.7 ft"
+  }
+ },
+ "missing-garage:11892730.7,6988296.3": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T12:21:02",
+  "values": {
+   "City's data": "11 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11881752.1,6981508.1": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T12:21:13",
+  "values": {
+   "City's data": "Peak 17 ft",
+   "Laser scan": "Peak 27.4 ft"
+  }
+ },
+ "home-height:11886537.1,6981926.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T12:21:16",
+  "values": {
+   "City's data": "Peak 17 ft",
+   "Laser scan": "Peak 26 ft"
+  }
+ },
+ "home-height:11887990.0,6983708.1": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T12:21:19",
+  "values": {
+   "City's data": "Peak 18 ft",
+   "Laser scan": "Peak 32 ft"
+  }
+ },
+ "home-height:11892973.0,6983700.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T12:21:30",
+  "values": {
+   "City's data": "Peak 15 ft",
+   "Laser scan": "Peak 28 ft"
+  }
+ },
+ "home-height:11886326.7,6981902.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T12:21:32",
+  "values": {
+   "City's data": "Peak 16 ft",
+   "Laser scan": "Peak 28.9 ft"
+  }
+ },
+ "home-height:11880300.6,6980656.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T12:21:34",
+  "values": {
+   "City's data": "Peak 17 ft",
+   "Laser scan": "Peak 29.9 ft"
+  }
+ },
+ "home-height:11893836.6,6988598.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T12:21:37",
+  "values": {
+   "City's data": "Peak 20 ft",
+   "Laser scan": "Peak 26.9 ft"
+  }
+ },
+ "home-height:11886211.6,6983084.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T12:59:18",
+  "values": {
+   "City's data": "Peak 23 ft",
+   "Laser scan": "Peak 27.8 ft"
+  }
+ },
+ "home-height:11887507.6,6988188.3": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T12:59:28",
+  "values": {
+   "City's data": "Peak 17 ft",
+   "Laser scan": "Peak 29.3 ft"
+  }
+ },
+ "missing-garage:11886109.7,6983566.7": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T12:59:39",
+  "values": {
+   "City's data": "14 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11891547.8,6983899.6": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T12:59:54",
+  "values": {
+   "City's data": "Peak 21 ft",
+   "Laser scan": "Peak 30.8 ft"
+  }
+ },
+ "missing-garage:11894776.4,6977133.4": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T12:59:59",
+  "values": {
+   "City's data": "10 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11886471.3,6983922.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:00:04",
+  "values": {
+   "City's data": "Peak 21 ft",
+   "Laser scan": "Peak 34 ft"
+  }
+ },
+ "missing-garage:11895180.5,6980729.0@11895186,6980686": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:00:12",
+  "values": {
+   "City's data": "12 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "missing-garage:11895180.5,6980729.0@11895168,6980688": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:00:14",
+  "values": {
+   "City's data": "12 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11888031.6,6985136.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:00:18",
+  "values": {
+   "City's data": "Peak 17 ft",
+   "Laser scan": "Peak 27.1 ft"
+  }
+ },
+ "garage-height:11895254.6,6982010.1": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:00:35",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "10.4 ft"
+  }
+ },
+ "home-height:11882660.4,6981862.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:00:38",
+  "values": {
+   "City's data": "Peak 18 ft",
+   "Laser scan": "Peak 30.8 ft"
+  }
+ },
+ "missing-garage:11893049.0,6991223.3": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:00:41",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11892429.3,6987433.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:00:45",
+  "values": {
+   "City's data": "Peak 21 ft",
+   "Laser scan": "Peak 29.5 ft"
+  }
+ },
+ "missing-garage:11886838.1,6987806.8": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:00:57",
+  "values": {
+   "City's data": "6 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11884888.1,6984093.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:01:00",
+  "values": {
+   "City's data": "Peak 12 ft",
+   "Laser scan": "Peak 35.6 ft"
+  }
+ },
+ "missing-garage:11889578.8,6980647.7": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:02:29",
+  "values": {
+   "City's data": "10 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "missing-garage:11892138.8,6986981.1": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:02:31",
+  "values": {
+   "City's data": "7 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11892186.1,6982678.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:02:34",
+  "values": {
+   "City's data": "Peak 21 ft",
+   "Laser scan": "Peak 31.1 ft"
+  }
+ },
+ "home-height:11892947.4,6986461.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:02:36",
+  "values": {
+   "City's data": "Peak 20 ft",
+   "Laser scan": "Peak 31.1 ft"
+  }
+ },
+ "home-height:11892143.7,6982677.6": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:02:38",
+  "values": {
+   "City's data": "Peak 22 ft",
+   "Laser scan": "Peak 28.4 ft"
+  }
+ },
+ "home-height:11892369.7,6985646.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:02:42",
+  "values": {
+   "City's data": "Peak 22 ft",
+   "Laser scan": "Peak 37.1 ft"
+  }
+ },
+ "home-height:11882824.1,6981324.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:02:44",
+  "values": {
+   "City's data": "Peak 19 ft",
+   "Laser scan": "Peak 31.5 ft"
+  }
+ },
+ "home-height:11880405.9,6981207.3": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:02:47",
+  "values": {
+   "City's data": "Peak 11 ft",
+   "Laser scan": "Peak 25.8 ft"
+  }
+ },
+ "missing-garage:11869414.7,6981019.9": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:02:56",
+  "values": {
+   "City's data": "9 ft; 7 ft; 10 ft",
+   "Laser scan": "No building; No building; No building"
+  }
+ },
+ "missing-garage:11869488.4,6981749.9": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:03:03",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11891259.3,6982967.4": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:03:11",
+  "values": {
+   "City's data": "Peak 33 ft",
+   "Laser scan": "Peak 29.4 ft"
+  }
+ },
+ "home-height:11893880.2,6986293.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:03:16",
+  "values": {
+   "City's data": "Peak 18 ft",
+   "Laser scan": "Peak 29.5 ft"
+  }
+ },
+ "missing-garage:11898125.2,6977351.3": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:03:22",
+  "values": {
+   "City's data": "7 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "garage-height:11891217.5,6985932.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:03:40",
+  "values": {
+   "City's data": "17 ft",
+   "Laser scan": "14.5 ft"
+  }
+ },
+ "home-height:11894215.1,6988771.6": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:03:42",
+  "values": {
+   "City's data": "Peak 19 ft",
+   "Laser scan": "Peak 30.2 ft"
+  }
+ },
+ "missing-garage:11894845.4,6990044.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:05:41",
+  "values": {
+   "City's data": "3 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11898579.1,6979875.5": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:05:49",
+  "values": {
+   "City's data": "Peak 38 ft",
+   "Laser scan": "Peak 42.1 ft"
+  }
+ },
+ "home-height:11893497.3,6984293.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:05:56",
+  "values": {
+   "City's data": "Peak 23 ft",
+   "Laser scan": "Peak 37 ft"
+  }
+ },
+ "home-height:11894043.4,6986854.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:06:00",
+  "values": {
+   "City's data": "Peak 20 ft",
+   "Laser scan": "Peak 29.4 ft"
+  }
+ },
+ "home-height:11890957.2,6987277.1": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:06:08",
+  "values": {
+   "City's data": "Peak 11 ft",
+   "Laser scan": "Peak 29.6 ft"
+  }
+ },
+ "home-height:11892006.4,6987072.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:07:43",
+  "values": {
+   "City's data": "Peak 22 ft",
+   "Laser scan": "Peak 29.4 ft"
+  }
+ },
+ "home-height:11881949.2,6988648.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:08:02",
+  "values": {
+   "City's data": "Peak 29 ft",
+   "Laser scan": "Peak 25.9 ft"
+  }
+ },
+ "home-height:11895496.8,6987383.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:08:07",
+  "values": {
+   "City's data": "Peak 22 ft",
+   "Laser scan": "Peak 28.4 ft"
+  }
+ },
+ "home-height:11893531.0,6985322.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:08:15",
+  "values": {
+   "City's data": "Peak 23 ft",
+   "Laser scan": "Peak 27.1 ft"
+  }
+ },
+ "missing-garage:11869595.1,6981610.5": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:08:20",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11892154.6,6987413.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:08:26",
+  "values": {
+   "City's data": "Peak 20 ft",
+   "Laser scan": "Peak 33.2 ft"
+  }
+ },
+ "missing-garage:11882277.0,6988836.7": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:09:43",
+  "values": {
+   "City's data": "7 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11894728.8,6987718.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:09:50",
+  "values": {
+   "City's data": "Peak 22 ft",
+   "Laser scan": "Peak 27.7 ft"
+  }
+ },
+ "garage-height:11888324.7,6986952.3": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:09:57",
+  "values": {
+   "City's data": "27 ft",
+   "Laser scan": "23.3 ft"
+  }
+ },
+ "home-height:11889510.9,6987268.4": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:10:54",
+  "values": {
+   "City's data": "Peak 30 ft",
+   "Laser scan": "Peak 22.1 ft"
+  }
+ },
+ "home-height:11888088.4,6987388.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:10:59",
+  "values": {
+   "City's data": "Peak 13 ft",
+   "Laser scan": "Peak 33.6 ft"
+  }
+ },
+ "home-height:11892048.0,6991001.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:12:08",
+  "values": {
+   "City's data": "Peak 31 ft; Peak 33 ft",
+   "Laser scan": "Peak 24.8 ft; Peak 24.8 ft"
+  }
+ },
+ "home-height:11882831.0,6981386.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:12:12",
+  "values": {
+   "City's data": "Peak 22 ft",
+   "Laser scan": "Peak 35.6 ft"
+  }
+ },
+ "home-height:11882515.5,6981480.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:12:14",
+  "values": {
+   "City's data": "Peak 6 ft",
+   "Laser scan": "Peak 19.2 ft"
+  }
+ },
+ "home-height:11893999.3,6987935.6": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:12:17",
+  "values": {
+   "City's data": "Peak 19 ft",
+   "Laser scan": "Peak 27.6 ft"
+  }
+ },
+ "missing-garage:11888768.0,6982790.9": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:12:21",
+  "values": {
+   "City's data": "6 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11889091.0,6980260.1": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:12:24",
+  "values": {
+   "City's data": "Peak 28 ft",
+   "Laser scan": "Peak 24.6 ft"
+  }
+ },
+ "home-height:11895820.8,6988975.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:12:32",
+  "values": {
+   "City's data": "Peak 59 ft",
+   "Laser scan": "Peak 72.1 ft"
+  }
+ },
+ "missing-garage:11892389.2,6989260.4": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:13:01",
+  "values": {
+   "City's data": "7 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11887671.2,6983828.7": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:13:02",
+  "values": {
+   "City's data": "Peak 20 ft",
+   "Laser scan": "Peak 26.1 ft"
+  }
+ },
+ "home-height:11894238.6,6987288.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:13:06",
+  "values": {
+   "City's data": "Peak 20 ft",
+   "Laser scan": "Peak 34.4 ft"
+  }
+ },
+ "home-height:11890786.7,6983646.7": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:13:07",
+  "values": {
+   "City's data": "Peak 23 ft",
+   "Laser scan": "Peak 27.1 ft"
+  }
+ },
+ "home-height:11887173.8,6981814.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:13:09",
+  "values": {
+   "City's data": "Peak 8 ft",
+   "Laser scan": "Peak 27.1 ft"
+  }
+ },
+ "home-height:11894146.6,6981633.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:13:24",
+  "values": {
+   "City's data": "Peak 27 ft; Peak 27 ft",
+   "Laser scan": "Peak 23.3 ft; Peak 23.8 ft"
+  }
+ },
+ "home-height:11894122.2,6985067.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:13:30",
+  "values": {
+   "City's data": "Peak 24 ft",
+   "Laser scan": "Peak 31.1 ft"
+  }
+ },
+ "missing-garage:11894474.3,6988881.5": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:14:05",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "missing-garage:11890944.7,6981981.5": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:14:27",
+  "values": {
+   "City's data": "11 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11893737.0,6989487.7": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:14:31",
+  "values": {
+   "City's data": "Peak 14 ft",
+   "Laser scan": "Peak 27.7 ft"
+  }
+ },
+ "home-height:11890914.1,6982188.7": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:14:37",
+  "values": {
+   "City's data": "Peak 27 ft",
+   "Laser scan": "Peak 30.3 ft"
+  }
+ },
+ "missing-garage:11894595.4,6987132.6": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:14:39",
+  "values": {
+   "City's data": "6 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "missing-garage:11894710.6,6986340.9": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:14:41",
+  "values": {
+   "City's data": "13 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11890371.3,6990601.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:14:44",
+  "values": {
+   "City's data": "Peak 15 ft",
+   "Laser scan": "Peak 26.5 ft"
+  }
+ },
+ "home-height:11889987.9,6991379.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:14:49",
+  "values": {
+   "City's data": "Peak 20 ft",
+   "Laser scan": "Peak 23.1 ft"
+  }
+ },
+ "missing-garage:11879682.6,6981382.9": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:14:51",
+  "values": {
+   "City's data": "9 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11883140.7,6981831.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:14:53",
+  "values": {
+   "City's data": "Peak 21 ft",
+   "Laser scan": "Peak 36.5 ft"
+  }
+ },
+ "missing-garage:11893135.9,6991968.4": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:14:57",
+  "values": {
+   "City's data": "9 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11882778.9,6980864.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:15:02",
+  "values": {
+   "City's data": "Peak 36 ft",
+   "Laser scan": "Peak 32.8 ft"
+  }
+ },
+ "home-height:11882783.2,6980843.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:15:19",
+  "values": {
+   "City's data": "Peak 36 ft",
+   "Laser scan": "Peak 32.7 ft"
+  }
+ },
+ "home-height:11882787.5,6980822.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:15:21",
+  "values": {
+   "City's data": "Peak 36 ft",
+   "Laser scan": "Peak 32.7 ft"
+  }
+ },
+ "missing-garage:11882361.8,6980553.1": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:15:24",
+  "values": {
+   "City's data": "13 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11882071.5,6980920.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:15:27",
+  "values": {
+   "City's data": "Peak 26 ft",
+   "Laser scan": "Peak 30 ft"
+  }
+ },
+ "home-height:11890560.3,6984110.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:17:32",
+  "values": {
+   "City's data": "Peak 32 ft",
+   "Laser scan": "Peak 28.5 ft"
+  }
+ },
+ "home-height:11881458.2,6982583.1": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:17:54",
+  "values": {
+   "City's data": "Peak 16 ft",
+   "Laser scan": "Peak 27.4 ft"
+  }
+ },
+ "missing-garage:11894932.2,6986873.7": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:18:13",
+  "values": {
+   "City's data": "12 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11890293.1,6987315.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:18:18",
+  "values": {
+   "City's data": "Peak 7 ft",
+   "Laser scan": "Peak 29.2 ft"
+  }
+ },
+ "home-height:11895039.0,6986572.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:18:28",
+  "values": {
+   "City's data": "Peak 24 ft",
+   "Laser scan": "Peak 31.5 ft"
+  }
+ },
+ "home-height:11895095.4,6986298.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:18:33",
+  "values": {
+   "City's data": "Peak 26 ft",
+   "Laser scan": "Peak 34.3 ft"
+  }
+ },
+ "home-height:11890676.9,6984457.5": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:18:42",
+  "values": {
+   "City's data": "Peak 22 ft",
+   "Laser scan": "Peak 25.2 ft"
+  }
+ },
+ "garage-height:11891281.2,6981493.9": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:18:55",
+  "values": {
+   "City's data": "16 ft",
+   "Laser scan": "13.1 ft"
+  }
+ },
+ "missing-garage:11895098.3,6986076.5@11895094,6986024": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:18:58",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11894296.6,6984903.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:19:00",
+  "values": {
+   "City's data": "Peak 21 ft",
+   "Laser scan": "Peak 28.9 ft"
+  }
+ },
+ "missing-garage:11895098.3,6986076.5@11895113,6986032": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:19:05",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11897928.6,6980567.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:19:09",
+  "values": {
+   "City's data": "Peak 47 ft",
+   "Laser scan": "Peak 42.6 ft"
+  }
+ },
+ "missing-garage:11873693.0,6984668.3": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:19:17",
+  "values": {
+   "City's data": "12 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "garage-height:11880888.9,6986512.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:19:21",
+  "values": {
+   "City's data": "13 ft",
+   "Laser scan": "22.7 ft"
+  }
+ },
+ "missing-garage:11880651.8,6980583.9": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:19:25",
+  "values": {
+   "City's data": "9 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "missing-garage:11895280.8,6986367.2": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:19:49",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11894607.1,6981407.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:19:54",
+  "values": {
+   "City's data": "Peak 11 ft",
+   "Laser scan": "Peak 20.8 ft"
+  }
+ },
+ "home-height:11879812.9,6980792.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:20:48",
+  "values": {
+   "City's data": "Peak 16 ft",
+   "Laser scan": "Peak 25.1 ft"
+  }
+ },
+ "home-height:11879544.7,6980687.3": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:21:10",
+  "values": {
+   "City's data": "Peak 15 ft",
+   "Laser scan": "Peak 26 ft"
+  }
+ },
+ "home-height:11877656.8,6983656.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:21:13",
+  "values": {
+   "City's data": "Peak 19 ft",
+   "Laser scan": "Peak 32.5 ft"
+  }
+ },
+ "home-height:11893480.9,6991300.1": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:26:55",
+  "values": {
+   "City's data": "Peak 21 ft",
+   "Laser scan": "Peak 25.4 ft"
+  }
+ },
+ "missing-garage:11889231.2,6982098.6": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:26:59",
+  "values": {
+   "City's data": "10 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11888976.8,6982262.6": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:27:16",
+  "values": {
+   "City's data": "Peak 31 ft",
+   "Laser scan": "Peak 19.9 ft"
+  }
+ },
+ "home-height:11889594.4,6982510.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:27:24",
+  "values": {
+   "City's data": "Peak 15 ft",
+   "Laser scan": "Peak 27.5 ft"
+  }
+ },
+ "missing-garage:11895551.5,6986450.1": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:28:28",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11889750.1,6988716.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:28:46",
+  "values": {
+   "City's data": "Peak 24 ft",
+   "Laser scan": "Peak 20.8 ft"
+  }
+ },
+ "home-height:11893464.4,6991300.2": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:28:52",
+  "values": {
+   "City's data": "Peak 21 ft",
+   "Laser scan": "Peak 25.4 ft"
+  }
+ },
+ "home-height:11880686.6,6980968.7": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:29:00",
+  "values": {
+   "City's data": "Peak 18 ft",
+   "Laser scan": "Peak 30.3 ft"
+  }
+ },
+ "home-height:11897187.0,6978110.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:29:25",
+  "values": {
+   "City's data": "Peak 49 ft",
+   "Laser scan": "Peak 52.9 ft"
+  }
+ },
+ "home-height:11897749.7,6981457.1": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:29:37",
+  "values": {
+   "City's data": "Peak 19 ft",
+   "Laser scan": "Peak 42.9 ft"
+  }
+ },
+ "home-height:11889345.3,6982479.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:29:44",
+  "values": {
+   "City's data": "Peak 10 ft",
+   "Laser scan": "Peak 29.1 ft"
+  }
+ },
+ "home-height:11876470.5,6991073.7": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:30:18",
+  "values": {
+   "City's data": "Peak 20 ft",
+   "Laser scan": "Peak 26.9 ft"
+  }
+ },
+ "missing-garage:11894883.5,6984411.1": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:30:21",
+  "values": {
+   "City's data": "7 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "missing-garage:11894900.4,6984417.4": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:30:25",
+  "values": {
+   "City's data": "5 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11893448.6,6991300.3": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:30:28",
+  "values": {
+   "City's data": "Peak 21 ft",
+   "Laser scan": "Peak 25.6 ft"
+  }
+ },
+ "home-height:11875674.5,6986140.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:30:37",
+  "values": {
+   "City's data": "Peak 36 ft",
+   "Laser scan": "Peak 32.6 ft"
+  }
+ },
+ "home-height:11875818.6,6986062.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:30:40",
+  "values": {
+   "City's data": "Peak 36 ft",
+   "Laser scan": "Peak 32 ft"
+  }
+ },
+ "home-height:11874430.1,6990613.6": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:30:43",
+  "values": {
+   "City's data": "Peak 19 ft",
+   "Laser scan": "Peak 25.5 ft"
+  }
+ },
+ "missing-garage:11873676.6,6989250.2": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:30:46",
+  "values": {
+   "City's data": "5 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "missing-garage:11871947.6,6986769.3": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:30:57",
+  "values": {
+   "City's data": "15 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11884458.0,6980971.6": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:31:01",
+  "values": {
+   "City's data": "Peak 41 ft",
+   "Laser scan": "Peak 37.3 ft"
+  }
+ },
+ "missing-garage:11898101.7,6977179.3@11898145,6977183": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:31:15",
+  "values": {
+   "City's data": "11 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11885086.9,6983476.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:31:17",
+  "values": {
+   "City's data": "Peak 12 ft",
+   "Laser scan": "Peak 39.5 ft"
+  }
+ },
+ "missing-garage:11898101.7,6977179.3@11898143,6977169": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:31:22",
+  "values": {
+   "City's data": "11 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11889862.7,6986035.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:31:24",
+  "values": {
+   "City's data": "Peak 6 ft",
+   "Laser scan": "Peak 25.3 ft"
+  }
+ },
+ "home-height:11889800.4,6991980.7": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:31:29",
+  "values": {
+   "City's data": "Peak 24 ft",
+   "Laser scan": "Peak 20.7 ft"
+  }
+ },
+ "home-height:11889816.2,6991774.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:31:34",
+  "values": {
+   "City's data": "Peak 29 ft",
+   "Laser scan": "Peak 24.4 ft"
+  }
+ },
+ "missing-garage:11890725.2,6992839.7": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:33:36",
+  "values": {
+   "City's data": "10 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11889817.7,6982195.7": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:33:38",
+  "values": {
+   "City's data": "Peak 13 ft",
+   "Laser scan": "Peak 29.8 ft"
+  }
+ },
+ "home-height:11892403.6,6987068.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:33:40",
+  "values": {
+   "City's data": "Peak 22 ft",
+   "Laser scan": "Peak 29.6 ft"
+  }
+ },
+ "home-height:11889345.4,6990566.1": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:33:42",
+  "values": {
+   "City's data": "Peak 14 ft",
+   "Laser scan": "Peak 28.1 ft"
+  }
+ },
+ "home-height:11889478.2,6991055.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:33:46",
+  "values": {
+   "City's data": "Peak 17 ft",
+   "Laser scan": "Peak 26 ft"
+  }
+ },
+ "missing-garage:11886523.6,6983521.4": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:33:48",
+  "values": {
+   "City's data": "11 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "garage-height:11896297.3,6982301.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:33:50",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "11.7 ft"
+  }
+ },
+ "home-height:11889047.7,6986148.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:33:52",
+  "values": {
+   "City's data": "Peak 13 ft",
+   "Laser scan": "Peak 26.4 ft"
+  }
+ },
+ "home-height:11896479.6,6977520.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:33:58",
+  "values": {
+   "City's data": "Peak 31 ft",
+   "Laser scan": "Peak 40 ft"
+  }
+ },
+ "home-height:11889111.7,6986018.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:02",
+  "values": {
+   "City's data": "Peak 25 ft",
+   "Laser scan": "Peak 32.1 ft"
+  }
+ },
+ "home-height:11896462.7,6977522.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:05",
+  "values": {
+   "City's data": "Peak 31 ft",
+   "Laser scan": "Peak 38.6 ft"
+  }
+ },
+ "home-height:11890021.4,6980788.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:13",
+  "values": {
+   "City's data": "Peak 24 ft",
+   "Laser scan": "Peak 19.5 ft"
+  }
+ },
+ "home-height:11888884.9,6991210.1": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:15",
+  "values": {
+   "City's data": "Peak 17 ft",
+   "Laser scan": "Peak 25.1 ft"
+  }
+ },
+ "garage-height:11897264.7,6985357.5": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:19",
+  "values": {
+   "City's data": "7 ft",
+   "Laser scan": "19.9 ft"
+  }
+ },
+ "home-height:11884438.2,6980981.6": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:34:23",
+  "values": {
+   "City's data": "Peak 41 ft",
+   "Laser scan": "Peak 37 ft"
+  }
+ },
+ "home-height:11892392.1,6987196.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:25",
+  "values": {
+   "City's data": "Peak 22 ft",
+   "Laser scan": "Peak 33.2 ft"
+  }
+ },
+ "home-height:11889336.0,6990207.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:27",
+  "values": {
+   "City's data": "Peak 11 ft",
+   "Laser scan": "Peak 27.2 ft"
+  }
+ },
+ "home-height:11888835.6,6990157.2": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:29",
+  "values": {
+   "City's data": "Peak 6 ft",
+   "Laser scan": "Peak 24.9 ft"
+  }
+ },
+ "missing-garage:11896336.1,6979301.6": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:34:31",
+  "values": {
+   "City's data": "10 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11897979.9,6976112.7": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:34:35",
+  "values": {
+   "City's data": "Peak 33 ft",
+   "Laser scan": "Peak 36.3 ft"
+  }
+ },
+ "missing-garage:11892771.6,6986922.7": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:34:46",
+  "values": {
+   "City's data": "8 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11888656.7,6989182.6": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:48",
+  "values": {
+   "City's data": "Peak 19 ft",
+   "Laser scan": "Peak 25.3 ft"
+  }
+ },
+ "home-height:11888496.4,6989769.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:51",
+  "values": {
+   "City's data": "Peak 2 ft",
+   "Laser scan": "Peak 25.8 ft"
+  }
+ },
+ "home-height:11888555.3,6989481.0": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:53",
+  "values": {
+   "City's data": "Peak 23 ft",
+   "Laser scan": "Peak 28.6 ft"
+  }
+ },
+ "home-height:11888443.0,6989615.8": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:34:56",
+  "values": {
+   "City's data": "Peak 24 ft",
+   "Laser scan": "Peak 27.4 ft"
+  }
+ },
+ "missing-garage:11896904.9,6975894.0": {
+  "answer": "City's data",
+  "note": "",
+  "answered": "2027-01-01T13:34:58",
+  "values": {
+   "City's data": "17 ft",
+   "Laser scan": "No building"
+  }
+ },
+ "home-height:11888197.8,6989595.9": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:35:01",
+  "values": {
+   "City's data": "Peak 28 ft",
+   "Laser scan": "Peak 24.7 ft"
+  }
+ },
+ "garage-height:11896890.0,6975803.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:35:46",
+  "values": {
+   "City's data": "14 ft",
+   "Laser scan": "7.6 ft"
+  }
+ },
+ "home-height:11898512.8,6980708.4": {
+  "answer": "Laser scan",
+  "note": "",
+  "answered": "2027-01-01T13:39:39",
+  "values": {
+   "City's data": "Peak 43 ft",
+   "Laser scan": "Peak 38.4 ft"
+  }
+ }
+}

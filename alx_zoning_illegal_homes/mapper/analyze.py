@@ -1,5 +1,6 @@
 """Check every lot with a home in the city against today's zoning rules."""
 import warnings
+from collections.abc import Callable
 from dataclasses import replace
 
 import geopandas as gpd
@@ -309,13 +310,21 @@ def _place_buildings(lots, buildings, pairs):
     return placed.join(details, on="building_id")
 
 
+def joined_lots(lots, buildings) -> gpd.GeoDataFrame:
+    """Join up lots that belong together: condo units into their lot, and lots under one home.
+
+    The result is numbered the way the map's results are.
+    """
+    lots = _fold_units_into_their_lots(lots)
+    return _merge_lots_under_one_home(lots, _match_buildings_to_lots(lots, buildings))
+
+
 def lots_with_buildings(lots, buildings) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame]:
     """Join up lots that belong together, then place each building on its lot or lots.
 
     Returns the joined lots and the placed buildings (see `_place_buildings`).
     """
-    lots = _fold_units_into_their_lots(lots)
-    lots = _merge_lots_under_one_home(lots, _match_buildings_to_lots(lots, buildings))
+    lots = joined_lots(lots, buildings)
     return lots, _place_buildings(lots, buildings, _match_buildings_to_lots(lots, buildings))
 
 
@@ -925,11 +934,18 @@ def lot_verdict(findings) -> dict:
     }
 
 
-def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
+def analyze(keep_facts: dict | None = None,
+            switch: Callable[[gpd.GeoDataFrame], gpd.GeoDataFrame] | None = None,
+            ) -> gpd.GeoDataFrame:
     """Return one row per lot with its status and the reasons it fails.
 
     Pass a dict as keep_facts to receive the raw inputs of every checked
     lot, keyed by row number, for debugging and drawing.
+
+    Pass a function as switch to see how lots would fare if some buildings
+    were described by another source. It gets the buildings, with the laser
+    scan's heights and roofs already added, and returns them changed. The
+    data review lists use it (see `review.lists`).
 
     status is "illegal" (breaks at least one rule), "close" (no clear
     break, but at least one measurement is within the map's measuring
@@ -944,6 +960,8 @@ def analyze(keep_facts: dict | None = None) -> gpd.GeoDataFrame:
     """
     lots = loader.load_lots()
     buildings = _load_buildings()
+    if switch is not None:
+        buildings = switch(buildings)
     streets = loader.load_streets()
     historic = loader.load_historic_districts()
 
